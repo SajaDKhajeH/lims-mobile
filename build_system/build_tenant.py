@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""Selective multi-tenant build for the Flutter student shell.
+
+Builds one signed artifact per requested tenant from a single codebase.
+
+    # Validate only (fast, no Flutter needed). Run this on every PR.
+    TARGET_TENANTS=all python build_system/build_tenant.py --validate-only
+
+    # Build a subset
+    python build_system/build_tenant.py \
+        --tenants ir.nscom.lims.student,ir.mehreghlid.student \
+        --version-name 3.0.0 --version-code 300
+
+    # Stage a tenant and flutter run it locally
+    python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug
+
+    # Unsigned test build (no keystore needed)
+    python build_system/build_tenant.py --tenants ir.nscom.lims.student --artifact apk --mode debug
+
+Every flutter command goes through run_flutter(), which applies the Maven
+mirror init script (build_system/gradle/maven-mirrors.init.gradle.kts) via a
+private GRADLE_USER_HOME. Do not call flutter build directly on networks where
+dl.google.com is blocked.
+
+Pipeline per tenant:
+    1. validate   config schema, folder == applicationId, icons, Firebase client
+    2. stage      assets/tenant/tenant_config.json, android/tenant.properties,
+                  android/app/google-services.json, launcher icons, branding
+    3. build      flutter build <apk|appbundle> --<release|debug>  (with Maven mirror)
+    4. collect    out/<applicationId>/<applicationId>-<version>.<ext>
+
+Exit code is non-zero if any requested tenant failed. A JSON report is written
+to out/build_report.json for the CI job summary.
+
+Standard library only (Python 3.10+), so CI agents need no pip install.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# --------------------------------------------------------------------------
+# Paths
+# --------------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parent.parent
+TENANTS_DIR = ROOT / "tenants"
+SHARED_FIREBASE_DIR = TENANTS_DIR / "_shared" / "firebase"
+OUT_DIR = ROOT / "out"
+
+STAGED_TENANT_CONFIG = ROOT / "assets" / "tenant" / "tenant_config.json"
+STAGED_BRANDING_DIR = ROOT / "assets" / "branding"
+STAGED_TENANT_PROPERTIES = ROOT / "android" / "tenant.properties"
+STAGED_GOOGLE_SERVICES = ROOT / "android" / "app" / "google-services.json"
+STAGED_RES_DIR = ROOT / "android" / "app" / "tenant_generated" / "res"
+
+# Maven mirror wiring. Google Maven (dl.google.com) is unreachable from our
+# network, so every flutter invocation runs Gradle with a private user home
+# whose init.d/ holds the mirror init script. This is the per-build equivalent
+# of `gradle -I <script>`: flutter build/run cannot forward -I to Gradle.
+MIRROR_INIT_SCRIPT = ROOT / "build_system" / "gradle" / "maven-mirrors.init.gradle.kts"
+PRIVATE_GRADLE_HOME = ROOT / "build_system" / ".gradle-home"
+SHARED_GRADLE_CACHE = Path.home() / ".gradle" / "caches"
+
+# Launcher icon densities required for every tenant. Matches the legacy
+# MobileAppSpecialMaker Icon/mipmap-* layout, so icons migrate 1:1.
+ICON_DENSITIES = ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+ICON_FILENAME = "ic_launcher.png"
+
+APPLICATION_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
+HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+SIGNING_FIELDS = ("STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+
+
+# --------------------------------------------------------------------------
+# Model
+# --------------------------------------------------------------------------
+@dataclass
+class Tenant:
+    tenant_id: str
+    path: Path
+    config: dict = field(default_factory=dict)
+
+    @property
+    def application_id(self) -> str:
+        return self.config.get("applicationId", "")
+
+    @property
+    def signing_profile(self) -> str:
+        return self.config.get("android", {}).get("signingProfile", "nscom")
+
+
+@dataclass
+class TenantResult:
+    tenant_id: str
+    status: str = "pending"  # ok | invalid | failed | skipped
+    errors: list[str] = field(default_factory=list)
+    artifact: str | None = None
+    seconds: float = 0.0
+
+
+class TenantError(Exception):
+    """A tenant-scoped failure. The loop records it and moves to the next tenant."""
+
+
+# --------------------------------------------------------------------------
+# Tenant discovery / selection
+# --------------------------------------------------------------------------
+def discover_tenants() -> list[str]:
+    """Every folder under tenants/ that is not internal (`_shared`, ...)."""
+    return sorted(
+        p.name for p in TENANTS_DIR.iterdir()
+        if p.is_dir() and not p.name.startswith(("_", "."))
+    )
+
+
+def resolve_targets(raw: str | None) -> list[str]:
+    """Parse --tenants / TARGET_TENANTS: 'all', or comma/space/newline separated ids."""
+    if not raw or not raw.strip():
+        raise SystemExit("No tenants requested. Pass --tenants or set TARGET_TENANTS ('all' for every tenant).")
+    available = discover_tenants()
+    if raw.strip().lower() == "all":
+        return available
+
+    requested = list(dict.fromkeys(t for t in re.split(r"[,\s]+", raw.strip()) if t))
+    unknown = [t for t in requested if t not in available]
+    if unknown:
+        raise SystemExit(f"Unknown tenant(s): {', '.join(unknown)}. No folder under {TENANTS_DIR}.")
+    return requested
+
+
+# --------------------------------------------------------------------------
+# Firebase: index the shared multi-client google-services files once
+# --------------------------------------------------------------------------
+class FirebaseIndex:
+    """Maps package_name -> (source file, single-client google-services dict).
+
+    The legacy pipeline keeps ~400 Android apps inside 10 shared Firebase
+    projects (google-services*.json, 20-196 clients each). We extract only the
+    tenant's client so each APK carries just its own config, and so a missing
+    registration fails validation instead of failing deep inside Gradle.
+    """
+
+    def __init__(self) -> None:
+        self._by_package: dict[str, tuple[Path, dict]] = {}
+        self.duplicates: dict[str, list[Path]] = {}
+
+    @classmethod
+    def load(cls, directory: Path) -> "FirebaseIndex":
+        index = cls()
+        for path in sorted(directory.glob("*.json")):
+            index._add_file(path)
+        return index
+
+    def _add_file(self, path: Path) -> None:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for client in data.get("client", []):
+            package = client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+            if not package:
+                continue
+            single = {
+                "project_info": data["project_info"],
+                "client": [client],
+                "configuration_version": data.get("configuration_version", "1"),
+            }
+            if package in self._by_package:
+                self.duplicates.setdefault(package, [self._by_package[package][0]]).append(path)
+            self._by_package[package] = (path, single)
+
+    def lookup(self, package_name: str) -> tuple[Path, dict] | None:
+        # Exact match: package names are case-sensitive and some legacy ids
+        # start with an uppercase letter (e.g. 'Ir.shimamehr.parent').
+        return self._by_package.get(package_name)
+
+
+def firebase_for(tenant: Tenant, index: FirebaseIndex) -> dict:
+    """Tenant-local google-services.json wins; otherwise the shared pool."""
+    local = tenant.path / "google-services.json"
+    if local.exists():
+        local_index = FirebaseIndex()
+        local_index._add_file(local)
+        hit = local_index.lookup(tenant.application_id)
+        if hit is None:
+            raise TenantError(f"{local.name} has no client for '{tenant.application_id}'")
+        return hit[1]
+
+    hit = index.lookup(tenant.application_id)
+    if hit is None:
+        raise TenantError(
+            f"No Firebase client for '{tenant.application_id}' in {SHARED_FIREBASE_DIR.relative_to(ROOT)} "
+            "or the tenant folder"
+        )
+    return hit[1]
+
+
+# --------------------------------------------------------------------------
+# 1. Validation
+# --------------------------------------------------------------------------
+def load_tenant(tenant_id: str) -> Tenant:
+    path = TENANTS_DIR / tenant_id
+    config_path = path / "tenant_config.json"
+    if not config_path.exists():
+        raise TenantError("tenant_config.json is missing")
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise TenantError(f"tenant_config.json is not valid JSON: {exc}") from exc
+    return Tenant(tenant_id=tenant_id, path=path, config=config)
+
+
+def validate_tenant(tenant: Tenant, firebase: FirebaseIndex, *, require_signing: bool) -> list[str]:
+    """Returns every problem found (not just the first) so one CI run surfaces all fixes."""
+    c = tenant.config
+    errors: list[str] = []
+
+    app_mode = c.get("appMode", "dedicated")
+    required = ["tenantId", "applicationId", "appName", "appType"]
+    if app_mode == "dedicated":
+        required.append("academyCode")
+    for key in required:
+        if not isinstance(c.get(key), str) or not c[key].strip():
+            errors.append(f'"{key}" is missing or empty')
+
+    if c.get("tenantId") and c["tenantId"] != tenant.tenant_id:
+        errors.append(f'"tenantId" ({c["tenantId"]}) must equal folder name ({tenant.tenant_id})')
+    if tenant.application_id and not APPLICATION_ID_RE.match(tenant.application_id):
+        errors.append(f'"applicationId" is not a valid Android id: {tenant.application_id}')
+    if c.get("appType") not in (None, "student", "parent"):
+        errors.append('"appType" must be "student" or "parent"')
+
+    # Mode-specific rules (MIGRATION_SPEC.md §1); mirrors TenantConfig.fromJson.
+    if app_mode == "dedicated":
+        if str(c.get("academyCode", "")).startswith("TODO"):
+            errors.append('"academyCode" is still a TODO placeholder')
+        base_url = c.get("web", {}).get("baseUrl", "")
+        if not isinstance(base_url, str) or not base_url.startswith("https://"):
+            errors.append('"web.baseUrl" must be an https URL')
+    elif app_mode == "public":
+        public = c.get("public")
+        if not isinstance(public, dict):
+            errors.append('public tenants need a "public" section')
+        else:
+            domains = [d for d in public.get("allowedDomains", []) if isinstance(d, str) and d.strip()]
+            if not domains:
+                errors.append('"public.allowedDomains" must list at least one domain')
+            lookup = public.get("lookupUrl")
+            if lookup is not None and (not isinstance(lookup, str) or not lookup.startswith("https://")):
+                errors.append('"public.lookupUrl" must be an https URL')
+            elif lookup is None:
+                print("    ! no public.lookupUrl: national-code lookup is disabled in release builds")
+    else:
+        errors.append(f'"appMode" must be "dedicated" or "public", got {app_mode!r}')
+
+    color = c.get("branding", {}).get("primaryColor")
+    if color is not None and not HEX_COLOR_RE.match(color):
+        errors.append(f'"branding.primaryColor" must be #RRGGBB, got {color}')
+
+    # Assets
+    for density in ICON_DENSITIES:
+        icon = tenant.path / "icons" / f"mipmap-{density}" / ICON_FILENAME
+        if not icon.is_file():
+            errors.append(f"missing icon: {icon.relative_to(ROOT)}")
+
+    # Firebase
+    if tenant.application_id:
+        try:
+            firebase_for(tenant, firebase)
+        except TenantError as exc:
+            errors.append(str(exc))
+
+    # Signing (only when we are about to produce a release artifact)
+    if require_signing:
+        profile = tenant.signing_profile.upper()
+        missing = [f"SIGNING_{profile}_{f}" for f in SIGNING_FIELDS if not os.environ.get(f"SIGNING_{profile}_{f}")]
+        if missing:
+            errors.append(f"missing signing env vars: {', '.join(missing)}")
+        store = os.environ.get(f"SIGNING_{profile}_STORE_FILE")
+        if store and not Path(store).is_file():
+            errors.append(f"keystore not found: {store}")
+
+    return errors
+
+
+# --------------------------------------------------------------------------
+# 2. Staging (inject the tenant into the shared project)
+# --------------------------------------------------------------------------
+def reset_dir(path: Path) -> None:
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir(parents=True)
+
+
+def write_properties(path: Path, values: dict[str, str]) -> None:
+    # Gradle reads this file as UTF-8 (see android/app/build.gradle.kts), so
+    # Persian app names are written as-is. Escape only what .properties needs.
+    def esc(v: str) -> str:
+        return v.replace("\\", "\\\\").replace("\n", "\\n").replace("=", "\\=").replace(":", "\\:")
+
+    lines = ["# Generated by build_system/build_tenant.py. Do not edit or commit."]
+    lines += [f"{k}={esc(v)}" for k, v in values.items()]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def stage_tenant(tenant: Tenant, firebase: FirebaseIndex) -> None:
+    # Runtime config consumed by TenantManager.
+    STAGED_TENANT_CONFIG.write_text(
+        json.dumps(tenant.config, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    # applicationId / label / signing profile for Gradle.
+    write_properties(STAGED_TENANT_PROPERTIES, {
+        "applicationId": tenant.application_id,
+        "appName": tenant.config["appName"],
+        "signingProfile": tenant.signing_profile,
+    })
+
+    # Single-client google-services.json.
+    STAGED_GOOGLE_SERVICES.write_text(
+        json.dumps(firebase_for(tenant, firebase), indent=2), encoding="utf-8"
+    )
+
+    # Launcher icons into the build-type res overlay.
+    reset_dir(STAGED_RES_DIR)
+    for density in ICON_DENSITIES:
+        dest = STAGED_RES_DIR / f"mipmap-{density}"
+        dest.mkdir(parents=True)
+        shutil.copy2(tenant.path / "icons" / f"mipmap-{density}" / ICON_FILENAME, dest / ICON_FILENAME)
+
+    # Optional in-app branding (logo, splash art). Cleared so nothing leaks
+    # from the previous tenant in the loop.
+    reset_dir(STAGED_BRANDING_DIR)
+    (STAGED_BRANDING_DIR / ".gitkeep").touch()
+    branding_src = tenant.path / "branding"
+    if branding_src.is_dir():
+        shutil.copytree(branding_src, STAGED_BRANDING_DIR, dirs_exist_ok=True)
+
+    # Splash / discovery logo (lib/ui/widgets/tenant_logo.dart). Falls back to
+    # the tenant's xxxhdpi launcher icon so every tenant gets its own logo
+    # without extra assets.
+    logo = STAGED_BRANDING_DIR / "logo.png"
+    if not logo.exists():
+        shutil.copy2(tenant.path / "icons" / "mipmap-xxxhdpi" / ICON_FILENAME, logo)
+
+
+# --------------------------------------------------------------------------
+# 3 + 4. Build and collect
+# --------------------------------------------------------------------------
+def flutter_executable() -> str:
+    exe = shutil.which("flutter") or shutil.which("flutter.bat")
+    if not exe:
+        raise SystemExit("flutter not found on PATH")
+    return exe
+
+
+def gradle_environment() -> dict[str, str]:
+    """Environment for flutter subprocesses: private Gradle home with the mirror init script.
+
+    - GRADLE_USER_HOME scopes the init script to builds started by this
+      script; the developer's ~/.gradle and other projects are untouched.
+    - GRADLE_RO_DEP_CACHE reuses artifacts already in ~/.gradle/caches
+      (read-only), so the private home does not re-download them.
+    """
+    if not MIRROR_INIT_SCRIPT.is_file():
+        raise SystemExit(f"Mirror init script missing: {MIRROR_INIT_SCRIPT}")
+    init_d = PRIVATE_GRADLE_HOME / "init.d"
+    init_d.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(MIRROR_INIT_SCRIPT, init_d / MIRROR_INIT_SCRIPT.name)
+
+    env = os.environ.copy()
+    env["GRADLE_USER_HOME"] = str(PRIVATE_GRADLE_HOME)
+    if (SHARED_GRADLE_CACHE / "modules-2").is_dir():
+        env.setdefault("GRADLE_RO_DEP_CACHE", str(SHARED_GRADLE_CACHE))
+    return env
+
+
+def run_flutter(flutter_args: list[str], *, log_path: Path | None = None) -> int:
+    """Single entry point for every flutter command this script runs.
+
+    Always applies the Maven mirror init script via gradle_environment().
+    With log_path the output is captured; without it the command is
+    interactive (used by --run).
+    """
+    cmd = [flutter_executable(), *flutter_args]
+    env = gradle_environment()
+    if log_path is None:
+        return subprocess.run(cmd, cwd=ROOT, env=env).returncode
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("w", encoding="utf-8") as log:
+        log.write(f"$ {' '.join(cmd)}\n# GRADLE_USER_HOME={env['GRADLE_USER_HOME']}\n\n")
+        log.flush()
+        return subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+
+
+def build_tenant(tenant: Tenant, args: argparse.Namespace) -> Path:
+    flutter_args = [
+        "build", args.artifact, f"--{args.mode}",
+        f"--build-name={args.version_name}",
+        f"--build-number={args.version_code}",
+        f"--dart-define=APP_VERSION={args.version_name}",
+    ]
+    if args.obfuscate and args.mode == "release":
+        flutter_args += ["--obfuscate", f"--split-debug-info={OUT_DIR / tenant.application_id / 'symbols'}"]
+
+    log_path = OUT_DIR / tenant.application_id / "build.log"
+    exit_code = run_flutter(flutter_args, log_path=log_path)
+    if exit_code != 0:
+        raise TenantError(f"flutter build failed (exit {exit_code}), see {log_path.relative_to(ROOT)}")
+
+    if args.artifact == "apk":
+        produced = ROOT / "build" / "app" / "outputs" / "flutter-apk" / f"app-{args.mode}.apk"
+    else:
+        produced = ROOT / "build" / "app" / "outputs" / "bundle" / args.mode / f"app-{args.mode}.aab"
+    if not produced.exists():
+        raise TenantError(f"build succeeded but artifact not found at {produced}")
+
+    suffix = "" if args.mode == "release" else f"-{args.mode}"
+    final = OUT_DIR / tenant.application_id / f"{tenant.application_id}-{args.version_name}{suffix}{produced.suffix}"
+    shutil.copy2(produced, final)
+    return final
+
+
+# --------------------------------------------------------------------------
+# Main loop
+# --------------------------------------------------------------------------
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--tenants", default=os.environ.get("TARGET_TENANTS"),
+                   help="'all' or comma-separated tenant ids. Defaults to $TARGET_TENANTS.")
+    p.add_argument("--version-name", default=os.environ.get("VERSION_NAME", "1.0.0"))
+    p.add_argument("--version-code", type=int, default=int(os.environ.get("VERSION_CODE", "1")))
+    p.add_argument("--artifact", choices=("apk", "appbundle"), default="appbundle")
+    p.add_argument("--mode", choices=("release", "debug"), default="release",
+                   help="Build mode. Release requires SIGNING_<PROFILE>_* env vars; debug does not.")
+    p.add_argument("--validate-only", action="store_true", help="Validate tenants, build nothing.")
+    p.add_argument("--stage-only", action="store_true",
+                   help="Validate and stage a single tenant without building.")
+    p.add_argument("--run", action="store_true",
+                   help="Stage a single tenant and `flutter run` it (with the Maven mirror applied).")
+    p.add_argument("--fail-fast", action="store_true", help="Stop at the first failing tenant.")
+    p.add_argument("--obfuscate", action="store_true", help="Dart obfuscation with split debug info.")
+    return p.parse_args(argv)
+
+
+def main(argv: list[str]) -> int:
+    args = parse_args(argv)
+    targets = resolve_targets(args.tenants)
+    if (args.stage_only or args.run) and len(targets) != 1:
+        raise SystemExit("--stage-only/--run need exactly one tenant")
+
+    building = not (args.validate_only or args.stage_only or args.run)
+    require_signing = building and args.mode == "release"
+    firebase = FirebaseIndex.load(SHARED_FIREBASE_DIR)
+    for package, files in firebase.duplicates.items():
+        print(f"warning: {package} appears in several Firebase files: {[f.name for f in files]}")
+
+    print(f"Tenants requested: {len(targets)}  mode: "
+          f"{'validate' if args.validate_only else 'stage' if args.stage_only else 'run' if args.run else f'{args.artifact} ({args.mode})'}")
+    OUT_DIR.mkdir(exist_ok=True)
+    results: list[TenantResult] = []
+
+    for i, tenant_id in enumerate(targets, start=1):
+        result = TenantResult(tenant_id)
+        results.append(result)
+        started = time.monotonic()
+        print(f"[{i}/{len(targets)}] {tenant_id}")
+        try:
+            tenant = load_tenant(tenant_id)
+            errors = validate_tenant(tenant, firebase, require_signing=require_signing)
+            if errors:
+                result.status, result.errors = "invalid", errors
+            elif args.validate_only:
+                result.status = "ok"
+            else:
+                stage_tenant(tenant, firebase)
+                if building:
+                    result.artifact = str(build_tenant(tenant, args).relative_to(ROOT))
+                elif args.run:
+                    exit_code = run_flutter(["run", f"--{args.mode}",
+                                             f"--dart-define=APP_VERSION={args.version_name}"])
+                    if exit_code != 0:
+                        raise TenantError(f"flutter run exited with {exit_code}")
+                result.status = "ok"
+        except TenantError as exc:
+            result.status, result.errors = "failed", [str(exc)]
+        result.seconds = round(time.monotonic() - started, 1)
+
+        for err in result.errors:
+            print(f"    x {err}")
+        print(f"    -> {result.status} ({result.seconds}s)" + (f" {result.artifact}" if result.artifact else ""))
+
+        if args.fail_fast and result.status != "ok":
+            for remaining in targets[i:]:
+                results.append(TenantResult(remaining, status="skipped"))
+            break
+
+    report = {
+        "versionName": args.version_name,
+        "versionCode": args.version_code,
+        "results": [r.__dict__ for r in results],
+    }
+    (OUT_DIR / "build_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    ok = sum(r.status == "ok" for r in results)
+    print(f"\n{ok}/{len(results)} tenants ok. Report: {(OUT_DIR / 'build_report.json').relative_to(ROOT)}")
+    return 0 if ok == len(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,124 @@
+# =============================================================================
+# Flutter student panel (multi-tenant WebView shell)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Secrets & signing — NEVER commit
+# -----------------------------------------------------------------------------
+# Legacy CI/CD bundle: contains release keystores and key info.
+cicd.rar
+*.rar
+*.keystore
+*.jks
+*.p12
+*.pem
+*.keyInfo
+key.properties
+**/android/key.properties
+
+# Environment files (signing passwords come from SIGNING_<PROFILE>_* env vars)
+.env
+.env.*
+!.env.example
+*.env
+
+# -----------------------------------------------------------------------------
+# Flutter / Dart / Pub
+# -----------------------------------------------------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+/coverage/
+**/doc/api/
+**/generated_plugin_registrant.dart
+**/GeneratedPluginRegistrant.*
+migrate_working_dir/
+
+# Symbolication / obfuscation output
+app.*.symbols
+app.*.map.json
+*.symbols
+
+# -----------------------------------------------------------------------------
+# Android (see also android/.gitignore)
+# -----------------------------------------------------------------------------
+/android/build/
+/android/.gradle/
+/android/.kotlin/
+/android/app/build/
+/android/app/.cxx/
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/captures/
+/android/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# -----------------------------------------------------------------------------
+# iOS / macOS (not targeted yet; kept for when a platform is added)
+# -----------------------------------------------------------------------------
+**/ios/Flutter/.last_build_id
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/xcuserdata/
+.swiftpm/
+.build/
+
+# -----------------------------------------------------------------------------
+# Multi-tenant build system (build_system/build_tenant.py)
+# -----------------------------------------------------------------------------
+# Build artifacts and report
+/out/
+# Private Gradle home (wrapper dist, caches, mirror init script copy)
+build_system/.gradle-home/
+# Files staged per tenant before each build. assets/tenant/tenant_config.json
+# is tracked as the dev default; the script overwrites it during builds.
+/assets/branding/*
+!/assets/branding/.gitkeep
+# Firebase JSONs under tenants/ are client config and ARE committed (needed by
+# the pipeline). Keystores under tenants/ are covered by the rules above.
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# -----------------------------------------------------------------------------
+# IDEs & editors
+# -----------------------------------------------------------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+.history/
+.atom/
+.buildlog/
+.svn/
+
+# -----------------------------------------------------------------------------
+# OS & misc
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.class
+*.tmp
+*.bak

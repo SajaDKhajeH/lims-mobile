@@ -1,0 +1,542 @@
+{
+  "project_info": {
+    "project_number": "700556710790",
+    "project_id": "lims-notifications-8",
+    "storage_bucket": "lims-notifications-8.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:26f441b1270585aa3ed207",
+        "android_client_info": {
+          "package_name": "com.kalameacademy.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:62e94e7cf76ecf133ed207",
+        "android_client_info": {
+          "package_name": "com.kengcollege.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:9e0e6d9be57b698f3ed207",
+        "android_client_info": {
+          "package_name": "com.kengcollege.parentapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:5ad83655f0ffbc633ed207",
+        "android_client_info": {
+          "package_name": "com.kengcollege.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:260ba1b713ba7d923ed207",
+        "android_client_info": {
+          "package_name": "com.kengcollege.studentapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:961315c454bc8a2f3ed207",
+        "android_client_info": {
+          "package_name": "com.kengcollege.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:d0e87a9dcb4535533ed207",
+        "android_client_info": {
+          "package_name": "com.kengcollege.teacherapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:87958d04f150d9ff3ed207",
+        "android_client_info": {
+          "package_name": "com.mahancenter.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:92cbe25e3668d85a3ed207",
+        "android_client_info": {
+          "package_name": "com.mahancenter.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:249c3bb446d524fc3ed207",
+        "android_client_info": {
+          "package_name": "com.mahancenter.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:909a19de1cc467f43ed207",
+        "android_client_info": {
+          "package_name": "com.zabangostar.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:31b142ce4ce76c3a3ed207",
+        "android_client_info": {
+          "package_name": "com.zabangostar.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:abb6184d17a515e93ed207",
+        "android_client_info": {
+          "package_name": "com.zabangostar.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:775dde5d88aff2b33ed207",
+        "android_client_info": {
+          "package_name": "ir.italkenglish.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:a04cff53122a0c763ed207",
+        "android_client_info": {
+          "package_name": "ir.italkenglish.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:eb0aa6f6369f845e3ed207",
+        "android_client_info": {
+          "package_name": "ir.italkenglish.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:a88c8128de6a217e3ed207",
+        "android_client_info": {
+          "package_name": "ir.lims.pardisezaban.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:f01d0dd20e04db963ed207",
+        "android_client_info": {
+          "package_name": "ir.lims.pardisezaban.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:3990be1f5f688eab3ed207",
+        "android_client_info": {
+          "package_name": "ir.lims.pardisezaban.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:cfda862b17040d493ed207",
+        "android_client_info": {
+          "package_name": "ir.melallanguageinstitute.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:69ca79348a9fec3f3ed207",
+        "android_client_info": {
+          "package_name": "ir.melallanguageinstitute.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:70ca9bd751df57a23ed207",
+        "android_client_info": {
+          "package_name": "ir.melallanguageinstitute.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:16eb1384e9d776be3ed207",
+        "android_client_info": {
+          "package_name": "ir.portal.asatid_eli.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:a6dfa947626561023ed207",
+        "android_client_info": {
+          "package_name": "ir.portal.asatid_eli.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:e37f14e4c7a29ade3ed207",
+        "android_client_info": {
+          "package_name": "ir.portal.asatid_eli.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:e59508cc715ae7a33ed207",
+        "android_client_info": {
+          "package_name": "ir.samenacademy.parent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:b28b1bc8e83d473b3ed207",
+        "android_client_info": {
+          "package_name": "ir.samenacademy.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700556710790:android:b81c19166bbd467e3ed207",
+        "android_client_info": {
+          "package_name": "ir.samenacademy.teacher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbiw4yKmI8Ho1mOo4PkXHUdJ7xfR6Hcgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

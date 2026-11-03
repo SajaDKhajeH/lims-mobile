@@ -1,0 +1,17 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.nscom.lims.student",
+  "applicationId": "ir.nscom.lims.student",
+  "appName": "لیمس دانش‌آموز",
+  "appType": "student",
+  "appMode": "public",
+  "public": {
+    "allowedDomains": ["nscom.ir"]
+  },
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

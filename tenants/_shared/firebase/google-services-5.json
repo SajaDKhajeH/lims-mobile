@@ -1,0 +1,880 @@
+{
+  "project_info": {
+    "project_number": "609012009334",
+    "project_id": "lims-notifications-5",
+    "storage_bucket": "lims-notifications-5.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:e9c726083c7cd10c779257",
+        "android_client_info": {
+          "package_name": "com.kabirshiraz.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:c067ca99c062ef94779257",
+        "android_client_info": {
+          "package_name": "com.kalamemelal.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:76ac5ac406549072779257",
+        "android_client_info": {
+          "package_name": "com.kalamemelal.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:d3a09fd027db93b0779257",
+        "android_client_info": {
+          "package_name": "com.kalamemelal.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:ba78721c1970e90d779257",
+        "android_client_info": {
+          "package_name": "ir.aygunacademy.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:d8e45d364cf4813d779257",
+        "android_client_info": {
+          "package_name": "ir.aygunacademy.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:7d67d85df6f9d789779257",
+        "android_client_info": {
+          "package_name": "ir.aygunacademy.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:4a601e9304157233779257",
+        "android_client_info": {
+          "package_name": "ir.beynolmelalli.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:1dd82b0d59546b24779257",
+        "android_client_info": {
+          "package_name": "ir.beynolmelalli.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:faea648fef3add7a779257",
+        "android_client_info": {
+          "package_name": "ir.beynolmelalli.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:be18ae6bb5c8dcda779257",
+        "android_client_info": {
+          "package_name": "ir.espsara.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:f3bf42a6001b6b3a779257",
+        "android_client_info": {
+          "package_name": "ir.espsara.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:19efd823c38cdb1a779257",
+        "android_client_info": {
+          "package_name": "ir.espsara.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:f3eef963c3f57029779257",
+        "android_client_info": {
+          "package_name": "ir.hamsafarcollege.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:aa4fa32d86ca8c3e779257",
+        "android_client_info": {
+          "package_name": "ir.hamsafarcollege.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:4b834e6bcc1202c1779257",
+        "android_client_info": {
+          "package_name": "ir.learnquickly.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:549746ea603788a0779257",
+        "android_client_info": {
+          "package_name": "ir.learnquickly.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:e05e397f60024bc3779257",
+        "android_client_info": {
+          "package_name": "ir.learnquickly.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:39ebafd304c8ae9a779257",
+        "android_client_info": {
+          "package_name": "ir.safirelian.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:3562eb403edba17b779257",
+        "android_client_info": {
+          "package_name": "ir.safirelian.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:691ff72b47b79735779257",
+        "android_client_info": {
+          "package_name": "ir.safirelian.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:fb1cae99c34bb47b779257",
+        "android_client_info": {
+          "package_name": "ir.uokac.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:f05e273aaebecc70779257",
+        "android_client_info": {
+          "package_name": "ir.uokac.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:b11262169bb5866a779257",
+        "android_client_info": {
+          "package_name": "ir.wayacademy.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:9117dc12c500c3a0779257",
+        "android_client_info": {
+          "package_name": "ir.wayacademy.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:7bb5411bc950a7d3779257",
+        "android_client_info": {
+          "package_name": "ir.wayacademy.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:1df319fc2ff32233779257",
+        "android_client_info": {
+          "package_name": "ir.zabanehno.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:d3fccb428b6864f6779257",
+        "android_client_info": {
+          "package_name": "ir.zabanehno.student"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:03c1978c72f754b7779257",
+        "android_client_info": {
+          "package_name": "ir.zabanehno.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:609012009334:android:88e0b178a247a918779257",
+        "android_client_info": {
+          "package_name": "ir.zangezabaan.teacher"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD98BATmWDPNo_7QmRkxxgYvbwo6njxlJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "609012009334-p08dddfnaijf8ttcu5ansfv72581bjpk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

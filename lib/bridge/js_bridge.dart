@@ -1,0 +1,145 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+
+import '../core/push/push_service.dart';
+import '../core/storage/session_store.dart';
+import '../core/tenant/tenant_config.dart';
+
+/// Native <-> Web contract (v2).
+///
+/// Web -> Native (returns a Promise in JS):
+///   window.flutter_inappwebview.callHandler('auth.setToken', token)   -> true
+///   window.flutter_inappwebview.callHandler('auth.clearToken')         -> true
+///   window.flutter_inappwebview.callHandler('auth.getToken')           -> string | null
+///   window.flutter_inappwebview.callHandler('app.getInfo')             -> {...}
+///   window.flutter_inappwebview.callHandler('push.getToken')           -> string | null (FCM)
+///   window.flutter_inappwebview.callHandler('academy.switch')          -> true | false
+///   FlutterBridge.postMessage('switch_academy')   (MIGRATION_SPEC.md §3.3 alias)
+///
+/// Native -> Web (injected at document start, allowed origins only):
+///   window.NativeShell = { version: 2, platform, applicationId, academyCode, appType, appMode, ... }
+///   window.FlutterBridge = { postMessage(message) }
+///   `localStorage[tokenStorageKey] = persistedToken`   (only if present)
+///   window.dispatchEvent(new Event('nativeshellready'))
+///
+/// Every handler rejects calls when the current page is not on an allowed host
+/// of the current [PortalTarget], so a third-party page that ends up in the
+/// WebView can never read or overwrite the session.
+class JsBridge {
+  JsBridge({
+    required this.tenant,
+    required this.target,
+    required this.sessionStore,
+    required this.pushService,
+    required this.appVersion,
+    this.onSwitchAcademy,
+  });
+
+  static const contractVersion = 2;
+
+  final TenantConfig tenant;
+  final PortalTarget target;
+  final SessionStore sessionStore;
+  final PushService pushService;
+  final String appVersion;
+
+  /// Public mode only. Null in dedicated mode, where switching is refused.
+  final Future<void> Function()? onSwitchAcademy;
+
+  /// Builds the document-start script. [initialToken] is read once before the
+  /// WebView is created so the web app sees the session on its first render.
+  UserScript buildBootstrapScript({String? initialToken}) {
+    final shellInfo = jsonEncode(_appInfo());
+    final allowedHosts = jsonEncode(target.allowedHosts.toList());
+    final tokenKey = jsonEncode(tenant.tokenStorageKey);
+    // jsonEncode produces a valid JS string literal, so the token can never
+    // break out of the script regardless of its content.
+    final token = initialToken == null ? 'null' : jsonEncode(initialToken);
+
+    return UserScript(
+      groupName: 'native_shell_bootstrap',
+      injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+      allowedOriginRules: {for (final h in target.allowedHosts) 'https://$h'},
+      source: '''
+(function () {
+  if ($allowedHosts.indexOf(location.host.toLowerCase()) === -1) return;
+  window.NativeShell = Object.freeze($shellInfo);
+  window.FlutterBridge = Object.freeze({
+    postMessage: function (message) {
+      return window.flutter_inappwebview.callHandler('bridge.message', String(message));
+    }
+  });
+  var token = $token;
+  try {
+    if (token !== null && !localStorage.getItem($tokenKey)) {
+      localStorage.setItem($tokenKey, token);
+    }
+  } catch (e) {}
+  window.dispatchEvent(new Event('nativeshellready'));
+})();
+''',
+    );
+  }
+
+  /// Registers all handlers on a freshly created controller.
+  void attach(InAppWebViewController controller) {
+    void handle(String name, Future<Object?> Function(List<dynamic> args) fn) =>
+        controller.addJavaScriptHandler(handlerName: name, callback: _guarded(controller, fn));
+
+    handle('auth.setToken', (args) async {
+      final token = args.isNotEmpty ? args.first : null;
+      if (token is! String || token.isEmpty) return false;
+      await sessionStore.writeToken(token);
+      return true;
+    });
+    handle('auth.clearToken', (_) async {
+      await sessionStore.clearToken();
+      return true;
+    });
+    handle('auth.getToken', (_) => sessionStore.readToken());
+    handle('app.getInfo', (_) async => _appInfo());
+    handle('push.getToken', (_) async => pushService.token.value);
+    handle('academy.switch', (_) => _switchAcademy());
+    handle('bridge.message', (args) async {
+      final message = args.isNotEmpty ? args.first : null;
+      return switch (message) {
+        'switch_academy' => _switchAcademy(),
+        _ => false,
+      };
+    });
+  }
+
+  Future<bool> _switchAcademy() async {
+    final callback = onSwitchAcademy;
+    if (callback == null) return false;
+    await callback();
+    return true;
+  }
+
+  Map<String, Object> _appInfo() => {
+        'version': contractVersion,
+        'platform': defaultTargetPlatform.name,
+        'applicationId': tenant.applicationId,
+        'academyCode': target.academyCode,
+        'appType': tenant.appType.name,
+        'appMode': tenant.appMode.name,
+        'canSwitchAcademy': onSwitchAcademy != null,
+        'appVersion': appVersion,
+      };
+
+  JavaScriptHandlerCallback _guarded(
+    InAppWebViewController controller,
+    Future<Object?> Function(List<dynamic> args) handler,
+  ) {
+    return (args) async {
+      final url = await controller.getUrl();
+      if (url == null || !target.isAllowedHost(url)) {
+        debugPrint('JsBridge: rejected call from untrusted origin $url');
+        return null;
+      }
+      return handler(args);
+    };
+  }
+}

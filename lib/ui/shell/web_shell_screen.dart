@@ -1,0 +1,206 @@
+import 'dart:collection';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../bridge/js_bridge.dart';
+import '../../core/push/push_service.dart';
+import '../../core/storage/session_store.dart';
+import '../../core/tenant/tenant_config.dart';
+import '../../networking/connectivity_service.dart';
+import '../widgets/offline_overlay.dart';
+
+/// The hybrid shell (MIGRATION_SPEC.md §3.3): one full-screen InAppWebView
+/// pointed at [target], plus native back handling and an offline overlay.
+class WebShellScreen extends StatefulWidget {
+  const WebShellScreen({
+    super.key,
+    required this.tenant,
+    required this.target,
+    required this.sessionStore,
+    required this.connectivity,
+    required this.pushService,
+    required this.appVersion,
+    this.onSwitchAcademy,
+  });
+
+  final TenantConfig tenant;
+  final PortalTarget target;
+  final SessionStore sessionStore;
+  final ConnectivityService connectivity;
+  final PushService pushService;
+  final String appVersion;
+
+  /// Public mode only: leave the current academy and return to discovery.
+  final Future<void> Function()? onSwitchAcademy;
+
+  @override
+  State<WebShellScreen> createState() => _WebShellScreenState();
+}
+
+class _WebShellScreenState extends State<WebShellScreen> {
+  static const _exitWindow = Duration(seconds: 2);
+
+  late final JsBridge _bridge = JsBridge(
+    tenant: widget.tenant,
+    target: widget.target,
+    sessionStore: widget.sessionStore,
+    pushService: widget.pushService,
+    appVersion: widget.appVersion,
+    onSwitchAcademy: widget.onSwitchAcademy,
+  );
+
+  /// Resolved before the WebView is built so the bootstrap script can carry it.
+  late final Future<String?> _initialToken = widget.sessionStore.readToken();
+
+  InAppWebViewController? _controller;
+  double _progress = 0;
+  bool _mainFrameFailed = false;
+  DateTime? _lastBackPress;
+
+  bool get _showOverlay => !widget.connectivity.isOnline || _mainFrameFailed;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.connectivity.addListener(_onConnectivityChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.connectivity.removeListener(_onConnectivityChanged);
+    super.dispose();
+  }
+
+  void _onConnectivityChanged() {
+    setState(() {});
+    // Coming back online after a failed load: retry automatically.
+    if (widget.connectivity.isOnline && _mainFrameFailed) _retry();
+  }
+
+  Future<void> _retry() async {
+    setState(() => _mainFrameFailed = false);
+    final controller = _controller;
+    if (controller == null) return;
+    final current = await controller.getUrl();
+    if (current == null || !widget.target.isAllowedHost(current)) {
+      await controller.loadUrl(urlRequest: URLRequest(url: WebUri.uri(widget.target.baseUri)));
+    } else {
+      await controller.reload();
+    }
+  }
+
+  /// Hardware back: WebView history first, then double-press to exit.
+  Future<void> _handleBack() async {
+    final controller = _controller;
+    if (!_showOverlay && controller != null && await controller.canGoBack()) {
+      await controller.goBack();
+      return;
+    }
+
+    final now = DateTime.now();
+    if (_lastBackPress != null && now.difference(_lastBackPress!) < _exitWindow) {
+      await SystemNavigator.pop();
+      return;
+    }
+    _lastBackPress = now;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        content: Text('برای خروج دوباره دکمه بازگشت را بزنید'),
+        duration: _exitWindow,
+      ));
+  }
+
+  Future<NavigationActionPolicy> _shouldOverrideUrlLoading(
+    InAppWebViewController controller,
+    NavigationAction action,
+  ) async {
+    final uri = action.request.url;
+    if (uri == null || widget.target.isAllowedHost(uri)) {
+      return NavigationActionPolicy.ALLOW;
+    }
+    // Inside iframes, let third-party content load (payment widgets, video).
+    if (!action.isForMainFrame) return NavigationActionPolicy.ALLOW;
+
+    // tel:, mailto:, intent links, bank gateways, external sites: hand off to
+    // the OS so they never run inside the trusted shell.
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    return NavigationActionPolicy.CANCEL;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: FutureBuilder<String?>(
+            future: _initialToken,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return Stack(
+                children: [
+                  _buildWebView(snapshot.data),
+                  if (_progress < 1 && !_showOverlay)
+                    LinearProgressIndicator(value: _progress, minHeight: 2),
+                  if (_showOverlay)
+                    Positioned.fill(
+                      child: OfflineOverlay(
+                        isDeviceOffline: !widget.connectivity.isOnline,
+                        onRetry: _retry,
+                        onSwitchAcademy: widget.onSwitchAcademy,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebView(String? initialToken) {
+    return InAppWebView(
+      initialUrlRequest: URLRequest(url: WebUri.uri(widget.target.baseUri)),
+      initialUserScripts: UnmodifiableListView([
+        _bridge.buildBootstrapScript(initialToken: initialToken),
+      ]),
+      initialSettings: InAppWebViewSettings(
+        javaScriptEnabled: true,
+        domStorageEnabled: true,
+        databaseEnabled: true,
+        useShouldOverrideUrlLoading: true,
+        mediaPlaybackRequiresUserGesture: false,
+        supportZoom: false,
+        builtInZoomControls: false,
+        allowFileAccess: false,
+        allowContentAccess: false,
+        mixedContentMode: MixedContentMode.MIXED_CONTENT_NEVER_ALLOW,
+      ),
+      onWebViewCreated: (controller) {
+        _controller = controller;
+        _bridge.attach(controller);
+      },
+      shouldOverrideUrlLoading: _shouldOverrideUrlLoading,
+      onLoadStart: (_, _) {
+        if (_mainFrameFailed) setState(() => _mainFrameFailed = false);
+      },
+      onProgressChanged: (_, progress) => setState(() => _progress = progress / 100),
+      onReceivedError: (_, request, error) {
+        if (request.isForMainFrame ?? false) {
+          setState(() => _mainFrameFailed = true);
+        }
+      },
+    );
+  }
+}

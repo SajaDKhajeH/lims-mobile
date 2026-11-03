@@ -1,0 +1,10 @@
+{
+  "tenantId": "dev",
+  "applicationId": "ir.nscom.student_shell",
+  "appName": "پنل دانش‌آموز (توسعه)",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "DEV",
+  "web": { "baseUrl": "https://student.example.ir/", "allowedHosts": [] },
+  "bridge": { "tokenStorageKey": "access_token" }
+}

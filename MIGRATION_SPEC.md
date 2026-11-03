@@ -1,0 +1,97 @@
+# Multi-Tenant Flutter Migration Spec (LIMS Student Mobile)
+
+## 1. Overview & Architecture
+This application serves 400+ language academies and 200k+ students. It replaces the legacy Xamarin.Android app with a modern Flutter hybrid container (InAppWebView + Native Shell) embedding the responsive Next.js/React portal (`asp.net 8` backend).
+
+### Tenant Modes
+The application supports two operating modes dictated by `tenant_config.json`:
+1. **Dedicated Tenant (is_public: false)**:
+   - Distributed as an independent APK/AAB in Cafe Bazaar per academy with custom package name, app label, and branded icons.
+   - Flow: **Native Splash Screen** -> Direct to Academy's portal URL in InAppWebView.
+2. **Public Tenant (is_public: true - ir.nscom.lims.student)**:
+   - General app published for all students.
+   - Flow: **Native Splash Screen** -> Check local storage for previously selected academy.
+     - If Academy selected: Direct to saved Academy portal.
+     - If First Run / No Academy: Route to **Academy Discovery Screen** (National Code Lookup or QR Scanner).
+     - Allows "Switch Academy" from an in-app native drawer or settings sheet.
+
+---
+
+## 2. Design System & Theme Alignment
+The native Flutter screens (Splash, Academy Discovery, Offline Screen) MUST strictly follow the web portal's design tokens (defined in `design-system-summary.md`):
+- **Font Family**: Vazirmatn (`fa-IR` typography, RTL directionality).
+- **Brand Colors**:
+  - Primary: `#2563EB` (Navy/Blue)
+  - Secondary/Accent: `#3B82F6`
+  - Background: `#F8FAFC` (Light) / `#0F172A` (Dark)
+  - Surface: `#FFFFFF` / `#1E293B`
+  - Text Primary: `#0F172A`
+  - Text Secondary: `#64748B`
+  - Border: `#E2E8F0`
+  - Error: `#EF4444` / Success: `#10B981`
+- **Border Radius**: 12px (Smooth modern cards and inputs).
+
+---
+
+## 3. Screen Specifications & Flows
+
+### 3.1. Native Splash Screen (`SplashScreen`)
+- **Duration**: Minimum 1.5 seconds or until background initialization finishes.
+- **Tasks during Splash**:
+  1. Load and validate `tenant_config.json`.
+  2. Initialize Firebase Messaging and retrieve FCM token.
+  3. Load saved session / cached academy if in Public mode.
+  4. Perform connectivity check.
+- **UI Elements**:
+  - Tenant Logo centered (loaded dynamically from tenant assets).
+  - Persian App Title (e.g. "سامانه جامع زبان‌آموزان").
+  - Subtle loading indicator (`CircularProgressIndicator` with primary color).
+  - Version label at the bottom (`v3.0.0`).
+
+### 3.2. Academy Discovery Screen (`AcademyDiscoveryScreen` - Public Mode Only)
+Provides two user journeys:
+
+#### Tab/Option A: Search by National Code (ورود با کدملی)
+- Input field: Clean 10-digit National Code (کد ملی) with Iranian national code validation rule.
+- Action: "ورود" button.
+- Logic:
+  - Calls National Code Lookup API.
+  - If single academy returned: Automatically select and proceed.
+  - If multiple academies returned: Show bottom sheet / card list with academy names, branch codes, and logos for user selection.
+  - Saves the selection in secure local storage.
+
+#### Tab/Option B: QR Code Scanner (اسکن کیوآر کد آموزشگاه)
+- Camera view integrated via `mobile_scanner`.
+- Supports scanning academy registration desk QR codes.
+- Logic:
+  - Extracts the Academy Base URL or Tenant Identity.
+  - Validates the scanned domain.
+  - Saves as selected academy and immediately navigates to WebView.
+
+### 3.3. Hybrid WebView Container (`WebViewScreen`)
+- Uses `flutter_inappwebview`.
+- Implements:
+  - **Pull-to-refresh**.
+  - **Hardware Back Button Handling**: History back (`webViewController.canGoBack()`) before app exit.
+  - **JS Bridge (`FlutterBridge`)**:
+    - Sync Auth Tokens & Cookies (`token.webp` session handling).
+    - Handle native file upload / camera permissions seamlessly.
+    - Provide JavaScript call to switch academy in Public mode (`FlutterBridge.postMessage('switch_academy')`).
+  - **Offline Overlay Screen**: When network drops, show graceful Persian offline screen with a "تلاش مجدد" (Retry) button.
+
+---
+
+## 4. Configuration Schema (`assets/config/tenant_config.json`)
+```json
+{
+  "tenant_id": "ir.nscom.afaqdemo.student",
+  "app_mode": "dedicated", 
+  "app_name": "لیمس(دمو)",
+  "branding": {
+    "logo_asset_key": "ic_launcher_foreground"
+  },
+  "dedicated_config": {
+    "base_url": "https://my.afaqdemo.nscom.ir"
+  },
+  "public_config": null
+}

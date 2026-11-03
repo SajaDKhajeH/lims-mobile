@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tenant_config.schema.json",
+  "title": "Tenant configuration",
+  "description": "One file per tenant at tenants/<applicationId>/tenant_config.json. Validated by build_system/build_tenant.py and parsed at runtime by TenantManager.",
+  "type": "object",
+  "required": [
+    "tenantId",
+    "applicationId",
+    "appName",
+    "appType"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "tenantId": {
+      "type": "string",
+      "description": "Must equal the folder name. By convention this is the applicationId."
+    },
+    "applicationId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+      "description": "Android applicationId. Must match the package already published on the store (case-sensitive, e.g. 'Ir.shimamehr.parent')."
+    },
+    "appName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Launcher label (Persian)."
+    },
+    "appType": {
+      "enum": [
+        "student",
+        "parent"
+      ],
+      "description": "Legacy AppType 3 = student, 16 = parent."
+    },
+    "appMode": {
+      "enum": [
+        "dedicated",
+        "public"
+      ],
+      "default": "dedicated",
+      "description": "MIGRATION_SPEC.md §1. dedicated: one academy per binary (needs academyCode + web). public: user picks an academy (needs public)."
+    },
+    "academyCode": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Dedicated only. Legacy AcademyId.ToCodeNumber() value."
+    },
+    "web": {
+      "type": "object",
+      "required": [
+        "baseUrl"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "Portal entry URL."
+        },
+        "allowedHosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Extra hosts allowed inside the WebView and on the JS bridge (baseUrl host is always allowed)."
+        }
+      },
+      "description": "Dedicated only."
+    },
+    "public": {
+      "type": "object",
+      "required": [
+        "allowedDomains"
+      ],
+      "additionalProperties": false,
+      "description": "Public only.",
+      "properties": {
+        "allowedDomains": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Domains academies may live under (host == domain or *.domain). Scanned QR codes and lookup results outside these are rejected."
+        },
+        "lookupUrl": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "National Code Lookup API (GET ?nationalCode=). Optional: without it, debug builds use a mock and release builds disable the national-code option."
+        }
+      }
+    },
+    "bridge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tokenStorageKey": {
+          "type": "string",
+          "default": "access_token"
+        }
+      }
+    },
+    "branding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "primaryColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Optional override. Default is the design-system primary #009EAA."
+        }
+      }
+    },
+    "android": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signingProfile": {
+          "type": "string",
+          "default": "nscom",
+          "description": "Name of the keystore profile. Secrets come from SIGNING_<PROFILE>_* env vars, never from this file."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "appMode": {
+            "const": "public"
+          }
+        },
+        "required": [
+          "appMode"
+        ]
+      },
+      "then": {
+        "required": [
+          "public"
+        ]
+      },
+      "else": {
+        "required": [
+          "academyCode",
+          "web"
+        ]
+      }
+    }
+  ]
+}
