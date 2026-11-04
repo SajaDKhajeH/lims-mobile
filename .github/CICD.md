@@ -1,0 +1,76 @@
+# CI/CD (GitHub Actions)
+
+Workflow: [`.github/workflows/build.yml`](workflows/build.yml), on `ubuntu-latest`.
+
+| Trigger | Tenants | Artifacts | Mode |
+|---|---|---|---|
+| push to `main` | `ir.nscom.lims.student` | APK | release (debug if keystore secret missing) |
+| push tag `v*` (e.g. `v3.0.1`) | `all` | APK + AAB | release (fails without signing) |
+| Actions -> Build Android -> Run workflow | input | input | input |
+
+Version name: tag without `v` > `version_name` input > `pubspec.yaml`.
+Version code: `github.run_number + vars.VERSION_CODE_OFFSET` (repository variable,
+default 0). Set the offset above the highest versionCode already on the store.
+
+Outputs: run artifact `android-<version>-<mode>-run<N>` (APKs, AABs, build reports),
+a job summary table, and, if configured, a Telegram message plus every APK.
+
+## Secrets (Settings -> Secrets and variables -> Actions -> New repository secret)
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | base64 of the release `.jks` / `.keystore` file |
+| `KEYSTORE_PASSWORD` | keystore (store) password |
+| `KEY_ALIAS` | key alias inside the keystore |
+| `KEY_PASSWORD` | key password (often the same as the store password) |
+| `TELEGRAM_BOT_TOKEN` | token from @BotFather, e.g. `123456:ABC...` |
+| `TELEGRAM_CHAT_ID` | chat id; channels look like `-100xxxxxxxxxx` |
+
+Optional repository **variable** (Variables tab): `VERSION_CODE_OFFSET`.
+
+### Keystore -> base64
+
+PowerShell (Windows). Do **not** use `certutil -encode`, it adds header lines:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\release.jks")) | Set-Clipboard
+```
+
+macOS / Linux:
+
+```bash
+base64 -w0 release.jks   # Linux
+base64 -i release.jks    # macOS
+```
+
+Paste the clipboard into `KEYSTORE_BASE64`. Check alias and passwords locally first:
+
+```bash
+keytool -list -v -keystore release.jks   # prompts for the store password, prints aliases
+```
+
+The workflow decodes the keystore into `$RUNNER_TEMP` (outside the repo), verifies it with
+`keytool`, exposes it to Gradle as `SIGNING_NSCOM_*` **only in the Build step**, and
+deletes it afterwards. GitHub masks secret values in logs. Keystores never go into git
+(`*.jks`, `*.keystore`, `cicd.rar` are gitignored).
+
+If a tenant uses a different `android.signingProfile` (e.g. `acme`), add
+`SIGNING_ACME_*` env lines to the Build step, with their own secrets.
+
+### Telegram
+
+1. Create a bot with @BotFather and copy the token.
+2. Add the bot to the channel/group as an **admin** (channels) or member (groups).
+3. Get the chat id: post a message in the chat, then open
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` and read `chat.id`
+   (for channels, forward a channel post to @userinfobot, or check getUpdates).
+4. Bot API uploads are limited to 50 MB. Larger APKs get a link to the run instead.
+
+Telegram failures do not fail the build (`continue-on-error`). They show as an error
+annotation on the run.
+
+## Network note
+
+Locally, Gradle goes through `maven.myket.ir` because dl.google.com is blocked.
+GitHub runners skip that mirror (`GITHUB_ACTIONS=true` in `android/settings.gradle.kts`,
+and `GRADLE_MAVEN_MIRRORS` in the workflow points at the official repositories).

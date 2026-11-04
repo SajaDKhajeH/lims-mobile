@@ -1,0 +1,263 @@
+# Android CI/CD for the multi-tenant Flutter student shell.
+#
+#   push to main        -> ir.nscom.lims.student, APK
+#   push tag v*         -> all tenants, APK + AAB, signed release required
+#   workflow_dispatch   -> any tenants / artifact / mode (see inputs)
+#
+# Every build goes through build_system/build_tenant.py (validate -> stage ->
+# build -> collect into out/<applicationId>/). Setup guide: .github/CICD.md
+
+name: Build Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tenants:
+        description: "Tenant id(s), comma/space separated, or 'all'"
+        required: true
+        default: ir.nscom.lims.student
+        type: string
+      artifact:
+        description: Artifact type
+        required: true
+        default: apk
+        type: choice
+        options: [apk, appbundle, both]
+      mode:
+        description: "Build mode (release falls back to debug if the keystore secret is missing)"
+        required: true
+        default: release
+        type: choice
+        options: [release, debug]
+      version_name:
+        description: "Version name, e.g. 3.0.1 (empty = pubspec.yaml version)"
+        required: false
+        default: ''
+        type: string
+      send_to_telegram:
+        description: Send summary and APKs to Telegram
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  # Never cancel a release (tag) build; superseded main builds are cancelled.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  FLUTTER_VERSION: 3.44.8
+  # GitHub runners reach Google Maven / Maven Central directly. This overrides
+  # the default Iranian mirror in build_system/gradle/maven-mirrors.init.gradle.kts
+  # (already-declared URLs are de-duplicated, so nothing is added).
+  GRADLE_MAVEN_MIRRORS: https://dl.google.com/dl/android/maven2,https://repo.maven.apache.org/maven2
+
+jobs:
+  build:
+    name: Build (${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || 'ir.nscom.lims.student' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TARGET_TENANTS: ${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || 'ir.nscom.lims.student' }}
+    steps:
+      - name: Record start time
+        run: echo "BUILD_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      # build_tenant.py runs Gradle with a private GRADLE_USER_HOME, so cache
+      # that instead of ~/.gradle.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            build_system/.gradle-home/caches
+            build_system/.gradle-home/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Resolve build parameters
+        id: params
+        env:
+          INPUT_ARTIFACT: ${{ inputs.artifact }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+          # Repository variable: raise if the store already has higher versionCodes.
+          VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET || '0' }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version_name="${GITHUB_REF_NAME#v}"
+          elif [[ -n "$INPUT_VERSION_NAME" ]]; then
+            version_name="$INPUT_VERSION_NAME"
+          else
+            version_name="$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' pubspec.yaml)"
+          fi
+          if ! [[ "$version_name" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Invalid version name '$version_name' (expected e.g. 3.0.1)"; exit 1
+          fi
+          version_code=$(( GITHUB_RUN_NUMBER + VERSION_CODE_OFFSET ))
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            artifact="both"; mode="release"
+          else
+            artifact="${INPUT_ARTIFACT:-apk}"; mode="${INPUT_MODE:-release}"
+          fi
+          if [[ "$mode" == "release" && "$HAS_KEYSTORE" != "true" ]]; then
+            if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+              echo "::error::Tag builds must be signed. Add the KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD secrets."
+              exit 1
+            fi
+            echo "::warning::KEYSTORE_BASE64 secret is not set: building an unsigned DEBUG build instead of release."
+            mode="debug"
+          fi
+          case "$artifact" in
+            both) artifacts="apk appbundle" ;;
+            apk|appbundle) artifacts="$artifact" ;;
+            *) echo "::error::Unknown artifact '$artifact'"; exit 1 ;;
+          esac
+
+          {
+            echo "version_name=$version_name"
+            echo "version_code=$version_code"
+            echo "mode=$mode"
+            echo "artifacts=$artifacts"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tenants: $TARGET_TENANTS | artifacts: $artifacts | mode: $mode | version: $version_name ($version_code)"
+
+      - name: Validate tenants
+        run: python build_system/build_tenant.py --validate-only
+
+      - name: Decode release keystore
+        if: steps.params.outputs.mode == 'release'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          # Strip whitespace/CRLF in case the secret was pasted with line breaks.
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 --decode > "$RUNNER_TEMP/release.jks"
+          # Fail early with a clear message if the password or alias is wrong.
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null; then
+            echo "::error::Keystore could not be opened with KEYSTORE_PASSWORD, or alias KEY_ALIAS was not found."
+            exit 1
+          fi
+          echo "Keystore OK ($(stat -c %s "$RUNNER_TEMP/release.jks") bytes)"
+
+      - name: Build
+        env:
+          VERSION_NAME: ${{ steps.params.outputs.version_name }}
+          VERSION_CODE: ${{ steps.params.outputs.version_code }}
+          MODE: ${{ steps.params.outputs.mode }}
+          ARTIFACTS: ${{ steps.params.outputs.artifacts }}
+          # Tenants use android.signingProfile "nscom" -> SIGNING_NSCOM_*.
+          # Scoped to this step only so no other action sees the passwords.
+          SIGNING_NSCOM_STORE_FILE: ${{ steps.params.outputs.mode == 'release' && format('{0}/release.jks', runner.temp) || '' }}
+          SIGNING_NSCOM_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_NSCOM_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_NSCOM_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for artifact in $ARTIFACTS; do
+            echo "::group::flutter build $artifact ($MODE)"
+            status=0
+            python build_system/build_tenant.py --artifact "$artifact" --mode "$MODE" || status=$?
+            # The script rewrites out/build_report.json on every run; keep one per artifact type.
+            cp out/build_report.json "out/build_report-$artifact.json"
+            echo "::endgroup::"
+            if [[ $status -ne 0 ]]; then
+              echo "::error::build_tenant.py failed for $artifact. See the build-logs artifact."
+              exit $status
+            fi
+          done
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Job summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          files = sorted(glob.glob("out/build_report-*.json"))
+          if not files:
+              print("No build report produced (build did not start)."); raise SystemExit
+          print("| Tenant | Artifact | Status | Seconds | Output |")
+          print("|---|---|---|---|---|")
+          for f in files:
+              kind = f.rsplit("-", 1)[1].removesuffix(".json")
+              report = json.load(open(f, encoding="utf-8"))
+              for r in report["results"]:
+                  out = r["artifact"] or "; ".join(r["errors"]) or ""
+                  print(f"| `{r['tenant_id']}` | {kind} | {r['status']} | {r['seconds']} | {out} |")
+          print(f"\nVersion **{report['versionName']}** ({report['versionCode']})")
+          PY
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ steps.params.outputs.version_name }}-${{ steps.params.outputs.mode }}-run${{ github.run_number }}
+          path: |
+            out/**/*.apk
+            out/**/*.aab
+            out/build_report-*.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-run${{ github.run_number }}
+          path: |
+            out/**/build.log
+            out/build_report*.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Telegram - send summary and APKs
+        if: success() && (github.event_name != 'workflow_dispatch' || inputs.send_to_telegram)
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BUILD_MODE: ${{ steps.params.outputs.mode }}
+        run: python .github/scripts/telegram_notify.py success
+
+      - name: Telegram - failure notice
+        if: failure() && (github.event_name != 'workflow_dispatch' || inputs.send_to_telegram)
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BUILD_MODE: ${{ steps.params.outputs.mode }}
+        run: python .github/scripts/telegram_notify.py failure

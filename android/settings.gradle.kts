@@ -11,7 +11,12 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
-        maven { url = uri("https://maven.myket.ir") }
+        // Iranian mirror: dl.google.com is blocked on our local network.
+        // Skipped on GitHub-hosted runners, which reach Google Maven directly
+        // and may not be able to reach the mirror.
+        if (System.getenv("GITHUB_ACTIONS") != "true") {
+            maven { url = uri("https://maven.myket.ir") }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
