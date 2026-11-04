@@ -4,9 +4,29 @@ Workflow: [`.github/workflows/build.yml`](workflows/build.yml), on `ubuntu-lates
 
 | Trigger | Tenants | Artifacts | Mode |
 |---|---|---|---|
-| push to `main` | `ir.nscom.lims.student` | APK | release (debug if keystore secret missing) |
+| push to `main` | variable `CI_DEFAULT_TENANTS`, else `ir.nscom.afaqdemo.student` | APK | release (debug if keystore secret missing) |
 | push tag `v*` (e.g. `v3.0.1`) | `all` | APK + AAB | release (fails without signing) |
-| Actions -> Build Android -> Run workflow | input | input | input |
+| Actions -> Build Android -> Run workflow | input `tenants` (default `ir.nscom.afaqdemo.student`) | input | input |
+
+## Choosing tenants (and therefore dedicated vs public)
+
+The mode is part of each tenant's `tenants/<id>/tenant_config.json`, so picking the
+tenant picks the mode:
+
+| Tenant | Mode | App opens |
+|---|---|---|
+| `ir.nscom.afaqdemo.student` | dedicated | `my.afaqdemo.nscom.ir` directly |
+| `ir.nscom.lims.student` | public | academy discovery (national code / QR) |
+
+**Manual run:** Actions -> Build Android -> Run workflow -> `tenants`:
+`ir.nscom.afaqdemo.student` (one), `ir.nscom.afaqdemo.student,ir.nscom.lims.student`
+(several; commas or spaces) or `all`. Unknown ids fail in the "Validate tenants" step.
+
+**Push builds:** set the repository **variable** `CI_DEFAULT_TENANTS` (Settings ->
+Secrets and variables -> Actions -> Variables) to the same format. No YAML edit needed.
+Unset, pushes build `ir.nscom.afaqdemo.student`.
+
+Each built APK is sent to Telegram with its tenant id, app name and mode in the caption.
 
 APKs are split per ABI by default (`<id>-<version>-arm64-v8a.apk` ~24 MB,
 `-armeabi-v7a.apk` ~20 MB) instead of one ~69 MB universal APK. Choose

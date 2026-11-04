@@ -48,6 +48,16 @@ def telegram(method: str, fields: dict[str, str], document: Path | None = None) 
         raise RuntimeError(f"Telegram {method} failed: {detail}")
 
 
+def tenant_label(tenant_id: str) -> str:
+    """'<appName> · <mode>' from tenants/<id>/tenant_config.json, so a dedicated
+    APK is recognisable in the chat. Empty if the config cannot be read."""
+    try:
+        config = json.loads((ROOT / "tenants" / tenant_id / "tenant_config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return f"{config.get('appName', '')} · {config.get('appMode', 'dedicated')}".strip(" ·")
+
+
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
@@ -61,7 +71,9 @@ def load_results() -> tuple[list[str], str]:
         version = f"{report['versionName']} ({report['versionCode']})"
         for r in report["results"]:
             icon = "✅" if r["status"] == "ok" else "❌"
-            lines.append(f"{icon} {r['tenant_id']} [{kind}] {r['status']} in {fmt_duration(r['seconds'])}")
+            label = tenant_label(r["tenant_id"])
+            label = f" ({label})" if label else ""
+            lines.append(f"{icon} {r['tenant_id']}{label} [{kind}] {r['status']} in {fmt_duration(r['seconds'])}")
     return lines, version
 
 
@@ -128,7 +140,10 @@ def main(status: str) -> int:
         print(f"Uploading {apk.name} ({size / 1048576:.1f} MB)")
         telegram("sendDocument", {
             "chat_id": chat_id,
-            "caption": truncate(f"{apk.parent.name}\n{version} {env('BUILD_MODE')}\n{short_sha} @ {env('GITHUB_REF_NAME')}", CAPTION_LIMIT),
+            "caption": truncate(
+                f"{apk.parent.name}\n{tenant_label(apk.parent.name)}\n"
+                f"{version} {env('BUILD_MODE')}\n{short_sha} @ {env('GITHUB_REF_NAME')}",
+                CAPTION_LIMIT),
         }, document=apk)
     return 0
 

@@ -1,8 +1,13 @@
 # Android CI/CD for the multi-tenant Flutter student shell.
 #
-#   push to main        -> ir.nscom.lims.student, APK
+#   push to main        -> vars.CI_DEFAULT_TENANTS (fallback: ir.nscom.afaqdemo.student), APK
 #   push tag v*         -> all tenants, APK + AAB, signed release required
 #   workflow_dispatch   -> any tenants / artifact / mode (see inputs)
+#
+# Tenant mode (dedicated | public) comes from tenants/<id>/tenant_config.json,
+# so choosing the tenant chooses the mode:
+#   ir.nscom.afaqdemo.student  dedicated (opens my.afaqdemo.nscom.ir directly)
+#   ir.nscom.lims.student      public    (academy discovery)
 #
 # Every build goes through build_system/build_tenant.py (validate -> stage ->
 # build -> collect into out/<applicationId>/). Setup guide: .github/CICD.md
@@ -16,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       tenants:
-        description: "Tenant id(s), comma/space separated, or 'all'"
+        description: "Tenant id(s): one (ir.nscom.afaqdemo.student), several (ir.nscom.afaqdemo.student,ir.nscom.lims.student) or 'all'"
         required: true
-        default: ir.nscom.lims.student
+        default: ir.nscom.afaqdemo.student
         type: string
       artifact:
         description: Artifact type
@@ -66,11 +71,17 @@ env:
 
 jobs:
   build:
-    name: Build (${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || 'ir.nscom.lims.student' }})
+    # Push target is configurable without editing this file: repository
+    # variable CI_DEFAULT_TENANTS (Settings -> Secrets and variables -> Actions
+    # -> Variables), e.g. "ir.nscom.lims.student" or "ir.nscom.afaqdemo.student ir.nscom.lims.student".
+    # (jobs.<id>.name cannot read env, hence the repeated expression.)
+    name: Build (${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || vars.CI_DEFAULT_TENANTS || 'ir.nscom.afaqdemo.student' }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      TARGET_TENANTS: ${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || 'ir.nscom.lims.student' }}
+      # Read by build_tenant.py (and telegram_notify.py). Passed through env,
+      # never interpolated into shell, so free-text input cannot inject commands.
+      TARGET_TENANTS: ${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || vars.CI_DEFAULT_TENANTS || 'ir.nscom.afaqdemo.student' }}
     steps:
       - name: Record start time
         run: echo "BUILD_STARTED=$(date +%s)" >> "$GITHUB_ENV"
