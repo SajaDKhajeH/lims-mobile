@@ -32,6 +32,12 @@ on:
         default: release
         type: choice
         options: [release, debug]
+      apk_layout:
+        description: "APK layout: per-ABI split APKs (~1/3 size, ARM only) or one universal APK"
+        required: true
+        default: split
+        type: choice
+        options: [split, universal]
       version_name:
         description: "Version name, e.g. 3.0.1 (empty = pubspec.yaml version)"
         required: false
@@ -178,6 +184,7 @@ jobs:
           VERSION_CODE: ${{ steps.params.outputs.version_code }}
           MODE: ${{ steps.params.outputs.mode }}
           ARTIFACTS: ${{ steps.params.outputs.artifacts }}
+          APK_LAYOUT: ${{ inputs.apk_layout || 'split' }}
           # Tenants use android.signingProfile "nscom" -> SIGNING_NSCOM_*.
           # Scoped to this step only so no other action sees the passwords.
           SIGNING_NSCOM_STORE_FILE: ${{ steps.params.outputs.mode == 'release' && format('{0}/release.jks', runner.temp) || '' }}
@@ -186,10 +193,20 @@ jobs:
           SIGNING_NSCOM_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          extra=()
+          # Release: obfuscate Dart and strip its debug info into out/<tenant>/symbols.
+          [[ "$MODE" == "release" ]] && extra+=(--obfuscate)
           for artifact in $ARTIFACTS; do
             echo "::group::flutter build $artifact ($MODE)"
+            args=("${extra[@]}")
+            # A universal APK carries native code for 3 ABIs (~69 MB). Split APKs
+            # for real phones (ARM) only; x86_64 is emulators/Chromebooks, which
+            # the App Bundle still covers.
+            if [[ "$artifact" == "apk" && "$APK_LAYOUT" == "split" ]]; then
+              args+=(--split-per-abi --target-platforms android-arm,android-arm64)
+            fi
             status=0
-            python build_system/build_tenant.py --artifact "$artifact" --mode "$MODE" || status=$?
+            python build_system/build_tenant.py --artifact "$artifact" --mode "$MODE" "${args[@]}" || status=$?
             # The script rewrites out/build_report.json on every run; keep one per artifact type.
             cp out/build_report.json "out/build_report-$artifact.json"
             echo "::endgroup::"
@@ -232,6 +249,17 @@ jobs:
             out/build_report-*.json
           if-no-files-found: error
           retention-days: 30
+
+      # Needed to read obfuscated crash stack traces:
+      #   flutter symbolize -i trace.txt -d <symbols>/app.android-arm64.symbols
+      - name: Upload debug symbols
+        if: success() && steps.params.outputs.mode == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-${{ steps.params.outputs.version_name }}-run${{ github.run_number }}
+          path: out/*/symbols/
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Upload build logs
         if: failure()

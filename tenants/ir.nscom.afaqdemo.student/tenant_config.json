@@ -1,0 +1,19 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.nscom.afaqdemo.student",
+  "applicationId": "ir.nscom.afaqdemo.student",
+  "appName": "لیمس(دمو)",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1327",
+  "web": {
+    "baseUrl": "https://my.afaqdemo.nscom.ir/",
+    "allowedHosts": []
+  },
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -37,10 +37,12 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _run() async {
     setState(() => _error = null);
     try {
-      final result = await widget.startup.run();
-      if (!mounted) return;
-      setState(() => _title = result.tenant.appName);
-      widget.onReady(result);
+      final result = await widget.startup.run(
+        onTenantLoaded: (tenant) {
+          if (mounted) setState(() => _title = tenant.appName);
+        },
+      );
+      if (mounted) widget.onReady(result);
     } on TenantConfigException catch (e) {
       // Only reachable with a broken build; CI validation should catch it.
       if (mounted) setState(() => _error = 'پیکربندی برنامه نامعتبر است.\n${e.message}');
@@ -94,9 +96,10 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              // Not "v3.0.0": with Vazirmatn's Persian digits, Latin "v" next to
+              // "۳" reads as the Persian digit seven ("۷۳.۰.۰").
               child: Text(
-                'v${widget.appVersion}',
-                textDirection: TextDirection.ltr,
+                'نسخه ${widget.appVersion}',
                 style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),

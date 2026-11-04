@@ -1,10 +1,19 @@
 {
-  "tenantId": "dev",
-  "applicationId": "ir.nscom.student_shell",
-  "appName": "پنل دانش‌آموز (توسعه)",
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.nscom.afaqdemo.student",
+  "applicationId": "ir.nscom.afaqdemo.student",
+  "appName": "لیمس(دمو)",
   "appType": "student",
   "appMode": "dedicated",
-  "academyCode": "DEV",
-  "web": { "baseUrl": "https://student.example.ir/", "allowedHosts": [] },
-  "bridge": { "tokenStorageKey": "access_token" }
+  "academyCode": "1327",
+  "web": {
+    "baseUrl": "https://my.afaqdemo.nscom.ir/",
+    "allowedHosts": []
+  },
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
 }

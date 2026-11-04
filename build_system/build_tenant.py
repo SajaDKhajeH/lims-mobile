@@ -399,32 +399,59 @@ def run_flutter(flutter_args: list[str], *, log_path: Path | None = None) -> int
         return subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
 
 
-def build_tenant(tenant: Tenant, args: argparse.Namespace) -> Path:
+# flutter --target-platform value -> ABI name used in split APK file names.
+TARGET_PLATFORM_ABIS = {
+    "android-arm": "armeabi-v7a",
+    "android-arm64": "arm64-v8a",
+    "android-x64": "x86_64",
+}
+
+
+def build_tenant(tenant: Tenant, args: argparse.Namespace) -> list[Path]:
     flutter_args = [
         "build", args.artifact, f"--{args.mode}",
         f"--build-name={args.version_name}",
         f"--build-number={args.version_code}",
         f"--dart-define=APP_VERSION={args.version_name}",
     ]
+    if args.target_platforms:
+        flutter_args.append(f"--target-platform={args.target_platforms}")
+    split = args.split_per_abi and args.artifact == "apk"
+    if split:
+        flutter_args.append("--split-per-abi")
     if args.obfuscate and args.mode == "release":
         flutter_args += ["--obfuscate", f"--split-debug-info={OUT_DIR / tenant.application_id / 'symbols'}"]
 
-    log_path = OUT_DIR / tenant.application_id / "build.log"
+    tenant_out = OUT_DIR / tenant.application_id
+    # Drop same-type artifacts of an earlier run (e.g. a universal APK next to
+    # new split APKs). Only this type: CI builds apk and appbundle back to back.
+    for stale in tenant_out.glob("*.apk" if args.artifact == "apk" else "*.aab"):
+        stale.unlink()
+
+    log_path = tenant_out / "build.log"
     exit_code = run_flutter(flutter_args, log_path=log_path)
     if exit_code != 0:
         raise TenantError(f"flutter build failed (exit {exit_code}), see {log_path.relative_to(ROOT)}")
 
-    if args.artifact == "apk":
-        produced = ROOT / "build" / "app" / "outputs" / "flutter-apk" / f"app-{args.mode}.apk"
+    apk_dir = ROOT / "build" / "app" / "outputs" / "flutter-apk"
+    if split:
+        platforms = (args.target_platforms or ",".join(TARGET_PLATFORM_ABIS)).split(",")
+        produced = {f"-{TARGET_PLATFORM_ABIS[p.strip()]}": apk_dir / f"app-{TARGET_PLATFORM_ABIS[p.strip()]}-{args.mode}.apk"
+                    for p in platforms}
+    elif args.artifact == "apk":
+        produced = {"": apk_dir / f"app-{args.mode}.apk"}
     else:
-        produced = ROOT / "build" / "app" / "outputs" / "bundle" / args.mode / f"app-{args.mode}.aab"
-    if not produced.exists():
-        raise TenantError(f"build succeeded but artifact not found at {produced}")
+        produced = {"": ROOT / "build" / "app" / "outputs" / "bundle" / args.mode / f"app-{args.mode}.aab"}
 
     suffix = "" if args.mode == "release" else f"-{args.mode}"
-    final = OUT_DIR / tenant.application_id / f"{tenant.application_id}-{args.version_name}{suffix}{produced.suffix}"
-    shutil.copy2(produced, final)
-    return final
+    finals = []
+    for abi, path in produced.items():
+        if not path.exists():
+            raise TenantError(f"build succeeded but artifact not found at {path}")
+        final = tenant_out / f"{tenant.application_id}-{args.version_name}{abi}{suffix}{path.suffix}"
+        shutil.copy2(path, final)
+        finals.append(final)
+    return finals
 
 
 # --------------------------------------------------------------------------
@@ -446,7 +473,15 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                    help="Stage a single tenant and `flutter run` it (with the Maven mirror applied).")
     p.add_argument("--fail-fast", action="store_true", help="Stop at the first failing tenant.")
     p.add_argument("--obfuscate", action="store_true", help="Dart obfuscation with split debug info.")
-    return p.parse_args(argv)
+    p.add_argument("--split-per-abi", action="store_true",
+                   help="APK only: one APK per ABI (about a third of the universal APK size).")
+    p.add_argument("--target-platforms", default=os.environ.get("TARGET_PLATFORMS", ""),
+                   help="Comma-separated: android-arm,android-arm64,android-x64. Default: all three.")
+    args = p.parse_args(argv)
+    unknown = [t for t in args.target_platforms.split(",") if t.strip() and t.strip() not in TARGET_PLATFORM_ABIS]
+    if unknown:
+        p.error(f"unknown --target-platforms: {', '.join(unknown)}")
+    return args
 
 
 def main(argv: list[str]) -> int:
@@ -481,7 +516,8 @@ def main(argv: list[str]) -> int:
             else:
                 stage_tenant(tenant, firebase)
                 if building:
-                    result.artifact = str(build_tenant(tenant, args).relative_to(ROOT))
+                    result.artifact = ", ".join(
+                        p.relative_to(ROOT).as_posix() for p in build_tenant(tenant, args))
                 elif args.run:
                     exit_code = run_flutter(["run", f"--{args.mode}",
                                              f"--dart-define=APP_VERSION={args.version_name}"])

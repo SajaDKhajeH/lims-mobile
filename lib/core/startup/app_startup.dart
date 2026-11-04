@@ -60,11 +60,14 @@ class AppStartup {
   /// FCM is waited for at most this long; it continues in the background.
   static const pushWaitBudget = Duration(seconds: 3);
 
-  Future<StartupResult> run() async {
+  /// [onTenantLoaded] fires as soon as the config is parsed, so the splash can
+  /// show tenant branding (title) while the remaining tasks run.
+  Future<StartupResult> run({void Function(TenantConfig tenant)? onTenantLoaded}) async {
     final minimum = Future<void>.delayed(minimumSplash);
 
     // 1. Load + validate tenant_config.json (throws TenantConfigException).
     final tenant = (await TenantManager.load()).config;
+    onTenantLoaded?.call(tenant);
 
     // 2-4 in parallel: FCM, cached academy (public only), connectivity.
     final results = await Future.wait<Object?>([

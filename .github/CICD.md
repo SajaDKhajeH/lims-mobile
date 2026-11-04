@@ -8,6 +8,12 @@ Workflow: [`.github/workflows/build.yml`](workflows/build.yml), on `ubuntu-lates
 | push tag `v*` (e.g. `v3.0.1`) | `all` | APK + AAB | release (fails without signing) |
 | Actions -> Build Android -> Run workflow | input | input | input |
 
+APKs are split per ABI by default (`<id>-<version>-arm64-v8a.apk` ~24 MB,
+`-armeabi-v7a.apk` ~20 MB) instead of one ~69 MB universal APK. Choose
+`apk_layout: universal` in a manual run if you need a single file. Release builds are
+Dart-obfuscated; keep the `symbols-*` artifact to decode crash stack traces
+(`flutter symbolize -i trace.txt -d app.android-arm64.symbols`).
+
 Version name: tag without `v` > `version_name` input > `pubspec.yaml`.
 Version code: `github.run_number + vars.VERSION_CODE_OFFSET` (repository variable,
 default 0). Set the offset above the highest versionCode already on the store.
