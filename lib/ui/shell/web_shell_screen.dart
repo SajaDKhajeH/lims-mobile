@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:permission_handler/permission_handler.dart';
+
 import '../../bridge/js_bridge.dart';
+import '../../bridge/web_media_permissions.dart';
 import '../../core/push/push_service.dart';
 import '../../core/storage/session_store.dart';
 import '../../core/tenant/tenant_config.dart';
@@ -50,6 +53,12 @@ class _WebShellScreenState extends State<WebShellScreen> {
     pushService: widget.pushService,
     appVersion: widget.appVersion,
     onSwitchAcademy: widget.onSwitchAcademy,
+  );
+
+  /// getUserMedia (voice recorder, camera) for the portal's own pages only.
+  late final WebMediaPermissions _mediaPermissions = WebMediaPermissions(
+    target: widget.target,
+    onPermanentlyDenied: _showPermissionSettingsHint,
   );
 
   /// Resolved before the WebView is built so the bootstrap script can carry it.
@@ -112,6 +121,24 @@ class _WebShellScreenState extends State<WebShellScreen> {
       ..showSnackBar(const SnackBar(
         content: Text('برای خروج دوباره دکمه بازگشت را بزنید'),
         duration: _exitWindow,
+      ));
+  }
+
+  /// Android no longer prompts once a permission is permanently denied; the
+  /// only way back is the app's system settings.
+  void _showPermissionSettingsHint(Set<Permission> permissions) {
+    if (!mounted) return;
+    final what = permissions.contains(Permission.microphone) && permissions.contains(Permission.camera)
+        ? 'میکروفون و دوربین'
+        : permissions.contains(Permission.microphone)
+            ? 'میکروفون'
+            : 'دوربین';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('دسترسی به $what غیرفعال است. آن را از تنظیمات برنامه فعال کنید.'),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(label: 'تنظیمات', onPressed: openAppSettings),
       ));
   }
 
@@ -192,6 +219,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
         _bridge.attach(controller);
       },
       shouldOverrideUrlLoading: _shouldOverrideUrlLoading,
+      onPermissionRequest: (_, request) => _mediaPermissions.handle(request),
       onLoadStart: (_, _) {
         if (_mainFrameFailed) setState(() => _mainFrameFailed = false);
       },
