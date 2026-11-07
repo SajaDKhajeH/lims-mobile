@@ -44,6 +44,7 @@ dependencies:
   # 12.x on purpose: permission_handler 13.x pulls permission_handler_android
   # 14.x, which needs Android SDK platform 37 (not installed locally or on CI).
   permission_handler: ^12.0.3
+  app_links: ^7.2.2
 
 dev_dependencies:
   flutter_test:

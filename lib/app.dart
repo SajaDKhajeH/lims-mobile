@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/academy/academy.dart';
 import 'core/academy/academy_lookup_service.dart';
 import 'core/academy/academy_store.dart';
+import 'core/payment/payment_link_service.dart';
 import 'core/push/push_service.dart';
 import 'core/startup/app_startup.dart';
 import 'core/storage/session_store.dart';
@@ -32,6 +33,7 @@ class StudentShellApp extends StatefulWidget {
     required this.academyStore,
     required this.connectivity,
     required this.pushService,
+    required this.paymentLinks,
     required this.appVersion,
   });
 
@@ -39,6 +41,7 @@ class StudentShellApp extends StatefulWidget {
   final AcademyStore academyStore;
   final ConnectivityService connectivity;
   final PushService pushService;
+  final PaymentLinkService paymentLinks;
   final String appVersion;
 
   @override
@@ -61,6 +64,8 @@ class _StudentShellAppState extends State<StudentShellApp> {
 
   void _onStartupReady(StartupResult result) {
     setState(() => _tenant = result.tenant);
+    // Validate (and replay buffered) payment deep links against this build's tenant.
+    widget.paymentLinks.bindTenant(result.tenant.applicationId);
     switch (result.route) {
       case OpenPortal(:final target):
         _openPortal(result.tenant, target);
@@ -79,6 +84,7 @@ class _StudentShellAppState extends State<StudentShellApp> {
       sessionStore: widget.sessionStore,
       connectivity: widget.connectivity,
       pushService: widget.pushService,
+      paymentLinks: widget.paymentLinks,
       appVersion: widget.appVersion,
       onSwitchAcademy: tenant.isPublic ? () => _confirmSwitchAcademy(tenant) : null,
     ));
@@ -113,6 +119,8 @@ class _StudentShellAppState extends State<StudentShellApp> {
   }
 
   Future<void> _clearWebSession() async {
+    // A payment result for academy A must never reach academy B's portal.
+    widget.paymentLinks.clear();
     await widget.sessionStore.clearToken();
     await CookieManager.instance().deleteAllCookies();
     await WebStorageManager.instance().deleteAllData();

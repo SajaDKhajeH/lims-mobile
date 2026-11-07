@@ -57,6 +57,11 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["appLabel"] = tenantAppName
+        // Payment deep link host: lims://<applicationId>/payment. Lowercase because
+        // Android matches custom-scheme hosts case-sensitively while browsers
+        // lowercase them (some legacy ids start with "Ir."). Must match
+        // paymentCallbackUri() in lib/core/payment/payment_deep_link.dart.
+        manifestPlaceholders["deepLinkHost"] = tenantApplicationId.lowercase()
     }
 
     signingConfigs {

@@ -35,6 +35,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Payment gateway return: lims://<this tenant's applicationId>/payment?status=…&tracking=…
+                 The host is per build (deepLinkHost in app/build.gradle.kts), so each
+                 tenant app only receives its own payment links. Exact paths, not
+                 pathPrefix, so /paymentX does not match. Handled by PaymentLinkService. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lims" android:host="${deepLinkHost}" android:path="/payment" />
+                <data android:scheme="lims" android:host="${deepLinkHost}" android:path="/payment/" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../core/payment/payment_deep_link.dart';
+import '../core/payment/payment_link_service.dart';
 import '../core/push/push_service.dart';
 import '../core/storage/session_store.dart';
 import '../core/tenant/tenant_config.dart';
 
-/// Native <-> Web contract (v2).
+/// Native <-> Web contract (v3).
 ///
 /// Web -> Native (returns a Promise in JS):
 ///   window.flutter_inappwebview.callHandler('auth.setToken', token)   -> true
@@ -16,13 +18,21 @@ import '../core/tenant/tenant_config.dart';
 ///   window.flutter_inappwebview.callHandler('app.getInfo')             -> {...}
 ///   window.flutter_inappwebview.callHandler('push.getToken')           -> string | null (FCM)
 ///   window.flutter_inappwebview.callHandler('academy.switch')          -> true | false
+///   window.flutter_inappwebview.callHandler('payment.getPendingResult') -> PaymentResult | null (v3)
 ///   FlutterBridge.postMessage('switch_academy')   (MIGRATION_SPEC.md §3.3 alias)
 ///
 /// Native -> Web (injected at document start, allowed origins only):
-///   window.NativeShell = { version: 2, platform, applicationId, academyCode, appType, appMode, ... }
+///   window.NativeShell = { version: 3, platform, applicationId, academyCode, appType, appMode,
+///                          paymentCallbackUrl, ... }
 ///   window.FlutterBridge = { postMessage(message) }
 ///   `localStorage[tokenStorageKey] = persistedToken`   (only if present)
 ///   window.dispatchEvent(new Event('nativeshellready'))
+///
+/// Native -> Web (on payment deep link, v3):
+///   window.dispatchEvent(new CustomEvent('nativepaymentresult',
+///       { detail: { status, tracking, receivedAt, verified: false } }))
+///   Each result is delivered once: by this event OR by payment.getPendingResult.
+///   `verified: false` always: confirm with the backend using `tracking`.
 ///
 /// Every handler rejects calls when the current page is not on an allowed host
 /// of the current [PortalTarget], so a third-party page that ends up in the
@@ -33,16 +43,19 @@ class JsBridge {
     required this.target,
     required this.sessionStore,
     required this.pushService,
+    required this.paymentLinks,
     required this.appVersion,
     this.onSwitchAcademy,
   });
 
-  static const contractVersion = 2;
+  static const contractVersion = 3;
+  static const paymentEventName = 'nativepaymentresult';
 
   final TenantConfig tenant;
   final PortalTarget target;
   final SessionStore sessionStore;
   final PushService pushService;
+  final PaymentLinkService paymentLinks;
   final String appVersion;
 
   /// Public mode only. Null in dedicated mode, where switching is refused.
@@ -102,6 +115,7 @@ class JsBridge {
     handle('app.getInfo', (_) async => _appInfo());
     handle('push.getToken', (_) async => pushService.token.value);
     handle('academy.switch', (_) => _switchAcademy());
+    handle('payment.getPendingResult', (_) async => paymentLinks.consume()?.toJson());
     handle('bridge.message', (args) async {
       final message = args.isNotEmpty ? args.first : null;
       return switch (message) {
@@ -118,6 +132,14 @@ class JsBridge {
     return true;
   }
 
+  /// Script that delivers [result] to the page as a `nativepaymentresult`
+  /// event. The payload goes through jsonEncode, so no field can break out of
+  /// the script. Callers must check the page origin first (see WebShellScreen).
+  static String paymentEventScript(PaymentResult result) {
+    final detail = jsonEncode(result.toJson());
+    return "window.dispatchEvent(new CustomEvent('$paymentEventName', { detail: $detail }));";
+  }
+
   Map<String, Object> _appInfo() => {
         'version': contractVersion,
         'platform': defaultTargetPlatform.name,
@@ -126,6 +148,8 @@ class JsBridge {
         'appType': tenant.appType.name,
         'appMode': tenant.appMode.name,
         'canSwitchAcademy': onSwitchAcademy != null,
+        // Return URL to give the payment gateway; routes back to this app only.
+        'paymentCallbackUrl': paymentCallbackUri(tenant.applicationId).toString(),
         'appVersion': appVersion,
       };
 

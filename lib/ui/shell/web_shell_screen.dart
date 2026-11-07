@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../bridge/js_bridge.dart';
+import '../../bridge/payment_result_dispatcher.dart';
+import '../../core/payment/payment_link_service.dart';
 import '../../bridge/web_media_permissions.dart';
 import '../../core/push/push_service.dart';
 import '../../core/storage/session_store.dart';
@@ -25,6 +27,7 @@ class WebShellScreen extends StatefulWidget {
     required this.sessionStore,
     required this.connectivity,
     required this.pushService,
+    required this.paymentLinks,
     required this.appVersion,
     this.onSwitchAcademy,
   });
@@ -34,6 +37,7 @@ class WebShellScreen extends StatefulWidget {
   final SessionStore sessionStore;
   final ConnectivityService connectivity;
   final PushService pushService;
+  final PaymentLinkService paymentLinks;
   final String appVersion;
 
   /// Public mode only: leave the current academy and return to discovery.
@@ -51,8 +55,17 @@ class _WebShellScreenState extends State<WebShellScreen> {
     target: widget.target,
     sessionStore: widget.sessionStore,
     pushService: widget.pushService,
+    paymentLinks: widget.paymentLinks,
     appVersion: widget.appVersion,
     onSwitchAcademy: widget.onSwitchAcademy,
+  );
+
+  /// Payment-gateway results (deep links) → `nativepaymentresult` event.
+  late final PaymentResultDispatcher _payments = PaymentResultDispatcher(
+    target: widget.target,
+    paymentLinks: widget.paymentLinks,
+    currentUrl: () async => (await _controller?.getUrl())?.uriValue,
+    runScript: (source) async => _controller?.evaluateJavascript(source: source),
   );
 
   /// getUserMedia (voice recorder, camera) for the portal's own pages only.
@@ -75,11 +88,13 @@ class _WebShellScreenState extends State<WebShellScreen> {
   void initState() {
     super.initState();
     widget.connectivity.addListener(_onConnectivityChanged);
+    widget.paymentLinks.pending.addListener(_payments.deliver);
   }
 
   @override
   void dispose() {
     widget.connectivity.removeListener(_onConnectivityChanged);
+    widget.paymentLinks.pending.removeListener(_payments.deliver);
     super.dispose();
   }
 
@@ -221,8 +236,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
       shouldOverrideUrlLoading: _shouldOverrideUrlLoading,
       onPermissionRequest: (_, request) => _mediaPermissions.handle(request),
       onLoadStart: (_, _) {
+        _payments.onPageLoading();
         if (_mainFrameFailed) setState(() => _mainFrameFailed = false);
       },
+      onLoadStop: (_, _) => _payments.onPageLoaded(),
       onProgressChanged: (_, progress) => setState(() => _progress = progress / 100),
       onReceivedError: (_, request, error) {
         if (request.isForMainFrame ?? false) {
