@@ -110,6 +110,19 @@ class TenantConfig {
 
   bool get isPublic => appMode == AppMode.public;
 
+  /// Copy with a different dedicated portal (used by debug-only DevOverrides).
+  TenantConfig withDedicatedTarget(PortalTarget target) => TenantConfig(
+        tenantId: tenantId,
+        applicationId: applicationId,
+        appName: appName,
+        appType: appType,
+        appMode: appMode,
+        tokenStorageKey: tokenStorageKey,
+        dedicatedTarget: target,
+        publicConfig: publicConfig,
+        primaryColorOverride: primaryColorOverride,
+      );
+
   /// Parses and validates the raw JSON. Throws [TenantConfigException] with a
   /// field-specific message so a broken tenant fails loudly at startup (and in
   /// CI, where the build script runs the same checks).

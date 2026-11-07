@@ -104,7 +104,7 @@ class MockAcademyLookupService implements AcademyLookupService {
       id: '1327',
       name: 'آموزشگاه زبان آفاق (دمو)',
       branchCode: '01',
-      baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'),
+      baseUri: Uri.parse('https://192.168.65.1:5173/'),
     );
     return switch (nationalCode) {
       '0012345679' => [demo],
@@ -114,7 +114,7 @@ class MockAcademyLookupService implements AcademyLookupService {
             id: '1328',
             name: 'آموزشگاه زبان آفاق - شعبه ۲ (دمو)',
             branchCode: '02',
-            baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'),
+            baseUri: Uri.parse('https://192.168.65.1:5173/'),
           ),
         ],
       _ => const [],

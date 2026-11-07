@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../networking/connectivity_service.dart';
 import '../academy/academy.dart';
 import '../academy/academy_store.dart';
+import '../dev/dev_overrides.dart';
 import '../push/push_service.dart';
 import '../tenant/tenant_config.dart';
 import '../tenant/tenant_manager.dart';
@@ -66,7 +67,8 @@ class AppStartup {
     final minimum = Future<void>.delayed(minimumSplash);
 
     // 1. Load + validate tenant_config.json (throws TenantConfigException).
-    final tenant = (await TenantManager.load()).config;
+    //    Debug builds may point a dedicated tenant at a local portal (DEV_PORTAL_URL).
+    final tenant = DevOverrides.apply((await TenantManager.load()).config);
     onTenantLoaded?.call(tenant);
 
     // 2-4 in parallel: FCM, cached academy (public only), connectivity.

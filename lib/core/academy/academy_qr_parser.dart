@@ -21,7 +21,7 @@ class AcademyQrInvalid extends AcademyQrResult {
 /// Parses registration-desk QR codes (MIGRATION_SPEC.md §3.2 option B).
 ///
 /// Accepted payloads:
-///   1. A portal URL:   https://my.afaqdemo.nscom.ir/
+///   1. A portal URL:   https://192.168.65.1:5173/
 ///   2. JSON:           {"baseUrl": "https://…", "name": "…", "id": "1327", "branchCode": "…"}
 ///                      (snake_case keys also accepted)
 ///

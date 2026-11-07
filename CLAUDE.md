@@ -21,6 +21,11 @@ Flutter 3.44.8 / Dart 3.12 · AGP 9.0.1 · Gradle 9.1.0 · Kotlin 2.3.20 · JDK 
 flutter_inappwebview, flutter_secure_storage, mobile_scanner (bundled ML Kit), firebase_messaging,
 permission_handler (pinned 12.x: 13.x needs SDK 37). Python 3.10+ stdlib-only build script.
 
+## External Project Paths
+- React Portal: `../portal-student-react/Student`
+- ASP.NET Backend (Identity Service): `../../../services/identity`
+- ASP.NET Backend (StudentPanel Service): `../../../services/studentpanel`
+
 ## Commands
 ```bash
 flutter analyze && flutter test                      # must pass before every commit

@@ -9,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../bridge/js_bridge.dart';
 import '../../bridge/payment_result_dispatcher.dart';
+import '../../core/dev/dev_overrides.dart';
 import '../../core/payment/payment_link_service.dart';
 import '../../bridge/web_media_permissions.dart';
 import '../../core/push/push_service.dart';
@@ -235,6 +236,17 @@ class _WebShellScreenState extends State<WebShellScreen> {
       },
       shouldOverrideUrlLoading: _shouldOverrideUrlLoading,
       onPermissionRequest: (_, request) => _mediaPermissions.handle(request),
+      // Untrusted TLS certificate (e.g. a self-signed dev server, net_error -202). Release
+      // builds always cancel, like the platform default; debug builds accept only
+      // loopback / private-network hosts (DevOverrides.acceptsUntrustedCertificate).
+      onReceivedServerTrustAuthRequest: (_, challenge) async {
+        final host = challenge.protectionSpace.host;
+        final accept = DevOverrides.acceptsUntrustedCertificate(host);
+        if (accept) debugPrint('WebShell: accepting untrusted dev certificate for $host (debug build)');
+        return ServerTrustAuthResponse(
+          action: accept ? ServerTrustAuthResponseAction.PROCEED : ServerTrustAuthResponseAction.CANCEL,
+        );
+      },
       onLoadStart: (_, _) {
         _payments.onPageLoading();
         if (_mainFrameFailed) setState(() => _mainFrameFailed = false);

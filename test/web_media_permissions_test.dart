@@ -4,7 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:student_shell/bridge/web_media_permissions.dart';
 import 'package:student_shell/core/tenant/tenant_config.dart';
 
-final _target = PortalTarget(baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'), academyCode: '1327');
+final _target = PortalTarget(baseUri: Uri.parse('https://192.168.65.1:5173/'), academyCode: '1327');
 
 PermissionRequest _request(String origin, List<PermissionResourceType> resources) =>
     PermissionRequest(origin: WebUri(origin), resources: resources);

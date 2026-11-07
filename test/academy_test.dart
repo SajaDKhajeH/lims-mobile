@@ -25,10 +25,10 @@ final _dedicatedTenant = TenantConfig(
   appType: TenantAppType.student,
   appMode: AppMode.dedicated,
   tokenStorageKey: 'access_token',
-  dedicatedTarget: PortalTarget(baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'), academyCode: '1327'),
+  dedicatedTarget: PortalTarget(baseUri: Uri.parse('https://192.168.65.1:5173/'), academyCode: '1327'),
 );
 
-final _academy = Academy(id: '1327', name: 'آفاق', baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'));
+final _academy = Academy(id: '1327', name: 'آفاق', baseUri: Uri.parse('https://192.168.65.1:5173/'));
 
 void main() {
   group('NationalCode', () {
@@ -67,9 +67,9 @@ void main() {
     const parser = AcademyQrParser(_public);
 
     test('accepts an allowed portal URL and normalizes to its root', () {
-      final result = parser.parse('https://my.afaqdemo.nscom.ir/login?x=1#y');
+      final result = parser.parse('https://192.168.65.1:5173/login?x=1#y');
       expect(result, isA<AcademyQrValid>());
-      expect((result as AcademyQrValid).academy.baseUri, Uri.parse('https://my.afaqdemo.nscom.ir/'));
+      expect((result as AcademyQrValid).academy.baseUri, Uri.parse('https://192.168.65.1:5173/'));
     });
 
     test('accepts JSON payloads (camelCase and snake_case)', () {
@@ -99,7 +99,7 @@ void main() {
         name: 'آفاق',
         branchCode: '01',
         logoUrl: Uri.parse('https://cdn.nscom.ir/logo.png'),
-        baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'),
+        baseUri: Uri.parse('https://192.168.65.1:5173/'),
       );
       final copy = Academy.tryParse(original.toJson())!;
       expect(copy.toJson(), original.toJson());
