@@ -61,6 +61,19 @@ class JsBridge {
   /// Public mode only. Null in dedicated mode, where switching is refused.
   final Future<void> Function()? onSwitchAcademy;
 
+  /// Origins the bootstrap script is injected into. An origin rule without a port
+  /// means the scheme's default port (443), so a portal on a non-default port (a dev
+  /// server such as `https://192.168.65.1:5173`) needs an explicit `host:port` rule,
+  /// otherwise `window.NativeShell` is never set there.
+  @visibleForTesting
+  static Set<String> allowedOriginRules(PortalTarget target) {
+    final base = target.baseUri;
+    return {
+      for (final h in target.allowedHosts) 'https://$h',
+      if (base.hasPort && base.port != 443) 'https://${base.host.toLowerCase()}:${base.port}',
+    };
+  }
+
   /// Builds the document-start script. [initialToken] is read once before the
   /// WebView is created so the web app sees the session on its first render.
   UserScript buildBootstrapScript({String? initialToken}) {
@@ -74,10 +87,12 @@ class JsBridge {
     return UserScript(
       groupName: 'native_shell_bootstrap',
       injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
-      allowedOriginRules: {for (final h in target.allowedHosts) 'https://$h'},
+      allowedOriginRules: allowedOriginRules(target),
+      // `location.hostname` (no port), matching target.allowedHosts. `location.host`
+      // includes a non-default port (e.g. a dev server on :5173) and never matched.
       source: '''
 (function () {
-  if ($allowedHosts.indexOf(location.host.toLowerCase()) === -1) return;
+  if ($allowedHosts.indexOf(location.hostname.toLowerCase()) === -1) return;
   window.NativeShell = Object.freeze($shellInfo);
   window.FlutterBridge = Object.freeze({
     postMessage: function (message) {
