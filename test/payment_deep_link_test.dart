@@ -25,6 +25,22 @@ void main() {
       expect(r.toJson()['verified'], isFalse);
     });
 
+    test('parses session and synced from the portal receipt bounce', () {
+      const session = '3F2504E0-4F89-11D3-9A0C-0305E82C3301';
+      final r = _parse('lims://$_afaq/payment?status=success&tracking=98765&session=$session&synced=False');
+      expect(r!.session, session.toLowerCase());
+      expect(r.synced, isFalse);
+      expect(_parse('lims://$_afaq/payment?status=failed&session=$session&synced=true')!.synced, isTrue);
+      expect(_parse('lims://$_afaq/payment?status=failed')!.session, isNull);
+      expect(_parse('lims://$_afaq/payment?status=failed')!.synced, isNull);
+    });
+
+    test('rejects a malformed session or synced value', () {
+      expect(_parse('lims://$_afaq/payment?status=success&session=not-a-guid'), isNull);
+      expect(_parse('lims://$_afaq/payment?status=success&session=%3Cscript%3E'), isNull);
+      expect(_parse('lims://$_afaq/payment?status=success&synced=yes'), isNull);
+    });
+
     test('tracking is optional; trailing slash on the path is accepted', () {
       expect(_parse('lims://$_afaq/payment?status=cancelled')!.trackingCode, isNull);
       expect(_parse('lims://$_afaq/payment/?status=failed')!.status, 'failed');
@@ -215,6 +231,8 @@ void main() {
       expect(jsonDecode(json), {
         'status': 'success',
         'tracking': 'T-9',
+        'session': null,
+        'synced': null,
         'receivedAt': '2026-11-07T12:00:00.000Z',
         'verified': false,
       });

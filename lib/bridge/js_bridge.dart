@@ -30,7 +30,8 @@ import '../core/tenant/tenant_config.dart';
 ///
 /// Native -> Web (on payment deep link, v3):
 ///   window.dispatchEvent(new CustomEvent('nativepaymentresult',
-///       { detail: { status, tracking, receivedAt, verified: false } }))
+///       { detail: { status, tracking, session, synced, receivedAt, verified: false } }))
+///   `session` (Finance pay session GUID) and `synced` (bool) are null when the link lacks them.
 ///   Each result is delivered once: by this event OR by payment.getPendingResult.
 ///   `verified: false` always: confirm with the backend using `tracking`.
 ///

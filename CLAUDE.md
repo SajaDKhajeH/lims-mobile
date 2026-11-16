@@ -11,7 +11,9 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - Flow: `SplashScreen` → `AppStartup` → `resolveStartupRoute` → `WebShellScreen` | `AcademyDiscoveryScreen`.
 - `lib/core/` domain logic (tenant, academy, startup, storage, push) — no widgets.
 - `lib/bridge/` WebView↔native: `JsBridge` (contract v3), `WebMediaPermissions` (getUserMedia),
-  `PaymentResultDispatcher`. Payment return links `lims://<applicationId lowercase>/payment?status=&tracking=`
+  `PaymentResultDispatcher`. Payment return links
+  `lims://<applicationId lowercase>/payment?status=&tracking=&session=&synced=` (sent by the portal's
+  https receipt page when Finance's callback URL carries `App=<applicationId>`)
   → `core/payment/` → `nativepaymentresult` event / `payment.getPendingResult`. Results are unverified.
 - `lib/ui/` screens + `theme/` (tokens in `app_tokens.dart`); `lib/networking/` connectivity.
 - `PortalTarget` = what the WebView loads and trusts (from config, or from the selected academy).
