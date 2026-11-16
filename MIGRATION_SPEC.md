@@ -21,14 +21,14 @@ The application supports two operating modes dictated by `tenant_config.json`:
 The native Flutter screens (Splash, Academy Discovery, Offline Screen) MUST strictly follow the web portal's design tokens (defined in `design-system-summary.md`):
 - **Font Family**: Vazirmatn (`fa-IR` typography, RTL directionality).
 - **Brand Colors**:
-  - Primary: `#2563EB` (Navy/Blue)
-  - Secondary/Accent: `#3B82F6`
-  - Background: `#F8FAFC` (Light) / `#0F172A` (Dark)
+  - Primary: `#00909B` (Teal, portal primary scale 600)
+  - Secondary/Accent: `#009EAA`
+  - Background: `#FFFFFF` (Light) / `#0F172A` (Dark, derived; the portal is light-only)
   - Surface: `#FFFFFF` / `#1E293B`
-  - Text Primary: `#0F172A`
-  - Text Secondary: `#64748B`
-  - Border: `#E2E8F0`
-  - Error: `#EF4444` / Success: `#10B981`
+  - Text Primary: `#181D27`
+  - Text Secondary: `#535862` / Tertiary: `#A4A7AE`
+  - Border: `#E9EAEB`
+  - Error: `#DC3545` / Success: `#38CB89` / Warning: `#FFC107` / Info: `#00A0D0`
 - **Border Radius**: 12px (Smooth modern cards and inputs).
 
 ---

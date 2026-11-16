@@ -1,28 +1,32 @@
 import 'package:flutter/widgets.dart';
 
-/// Design tokens for the native screens (Splash, Academy Discovery, Offline),
-/// as specified in MIGRATION_SPEC.md §2.
+/// Design tokens for the native screens (Splash, Academy Discovery, Offline).
 ///
-/// NOTE: design-system-summary.md (extracted from the React portal) still
-/// documents #009EAA / IRANYekan X. MIGRATION_SPEC.md §2 is the authority for
-/// these values until the two documents are reconciled.
+/// Light palette mirrors the React portal (design-system-summary.md §1). The
+/// portal is light-only, so the dark values below are local derivations.
 abstract final class AppColors {
-  static const primary = Color(0xFF2563EB);
-  static const accent = Color(0xFF3B82F6);
+  /// Brand primary (portal primary scale 600).
+  static const primary = Color(0xFF00909B);
 
-  static const backgroundLight = Color(0xFFF8FAFC);
+  /// Portal primary scale 500.
+  static const accent = Color(0xFF009EAA);
+
+  static const backgroundLight = Color(0xFFFFFFFF);
   static const backgroundDark = Color(0xFF0F172A);
   static const surfaceLight = Color(0xFFFFFFFF);
   static const surfaceDark = Color(0xFF1E293B);
 
-  static const textPrimary = Color(0xFF0F172A);
-  static const textSecondary = Color(0xFF64748B);
-  static const border = Color(0xFFE2E8F0);
+  static const textPrimary = Color(0xFF181D27);
+  static const textSecondary = Color(0xFF535862);
+  static const textTertiary = Color(0xFFA4A7AE);
+  static const border = Color(0xFFE9EAEB);
 
-  static const error = Color(0xFFEF4444);
-  static const success = Color(0xFF10B981);
+  static const error = Color(0xFFDC3545);
+  static const success = Color(0xFF38CB89);
+  static const warning = Color(0xFFFFC107);
+  static const info = Color(0xFF00A0D0);
 
-  /// Derived (not in the spec): text on dark surfaces.
+  /// Derived (not in the portal): text on dark surfaces.
   static const textPrimaryOnDark = Color(0xFFF8FAFC);
   static const borderDark = Color(0xFF334155);
 }

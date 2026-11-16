@@ -111,7 +111,7 @@
         "primaryColor": {
           "type": "string",
           "pattern": "^#[0-9A-Fa-f]{6}$",
-          "description": "Optional override. Default is the design-system primary #009EAA."
+          "description": "Optional override. Default is the design-system primary #00909B."
         }
       }
     },

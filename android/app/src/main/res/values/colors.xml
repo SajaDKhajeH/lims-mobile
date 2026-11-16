@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- MIGRATION_SPEC.md §2 background (light). Matches the Flutter SplashScreen. -->
-    <color name="splash_background">#F8FAFC</color>
+    <!-- Portal page background (light). Matches the Flutter SplashScreen. -->
+    <color name="splash_background">#FFFFFF</color>
 </resources>
