@@ -14,6 +14,7 @@ import '../core/tenant/tenant_config.dart';
 /// Web -> Native (returns a Promise in JS):
 ///   window.flutter_inappwebview.callHandler('auth.setToken', token)   -> true
 ///   window.flutter_inappwebview.callHandler('auth.clearToken')         -> true
+///       (the portal's logout: also resets the WebView back history, see [onSignedOut])
 ///   window.flutter_inappwebview.callHandler('auth.getToken')           -> string | null
 ///   window.flutter_inappwebview.callHandler('app.getInfo')             -> {...}
 ///   window.flutter_inappwebview.callHandler('push.getToken')           -> string | null (FCM)
@@ -47,6 +48,7 @@ class JsBridge {
     required this.paymentLinks,
     required this.appVersion,
     this.onSwitchAcademy,
+    this.onSignedOut,
   });
 
   static const contractVersion = 3;
@@ -61,6 +63,10 @@ class JsBridge {
 
   /// Public mode only. Null in dedicated mode, where switching is refused.
   final Future<void> Function()? onSwitchAcademy;
+
+  /// Called after `auth.clearToken` (the portal logged out), so the shell can
+  /// drop the signed-in pages from the back history.
+  final Future<void> Function()? onSignedOut;
 
   /// Origins the bootstrap script is injected into. An origin rule without a port
   /// means the scheme's default port (443), so a portal on a non-default port (a dev
@@ -125,6 +131,7 @@ class JsBridge {
     });
     handle('auth.clearToken', (_) async {
       await sessionStore.clearToken();
+      await onSignedOut?.call();
       return true;
     });
     handle('auth.getToken', (_) => sessionStore.readToken());

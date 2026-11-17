@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -59,6 +60,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     paymentLinks: widget.paymentLinks,
     appVersion: widget.appVersion,
     onSwitchAcademy: widget.onSwitchAcademy,
+    onSignedOut: _onSignedOut,
   );
 
   /// Payment-gateway results (deep links) → `nativepaymentresult` event.
@@ -82,6 +84,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
   double _progress = 0;
   bool _mainFrameFailed = false;
   DateTime? _lastBackPress;
+
+  /// Set on logout: the next navigation (usually the portal's own redirect to
+  /// its login page) clears the back history once more.
+  bool _clearHistoryOnNextNavigation = false;
 
   bool get _showOverlay => !widget.connectivity.isOnline || _mainFrameFailed;
 
@@ -114,6 +120,31 @@ class _WebShellScreenState extends State<WebShellScreen> {
       await controller.loadUrl(urlRequest: URLRequest(url: WebUri.uri(widget.target.baseUri)));
     } else {
       await controller.reload();
+    }
+  }
+
+  /// After logout, back must not return to the signed-in pages: clear the
+  /// history now (the portal may already be on its login page) and again after
+  /// the next navigation (in case it navigates there after logging out).
+  Future<void> _onSignedOut() async {
+    _clearHistoryOnNextNavigation = true;
+    await _clearHistory();
+  }
+
+  Future<void> _onNavigated() async {
+    if (!_clearHistoryOnNextNavigation) return;
+    _clearHistoryOnNextNavigation = false;
+    await _clearHistory();
+  }
+
+  /// Keeps only the current page. Android only; iOS has no back button to
+  /// walk the history, and the plugin does not implement it there.
+  Future<void> _clearHistory() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _controller?.clearHistory();
+    } catch (e) {
+      debugPrint('WebShell: clearHistory failed: $e');
     }
   }
 
@@ -252,6 +283,8 @@ class _WebShellScreenState extends State<WebShellScreen> {
         if (_mainFrameFailed) setState(() => _mainFrameFailed = false);
       },
       onLoadStop: (_, _) => _payments.onPageLoaded(),
+      // Also fires for SPA navigations (history.pushState), which have no load events.
+      onUpdateVisitedHistory: (_, _, _) => _onNavigated(),
       onProgressChanged: (_, progress) => setState(() => _progress = progress / 100),
       onReceivedError: (_, request, error) {
         if (request.isForMainFrame ?? false) {
