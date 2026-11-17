@@ -20,6 +20,10 @@ import '../core/tenant/tenant_config.dart';
 ///   window.flutter_inappwebview.callHandler('push.getToken')           -> string | null (FCM)
 ///   window.flutter_inappwebview.callHandler('academy.switch')          -> true | false
 ///   window.flutter_inappwebview.callHandler('payment.getPendingResult') -> PaymentResult | null (v3)
+///   window.flutter_inappwebview.callHandler('navigation.resetHistory')  -> true (v3)
+///       call right before leaving a page that must not stay in the back history (e.g. the
+///       login page redirecting into the portal); the shell clears the history after the next
+///       navigation. Needed because `location.replace` adds an entry on Android (see WebShell).
 ///   FlutterBridge.postMessage('switch_academy')   (MIGRATION_SPEC.md §3.3 alias)
 ///
 /// Native -> Web (injected at document start, allowed origins only):
@@ -49,6 +53,7 @@ class JsBridge {
     required this.appVersion,
     this.onSwitchAcademy,
     this.onSignedOut,
+    this.onResetHistory,
   });
 
   static const contractVersion = 3;
@@ -67,6 +72,10 @@ class JsBridge {
   /// Called after `auth.clearToken` (the portal logged out), so the shell can
   /// drop the signed-in pages from the back history.
   final Future<void> Function()? onSignedOut;
+
+  /// Called for `navigation.resetHistory`: the page the portal is leaving must
+  /// not stay in the back history.
+  final Future<void> Function()? onResetHistory;
 
   /// Origins the bootstrap script is injected into. An origin rule without a port
   /// means the scheme's default port (443), so a portal on a non-default port (a dev
@@ -139,6 +148,10 @@ class JsBridge {
     handle('push.getToken', (_) async => pushService.token.value);
     handle('academy.switch', (_) => _switchAcademy());
     handle('payment.getPendingResult', (_) async => paymentLinks.consume()?.toJson());
+    handle('navigation.resetHistory', (_) async {
+      await onResetHistory?.call();
+      return true;
+    });
     handle('bridge.message', (args) async {
       final message = args.isNotEmpty ? args.first : null;
       return switch (message) {

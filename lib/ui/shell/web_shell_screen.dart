@@ -61,6 +61,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     appVersion: widget.appVersion,
     onSwitchAcademy: widget.onSwitchAcademy,
     onSignedOut: _onSignedOut,
+    onResetHistory: () async => _resetHistoryAfterNavigation(),
   );
 
   /// Payment-gateway results (deep links) → `nativepaymentresult` event.
@@ -85,9 +86,12 @@ class _WebShellScreenState extends State<WebShellScreen> {
   bool _mainFrameFailed = false;
   DateTime? _lastBackPress;
 
-  /// Set on logout: the next navigation (usually the portal's own redirect to
-  /// its login page) clears the back history once more.
-  bool _clearHistoryOnNextNavigation = false;
+  /// The back history is cleared once the next navigation has finished (see
+  /// [_resetHistoryAfterNavigation]).
+  bool _resetHistoryPending = false;
+
+  /// Between onLoadStart and onLoadStop of a main-frame load.
+  bool _pageLoading = false;
 
   bool get _showOverlay => !widget.connectivity.isOnline || _mainFrameFailed;
 
@@ -127,13 +131,35 @@ class _WebShellScreenState extends State<WebShellScreen> {
   /// history now (the portal may already be on its login page) and again after
   /// the next navigation (in case it navigates there after logging out).
   Future<void> _onSignedOut() async {
-    _clearHistoryOnNextNavigation = true;
+    _resetHistoryAfterNavigation();
     await _clearHistory();
   }
 
-  Future<void> _onNavigated() async {
-    if (!_clearHistoryOnNextNavigation) return;
-    _clearHistoryOnNextNavigation = false;
+  /// The portal is about to leave a page that must not stay in the back
+  /// history (bridge `navigation.resetHistory`, e.g. login -> dashboard).
+  ///
+  /// Needed because on Android the plugin cancels every main-frame navigation
+  /// and re-issues it with `loadUrl` (useShouldOverrideUrlLoading), so the
+  /// portal's `location.replace` adds a history entry instead of replacing one.
+  void _resetHistoryAfterNavigation() => _resetHistoryPending = true;
+
+  void _onPageLoadStarted() => _pageLoading = true;
+
+  Future<void> _onPageLoadStopped() async {
+    _pageLoading = false;
+    await _resetHistoryIfPending();
+  }
+
+  /// Also fires for SPA navigations (history.pushState), which have no load
+  /// events; during a full page load the clear waits for onLoadStop.
+  Future<void> _onVisitedHistoryUpdated() async {
+    if (_pageLoading) return;
+    await _resetHistoryIfPending();
+  }
+
+  Future<void> _resetHistoryIfPending() async {
+    if (!_resetHistoryPending) return;
+    _resetHistoryPending = false;
     await _clearHistory();
   }
 
@@ -279,12 +305,15 @@ class _WebShellScreenState extends State<WebShellScreen> {
         );
       },
       onLoadStart: (_, _) {
+        _onPageLoadStarted();
         _payments.onPageLoading();
         if (_mainFrameFailed) setState(() => _mainFrameFailed = false);
       },
-      onLoadStop: (_, _) => _payments.onPageLoaded(),
-      // Also fires for SPA navigations (history.pushState), which have no load events.
-      onUpdateVisitedHistory: (_, _, _) => _onNavigated(),
+      onLoadStop: (_, _) {
+        _payments.onPageLoaded();
+        _onPageLoadStopped();
+      },
+      onUpdateVisitedHistory: (_, _, _) => _onVisitedHistoryUpdated(),
       onProgressChanged: (_, progress) => setState(() => _progress = progress / 100),
       onReceivedError: (_, request, error) {
         if (request.isForMainFrame ?? false) {
