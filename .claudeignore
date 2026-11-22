@@ -1,0 +1,48 @@
+# --- Flutter & Dart Generated Files ---
+.dart_tool/
+build/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# --- IDE & Editor Settings ---
+.vscode/
+.idea/
+*.iml
+.iml
+
+# --- OS Specific Files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Platform-Specific Build Artifacts ---
+# Android
+android/.gradle/
+android/app/build/
+android/local.properties
+android/.navigation/
+
+# iOS & macOS
+ios/Pods/
+ios/.symlinks/
+macos/Flutter/ephemeral/
+*.xcworkspace/
+*.xcuserdata/
+
+# Web & Linux & Windows
+web/build/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+
+# --- Environment & Secrets ---
+.env
+.env.*
+*.pem
+*.pfx
+secrets.json
+
+# --- Logs & Test Results ---
+*.log
+coverage/
+.dart_tool/pub/bin/
