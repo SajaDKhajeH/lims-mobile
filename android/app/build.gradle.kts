@@ -11,9 +11,9 @@ plugins {
 //
 // build_system/build_tenant.py stages one tenant at a time by writing:
 //   android/tenant.properties            applicationId, appName, signingProfile
-//   android/app/google-services.json     single-client Firebase config
 //   android/app/tenant_generated/res/    launcher icons (mipmap-*)
-// All three are gitignored. Without them the app builds as the dev tenant.
+// Both are gitignored. Without them the app builds as the dev tenant.
+// Firebase options are supplied separately to Dart via --dart-define-from-file.
 // ---------------------------------------------------------------------------
 val tenantProps = Properties().apply {
     val file = rootProject.file("tenant.properties")
@@ -104,8 +104,4 @@ kotlin {
 
 flutter {
     source = "../.."
-}
-
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
 }

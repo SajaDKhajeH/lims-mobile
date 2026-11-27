@@ -23,9 +23,10 @@ private GRADLE_USER_HOME. Do not call flutter build directly on networks where
 dl.google.com is blocked.
 
 Pipeline per tenant:
-    1. validate   config schema, folder == applicationId, icons, Firebase client
+    1. validate   tenant schema, folder == applicationId, icons; shared Firebase
+                  options are required only for staging, building or running
     2. stage      assets/tenant/tenant_config.json, android/tenant.properties,
-                  android/app/google-services.json, launcher icons, branding
+                  launcher icons, branding (no Firebase options in assets)
     3. build      flutter build <apk|appbundle> --<release|debug>  (with Maven mirror)
     4. collect    out/<applicationId>/<applicationId>-<version>.<ext>
 
@@ -53,13 +54,12 @@ from pathlib import Path
 # --------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent
 TENANTS_DIR = ROOT / "tenants"
-SHARED_FIREBASE_DIR = TENANTS_DIR / "_shared" / "firebase"
+DEFAULT_FIREBASE_CONFIG = ROOT / "firebase.local.json"
 OUT_DIR = ROOT / "out"
 
 STAGED_TENANT_CONFIG = ROOT / "assets" / "tenant" / "tenant_config.json"
 STAGED_BRANDING_DIR = ROOT / "assets" / "branding"
 STAGED_TENANT_PROPERTIES = ROOT / "android" / "tenant.properties"
-STAGED_GOOGLE_SERVICES = ROOT / "android" / "app" / "google-services.json"
 STAGED_RES_DIR = ROOT / "android" / "app" / "tenant_generated" / "res"
 
 # Maven mirror wiring. Google Maven (dl.google.com) is unreachable from our
@@ -78,6 +78,19 @@ ICON_FILENAME = "ic_launcher.png"
 APPLICATION_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
 HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 SIGNING_FIELDS = ("STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+FIREBASE_FIELDS = (
+    "FIREBASE_API_KEY",
+    "FIREBASE_APP_ID",
+    "FIREBASE_MESSAGING_SENDER_ID",
+    "FIREBASE_PROJECT_ID",
+    "FIREBASE_STORAGE_BUCKET",
+)
+# This is the Firebase SDK app ID, NOT the tenant's Android applicationId.
+FIREBASE_ANDROID_APP_ID_RE = re.compile(r"1:[0-9]+:android:[0-9a-fA-F]+")
+FIREBASE_PLACEHOLDER_RE = re.compile(
+    r"placeholder|replace|change[ _-]?me|todo|your[ _-]|example|<|>|\$\{|^x{3,}$",
+    re.IGNORECASE,
+)
 
 
 # --------------------------------------------------------------------------
@@ -138,67 +151,38 @@ def resolve_targets(raw: str | None) -> list[str]:
 
 
 # --------------------------------------------------------------------------
-# Firebase: index the shared multi-client google-services files once
+# Firebase: one shared options file, passed to Flutter without logging values
 # --------------------------------------------------------------------------
-class FirebaseIndex:
-    """Maps package_name -> (source file, single-client google-services dict).
-
-    The legacy pipeline keeps ~400 Android apps inside 10 shared Firebase
-    projects (google-services*.json, 20-196 clients each). We extract only the
-    tenant's client so each APK carries just its own config, and so a missing
-    registration fails validation instead of failing deep inside Gradle.
-    """
-
-    def __init__(self) -> None:
-        self._by_package: dict[str, tuple[Path, dict]] = {}
-        self.duplicates: dict[str, list[Path]] = {}
-
-    @classmethod
-    def load(cls, directory: Path) -> "FirebaseIndex":
-        index = cls()
-        for path in sorted(directory.glob("*.json")):
-            index._add_file(path)
-        return index
-
-    def _add_file(self, path: Path) -> None:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        for client in data.get("client", []):
-            package = client.get("client_info", {}).get("android_client_info", {}).get("package_name")
-            if not package:
-                continue
-            single = {
-                "project_info": data["project_info"],
-                "client": [client],
-                "configuration_version": data.get("configuration_version", "1"),
-            }
-            if package in self._by_package:
-                self.duplicates.setdefault(package, [self._by_package[package][0]]).append(path)
-            self._by_package[package] = (path, single)
-
-    def lookup(self, package_name: str) -> tuple[Path, dict] | None:
-        # Exact match: package names are case-sensitive and some legacy ids
-        # start with an uppercase letter (e.g. 'Ir.shimamehr.parent').
-        return self._by_package.get(package_name)
-
-
-def firebase_for(tenant: Tenant, index: FirebaseIndex) -> dict:
-    """Tenant-local google-services.json wins; otherwise the shared pool."""
-    local = tenant.path / "google-services.json"
-    if local.exists():
-        local_index = FirebaseIndex()
-        local_index._add_file(local)
-        hit = local_index.lookup(tenant.application_id)
-        if hit is None:
-            raise TenantError(f"{local.name} has no client for '{tenant.application_id}'")
-        return hit[1]
-
-    hit = index.lookup(tenant.application_id)
-    if hit is None:
+def validate_firebase_config(path: Path) -> None:
+    """Check compile-time options without exposing their contents in diagnostics."""
+    if not path.is_file():
         raise TenantError(
-            f"No Firebase client for '{tenant.application_id}' in {SHARED_FIREBASE_DIR.relative_to(ROOT)} "
-            "or the tenant folder"
+            "Firebase options file is missing. Copy firebase.example.json to "
+            "firebase.local.json and fill in all five values, or pass --firebase-config PATH."
         )
-    return hit[1]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        # Parser/OS exceptions can include source text; never echo them.
+        raise TenantError("Firebase options file must be readable UTF-8 JSON.") from None
+    if not isinstance(data, dict):
+        raise TenantError("Firebase options file must contain a JSON object.")
+    if set(data) != set(FIREBASE_FIELDS):
+        raise TenantError(
+            "Firebase options file must contain exactly these five keys: "
+            + ", ".join(FIREBASE_FIELDS)
+        )
+    for key in FIREBASE_FIELDS:
+        value = data[key]
+        if not isinstance(value, str) or not value.strip():
+            raise TenantError(f"Firebase option {key} must be a nonblank string.")
+        if value != value.strip() or FIREBASE_PLACEHOLDER_RE.search(value):
+            raise TenantError(f"Firebase option {key} contains a placeholder or surrounding whitespace.")
+    if not FIREBASE_ANDROID_APP_ID_RE.fullmatch(data["FIREBASE_APP_ID"]):
+        raise TenantError(
+            "Firebase option FIREBASE_APP_ID must be an Android Firebase SDK app ID "
+            "(1:<sender-id>:android:<hex-id>), not an Android package name."
+        )
 
 
 # --------------------------------------------------------------------------
@@ -216,7 +200,7 @@ def load_tenant(tenant_id: str) -> Tenant:
     return Tenant(tenant_id=tenant_id, path=path, config=config)
 
 
-def validate_tenant(tenant: Tenant, firebase: FirebaseIndex, *, require_signing: bool) -> list[str]:
+def validate_tenant(tenant: Tenant, *, require_signing: bool) -> list[str]:
     """Returns every problem found (not just the first) so one CI run surfaces all fixes."""
     c = tenant.config
     errors: list[str] = []
@@ -269,13 +253,6 @@ def validate_tenant(tenant: Tenant, firebase: FirebaseIndex, *, require_signing:
         if not icon.is_file():
             errors.append(f"missing icon: {icon.relative_to(ROOT)}")
 
-    # Firebase
-    if tenant.application_id:
-        try:
-            firebase_for(tenant, firebase)
-        except TenantError as exc:
-            errors.append(str(exc))
-
     # Signing (only when we are about to produce a release artifact)
     if require_signing:
         profile = tenant.signing_profile.upper()
@@ -309,7 +286,7 @@ def write_properties(path: Path, values: dict[str, str]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def stage_tenant(tenant: Tenant, firebase: FirebaseIndex) -> None:
+def stage_tenant(tenant: Tenant) -> None:
     # Runtime config consumed by TenantManager.
     STAGED_TENANT_CONFIG.write_text(
         json.dumps(tenant.config, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -321,11 +298,6 @@ def stage_tenant(tenant: Tenant, firebase: FirebaseIndex) -> None:
         "appName": tenant.config["appName"],
         "signingProfile": tenant.signing_profile,
     })
-
-    # Single-client google-services.json.
-    STAGED_GOOGLE_SERVICES.write_text(
-        json.dumps(firebase_for(tenant, firebase), indent=2), encoding="utf-8"
-    )
 
     # Launcher icons into the build-type res overlay.
     reset_dir(STAGED_RES_DIR)
@@ -413,6 +385,7 @@ def build_tenant(tenant: Tenant, args: argparse.Namespace) -> list[Path]:
         f"--build-name={args.version_name}",
         f"--build-number={args.version_code}",
         f"--dart-define=APP_VERSION={args.version_name}",
+        f"--dart-define-from-file={args.firebase_config}",
     ]
     if args.target_platforms:
         flutter_args.append(f"--target-platform={args.target_platforms}")
@@ -466,6 +439,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--artifact", choices=("apk", "appbundle"), default="appbundle")
     p.add_argument("--mode", choices=("release", "debug"), default="release",
                    help="Build mode. Release requires SIGNING_<PROFILE>_* env vars; debug does not.")
+    p.add_argument("--firebase-config", type=Path, default=DEFAULT_FIREBASE_CONFIG,
+                   help="Shared Firebase options JSON. Defaults to root/firebase.local.json; "
+                        "not needed for --validate-only.")
     p.add_argument("--validate-only", action="store_true", help="Validate tenants, build nothing.")
     p.add_argument("--stage-only", action="store_true",
                    help="Validate and stage a single tenant without building.")
@@ -478,6 +454,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--target-platforms", default=os.environ.get("TARGET_PLATFORMS", ""),
                    help="Comma-separated: android-arm,android-arm64,android-x64. Default: all three.")
     args = p.parse_args(argv)
+    args.firebase_config = args.firebase_config.resolve()
     unknown = [t for t in args.target_platforms.split(",") if t.strip() and t.strip() not in TARGET_PLATFORM_ABIS]
     if unknown:
         p.error(f"unknown --target-platforms: {', '.join(unknown)}")
@@ -492,9 +469,11 @@ def main(argv: list[str]) -> int:
 
     building = not (args.validate_only or args.stage_only or args.run)
     require_signing = building and args.mode == "release"
-    firebase = FirebaseIndex.load(SHARED_FIREBASE_DIR)
-    for package, files in firebase.duplicates.items():
-        print(f"warning: {package} appears in several Firebase files: {[f.name for f in files]}")
+    if not args.validate_only:
+        try:
+            validate_firebase_config(args.firebase_config)
+        except TenantError as exc:
+            raise SystemExit(str(exc)) from None
 
     print(f"Tenants requested: {len(targets)}  mode: "
           f"{'validate' if args.validate_only else 'stage' if args.stage_only else 'run' if args.run else f'{args.artifact} ({args.mode})'}")
@@ -508,19 +487,20 @@ def main(argv: list[str]) -> int:
         print(f"[{i}/{len(targets)}] {tenant_id}")
         try:
             tenant = load_tenant(tenant_id)
-            errors = validate_tenant(tenant, firebase, require_signing=require_signing)
+            errors = validate_tenant(tenant, require_signing=require_signing)
             if errors:
                 result.status, result.errors = "invalid", errors
             elif args.validate_only:
                 result.status = "ok"
             else:
-                stage_tenant(tenant, firebase)
+                stage_tenant(tenant)
                 if building:
                     result.artifact = ", ".join(
                         p.relative_to(ROOT).as_posix() for p in build_tenant(tenant, args))
                 elif args.run:
                     exit_code = run_flutter(["run", f"--{args.mode}",
-                                             f"--dart-define=APP_VERSION={args.version_name}"])
+                                             f"--dart-define=APP_VERSION={args.version_name}",
+                                             f"--dart-define-from-file={args.firebase_config}"])
                     if exit_code != 0:
                         raise TenantError(f"flutter run exited with {exit_code}")
                 result.status = "ok"

@@ -85,8 +85,8 @@ build_system/.gradle-home/
 # is tracked as the dev default; the script overwrites it during builds.
 /assets/branding/*
 !/assets/branding/.gitkeep
-# Firebase JSONs under tenants/ are client config and ARE committed (needed by
-# the pipeline). Keystores under tenants/ are covered by the rules above.
+# Shared Firebase compile-time options are local only; commit the example, not values.
+/firebase.local.json
 
 # Python
 __pycache__/

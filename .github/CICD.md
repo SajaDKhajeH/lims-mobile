@@ -45,6 +45,7 @@ a job summary table, and, if configured, a Telegram message plus every APK.
 
 | Secret | Value |
 |---|---|
+| `FIREBASE_OPTIONS_JSON` | JSON object containing the five shared Firebase compile-time options (see below); required for every build, including debug |
 | `KEYSTORE_BASE64` | base64 of the release `.jks` / `.keystore` file |
 | `KEYSTORE_PASSWORD` | keystore (store) password |
 | `KEY_ALIAS` | key alias inside the keystore |
@@ -53,6 +54,41 @@ a job summary table, and, if configured, a Telegram message plus every APK.
 | `TELEGRAM_CHAT_ID` | chat id; channels look like `-100xxxxxxxxxx` |
 
 Optional repository **variable** (Variables tab): `VERSION_CODE_OFFSET`.
+
+### Shared Firebase options
+
+Create `FIREBASE_OPTIONS_JSON` from the same JSON object used locally in root
+`firebase.local.json` (copy the tracked `firebase.example.json` template and replace
+its placeholders first). It contains exactly five nonblank string values:
+
+- `FIREBASE_API_KEY`: Firebase API key.
+- `FIREBASE_APP_ID`: Android Firebase **SDK app ID**, in
+  `1:<sender-id>:android:<hex-id>` form, **not** an Android package/applicationId.
+- `FIREBASE_MESSAGING_SENDER_ID`: messaging sender/project number.
+- `FIREBASE_PROJECT_ID`: Firebase project ID.
+- `FIREBASE_STORAGE_BUCKET`: Storage bucket name.
+
+The workflow validates tenants and runs standard-library build-tool tests before
+accessing this secret. Tenant validation works without Firebase configuration.
+Only the options-writing step receives the secret through its environment; it
+writes the ignored root `firebase.local.json` with restrictive permissions without
+printing its contents. The builder validates it and passes its absolute path with
+`--dart-define-from-file` to Flutter. Missing/invalid options fail builds clearly;
+debug fallback for a missing keystore does not bypass this requirement. The file
+is removed in the always-run cleanup step and is never uploaded with artifacts.
+For local overrides use builder `--firebase-config PATH`.
+
+Dart initializes Firebase explicitly through one helper before `runApp`; the FCM
+background isolate uses the same options/helper independently. All tenant APKs
+share one Firebase app. Adding a tenant changes Android `applicationId` through
+`android/tenant.properties` with respect to Firebase, not Console registrations;
+repository tenant config, icons, branding and signing setup remain required.
+
+Validate API-key Android package/signing-certificate restrictions and test FCM on
+real devices with Google Play services for each shipping identity. Sharing options
+is not proof that Firebase accepts every package. Defines are embedded in the APK
+and extractable, **not true credential secrecy**; do not embed server credentials.
+See [`build_system/README.md`](../build_system/README.md) for the full contract.
 
 ### Keystore -> base64
 

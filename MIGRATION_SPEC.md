@@ -39,7 +39,7 @@ The native Flutter screens (Splash, Academy Discovery, Offline Screen) MUST stri
 - **Duration**: Minimum 1.5 seconds or until background initialization finishes.
 - **Tasks during Splash**:
   1. Load and validate `tenant_config.json`.
-  2. Initialize Firebase Messaging and retrieve FCM token.
+  2. Retrieve the FCM token after the shared Firebase app has been explicitly initialized before `runApp` (see §5).
   3. Load saved session / cached academy if in Public mode.
   4. Perform connectivity check.
 - **UI Elements**:
@@ -95,3 +95,40 @@ Provides two user journeys:
   },
   "public_config": null
 }
+```
+
+## 5. Shared Firebase Initialization and Build Contract
+
+Tenant configs and `tenants/tenant_config.schema.json` are unchanged by Firebase
+configuration. No Firebase values are staged into assets or tenant configs.
+
+- One shared Android Firebase SDK app serves every tenant package. A new app only
+  changes Android `applicationId` with respect to Firebase, through the builder's
+  `android/tenant.properties`; it does not require another Console app/package
+  registration. Repository tenant registration, config, icons, branding and
+  signing remain required.
+- Copy tracked `firebase.example.json` to gitignored root `firebase.local.json`.
+  Exactly five nonblank string values become compile-time defines:
+  `FIREBASE_API_KEY` (API key), `FIREBASE_APP_ID` (SDK app ID),
+  `FIREBASE_MESSAGING_SENDER_ID` (sender/project number), `FIREBASE_PROJECT_ID`
+  (project ID), and `FIREBASE_STORAGE_BUCKET` (bucket name).
+  `FIREBASE_APP_ID` has the Android SDK form `1:<sender-id>:android:<hex-id>`;
+  it is **not** the Android package name/applicationId.
+- Builder `--firebase-config PATH` overrides the root default. Stage/build/run
+  require valid options and reject placeholders; `--validate-only` does not read
+  Firebase options. Both build and run pass
+  `--dart-define-from-file=<absolute-config-path>` without logging actual values.
+- A central Dart helper constructs explicit `FirebaseOptions` from these defines
+  and initializes Firebase before `runApp`. The FCM background handler calls that
+  same helper in its own isolate, reusing the options rather than relying on
+  initialization state from the main isolate.
+- CI stores the JSON object in repository secret `FIREBASE_OPTIONS_JSON`, writes
+  the ignored local file without printing it, builds and removes it afterwards.
+  Tenant validation remains independent. See `build_system/README.md` and
+  `.github/CICD.md` for commands and setup.
+- Verify API-key Android restrictions for every shipping package/signing
+  certificate. Validate token acquisition/refresh, delivery and notification taps
+  on real Android devices with functioning Google Play services (GMS). Structural
+  validation does not prove shared-app compatibility on devices.
+- Embedded defines are extractable from an APK, **not true credential secrecy**.
+  Never embed server credentials; enforce backend authorization and Firebase rules.

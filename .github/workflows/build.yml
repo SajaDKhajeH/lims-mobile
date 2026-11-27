@@ -172,6 +172,31 @@ jobs:
       - name: Validate tenants
         run: python build_system/build_tenant.py --validate-only
 
+      - name: Test build tooling
+        run: python -m unittest discover -s build_system/tests -v
+
+      - name: Write and validate shared Firebase options
+        env:
+          FIREBASE_OPTIONS_JSON: ${{ secrets.FIREBASE_OPTIONS_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from build_system.build_tenant import TenantError, validate_firebase_config
+          options = os.environ.get("FIREBASE_OPTIONS_JSON", "")
+          if not options.strip():
+              raise SystemExit("FIREBASE_OPTIONS_JSON repository secret is required for builds.")
+          # Do not print the secret or parser errors containing source values.
+          path = Path("firebase.local.json")
+          path.write_text(options, encoding="utf-8")
+          try:
+              validate_firebase_config(path)
+          except TenantError as exc:
+              raise SystemExit(str(exc)) from None
+          PY
+
       - name: Decode release keystore
         if: steps.params.outputs.mode == 'release'
         env:
@@ -217,7 +242,7 @@ jobs:
               args+=(--split-per-abi --target-platforms android-arm,android-arm64)
             fi
             status=0
-            python build_system/build_tenant.py --artifact "$artifact" --mode "$MODE" "${args[@]}" || status=$?
+            python build_system/build_tenant.py --firebase-config "$GITHUB_WORKSPACE/firebase.local.json" --artifact "$artifact" --mode "$MODE" "${args[@]}" || status=$?
             # The script rewrites out/build_report.json on every run; keep one per artifact type.
             cp out/build_report.json "out/build_report-$artifact.json"
             echo "::endgroup::"
@@ -227,9 +252,9 @@ jobs:
             fi
           done
 
-      - name: Remove keystore
+      - name: Remove local build secrets
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks"
+        run: rm -f "$RUNNER_TEMP/release.jks" "$GITHUB_WORKSPACE/firebase.local.json"
 
       - name: Job summary
         if: always()

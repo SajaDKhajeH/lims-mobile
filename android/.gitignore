@@ -15,5 +15,4 @@ key.properties
 
 # Per-tenant files staged by build_system/build_tenant.py
 /tenant.properties
-/app/google-services.json
 /app/tenant_generated/

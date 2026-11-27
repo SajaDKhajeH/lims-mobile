@@ -12,7 +12,7 @@
 // they must be registered before settings evaluation (see beforeSettings).
 //
 // Default mirror: maven.myket.ir (proxies Google Maven + Maven Central; verified
-// to serve AGP 9.0.1, the google-services plugin, androidx and Kotlin).
+// to serve AGP 9.0.1, androidx and Kotlin).
 // Override with GRADLE_MAVEN_MIRRORS=url1,url2.
 //
 // Scope: NOT installed machine-wide. build_system/build_tenant.py runs every

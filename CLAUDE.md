@@ -6,7 +6,15 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 ## Architecture
 - `tenants/<applicationId>/` is the source of truth: `tenant_config.json` (schema in
   `tenants/tenant_config.schema.json`), `icons/mipmap-*/ic_launcher.png`, optional `branding/logo.png`.
-  Firebase clients come from the shared pool `tenants/_shared/firebase/`.
+- Firebase uses one shared Android SDK app, explicitly initialized before `runApp`;
+  the background handler reuses the same options/helper per isolate. The five defines
+  come from gitignored root `firebase.local.json` (copy `firebase.example.json`);
+  builder `--firebase-config PATH` overrides it and passes `--dart-define-from-file`
+  to build/run. `--validate-only` needs no Firebase config. See `build_system/README.md`.
+  A new tenant needs its Android `applicationId`, config and branding, not a new
+  Firebase Console package registration. `FIREBASE_APP_ID` is the SDK app ID, not a package.
+  API-key Android restrictions and real device/GMS behavior require validation;
+  embedded defines are not credential secrecy.
 - `appMode`: `dedicated` (fixed `web.baseUrl`) or `public` (user picks an academy via national code/QR).
 - Flow: `SplashScreen` → `AppStartup` → `resolveStartupRoute` → `WebShellScreen` | `AcademyDiscoveryScreen`.
 - `lib/core/` domain logic (tenant, academy, startup, storage, push) — no widgets.
