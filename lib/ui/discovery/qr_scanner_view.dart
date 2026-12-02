@@ -99,7 +99,7 @@ class _QrScannerViewState extends State<QrScannerView> {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          _error ?? 'کیوآر کد میز پذیرش آموزشگاه را داخل کادر قرار دهید.',
+          _error ?? 'کیوآر کد آموزشگاه را داخل کادر قرار دهید.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: _error == null ? scheme.onSurfaceVariant : AppColors.error,
