@@ -12,7 +12,7 @@ Map<String, dynamic> _dedicated() => {
       'appType': 'student',
       'academyCode': '1327',
       'web': {
-        'baseUrl': 'https://192.168.65.1:5173/',
+        'baseUrl': 'https://my.afaqdemo.nscom.ir/',
         'allowedHosts': ['CDN.example.ir'],
       },
     };
@@ -45,7 +45,7 @@ void main() {
     test('target host allow-list requires https and a listed host', () {
       final target = TenantManager.parse(jsonEncode(_dedicated())).dedicatedTarget!;
 
-      expect(target.isAllowedHost(Uri.parse('https://192.168.65.1:5173/x')), isTrue);
+      expect(target.isAllowedHost(Uri.parse('https://my.afaqdemo.nscom.ir/x')), isTrue);
       expect(target.isAllowedHost(Uri.parse('http://my.afaqdemo.nscom.ir/x')), isFalse);
       expect(target.isAllowedHost(Uri.parse('https://evil.example.com')), isFalse);
     });
@@ -73,7 +73,7 @@ void main() {
     test('domain allow-list matches the domain and its subdomains only', () {
       final public = TenantManager.parse(jsonEncode(_public())).publicConfig!;
 
-      expect(public.isAllowedAcademyUri(Uri.parse('https://192.168.65.1:5173/')), isTrue);
+      expect(public.isAllowedAcademyUri(Uri.parse('https://my.afaqdemo.nscom.ir/')), isTrue);
       expect(public.isAllowedAcademyUri(Uri.parse('https://nscom.ir/')), isTrue);
       expect(public.isAllowedAcademyUri(Uri.parse('https://evilnscom.ir/')), isFalse);
       expect(public.isAllowedAcademyUri(Uri.parse('https://nscom.ir.evil.com/')), isFalse);

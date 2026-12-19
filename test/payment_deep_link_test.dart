@@ -151,7 +151,7 @@ void main() {
   });
 
   group('PaymentResultDispatcher', () {
-    final portal = PortalTarget(baseUri: Uri.parse('https://192.168.65.1:5173/'), academyCode: '1327');
+    final portal = PortalTarget(baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'), academyCode: '1327');
 
     late StreamController<Uri> links;
     late PaymentLinkService service;
@@ -165,7 +165,7 @@ void main() {
         ..start()
         ..bindTenant(_afaq);
       scripts = [];
-      currentUrl = Uri.parse('https://192.168.65.1:5173/finance');
+      currentUrl = Uri.parse('https://my.afaqdemo.nscom.ir/finance');
       dispatcher = PaymentResultDispatcher(
         target: portal,
         paymentLinks: service,
@@ -209,7 +209,7 @@ void main() {
       expect(scripts, isEmpty);
       expect(service.pending.value, isNotNull);
 
-      currentUrl = Uri.parse('https://192.168.65.1:5173/finance');
+      currentUrl = Uri.parse('https://my.afaqdemo.nscom.ir/finance');
       await dispatcher.onPageLoaded();
       expect(scripts, hasLength(1));
     });

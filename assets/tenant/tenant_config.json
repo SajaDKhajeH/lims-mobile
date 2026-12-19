@@ -7,7 +7,7 @@
   "appMode": "dedicated",
   "academyCode": "1327",
   "web": {
-    "baseUrl": "https://192.168.65.1:5173/",
+    "baseUrl": "https://my.afaqdemo.nscom.ir/",
     "allowedHosts": []
   },
   "bridge": {
