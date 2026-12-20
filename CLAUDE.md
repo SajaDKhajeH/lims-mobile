@@ -17,7 +17,9 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   embedded defines are not credential secrecy.
 - `appMode`: `dedicated` (fixed `web.baseUrl`) or `public` (user picks an academy via national code/QR).
 - Flow: `SplashScreen` → `AppStartup` → `resolveStartupRoute` → `WebShellScreen` | `AcademyDiscoveryScreen`.
-- `lib/core/` domain logic (tenant, academy, startup, storage, push) — no widgets.
+  `resolveUpdateGate` puts `ForceUpdateScreen` first or adds the optional update dialog (`lib/ui/update/`).
+- `lib/core/` domain logic (tenant, academy, startup, storage, push, `config/` build defines,
+  `update/` version check) — no widgets.
 - `lib/bridge/` WebView↔native: `JsBridge` (contract v3), `WebMediaPermissions` (getUserMedia),
   `PaymentResultDispatcher`. Payment return links
   `lims://<applicationId lowercase>/payment?status=&tracking=&session=&synced=` (sent by the portal's
@@ -26,11 +28,15 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `lib/ui/` screens + `theme/` (tokens in `app_tokens.dart`); `lib/networking/` connectivity.
 - `PortalTarget` = what the WebView loads and trusts (from config, or from the selected academy).
 
-## Current work: version check / forced update
+## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
   Flutter work. `NEXT_SESSION.md` has the prompt for each remaining step. `services/customer` is done and merged.
   `services/studentpanel` is done on branch `feat/mobile-application-version-check`: read that branch, not `stage`,
-  until it is merged.
+  until it is merged. The Flutter part is on this repo's branch of the same name.
+- Splash calls `GET {API_BASE_URL}/api/v1/mobile-application/version-check` (anonymous, 3 s budget, fail-open).
+  Defines `APP_BUILD_NUMBER` and `API_BASE_URL` come from `build_tenant.py` (`--api-base-url` / `$API_BASE_URL`,
+  CI repository variable `API_BASE_URL`); without both no request is sent. A run opened by a payment deep link is
+  never locked or interrupted.
 - `PLAN_APPS_MIGRATION_AND_BUILD.md`: one-time import of the old apps (`tools/apps_migration/`), release checklist,
   decisions (versions start at 3.0.0, iOS apps are not imported now).
 - An application is identified by package **and** platform. Compare the base CI build number

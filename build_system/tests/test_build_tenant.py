@@ -64,6 +64,12 @@ class ProjectTestCase(unittest.TestCase):
         self.addCleanup(patcher.stop)
         builder.STAGED_TENANT_CONFIG.parent.mkdir(parents=True)
         builder.STAGED_TENANT_PROPERTIES.parent.mkdir(parents=True)
+        # Defaults must not come from the developer's or CI's environment.
+        environment = mock.patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        for key in ("API_BASE_URL", "VERSION_NAME", "VERSION_CODE", "TARGET_TENANTS"):
+            os.environ.pop(key, None)
         self.output = io.StringIO()
         redirect = contextlib.redirect_stdout(self.output)
         redirect.__enter__()
@@ -221,9 +227,11 @@ class TenantPipelineTests(ProjectTestCase):
                 command = flutter.call_args.args[0]
                 self.assertEqual(command[:3], ["build", kind, "--debug"])
                 self.assertIn(f"--dart-define-from-file={override}", command)
-                self.assertIn("--dart-define=APP_VERSION=1.0.0", command)
+                self.assertIn("--dart-define=APP_VERSION=3.0.0", command)
+                self.assertIn("--dart-define=APP_BUILD_NUMBER=1", command)
+                self.assertFalse(any(a.startswith("--dart-define=API_BASE_URL") for a in command))
                 self.assert_no_option_values(" ".join(command))
-                final = builder.OUT_DIR / self.tenant_id / f"{self.tenant_id}-1.0.0-debug{produced.suffix}"
+                final = builder.OUT_DIR / self.tenant_id / f"{self.tenant_id}-3.0.0-debug{produced.suffix}"
                 self.assertEqual(final.read_bytes(), b"unit-artifact")
         self.assert_no_option_values(self.output.getvalue())
         self.assert_no_option_values((builder.OUT_DIR / "build_report.json").read_text(encoding="utf-8"))
@@ -238,7 +246,8 @@ class TenantPipelineTests(ProjectTestCase):
                 command = flutter.call_args.args[0]
                 self.assertEqual(command[:2], ["run", "--debug"])
                 self.assertIn(f"--dart-define-from-file={path}", command)
-                self.assertIn("--dart-define=APP_VERSION=1.0.0", command)
+                self.assertIn("--dart-define=APP_VERSION=3.0.0", command)
+                self.assertIn("--dart-define=APP_BUILD_NUMBER=1", command)
                 self.assert_no_option_values(" ".join(command) + self.output.getvalue())
 
     def test_release_signing_validation_is_preserved(self):
@@ -266,6 +275,67 @@ class TenantPipelineTests(ProjectTestCase):
         self.assertTrue((builder.PRIVATE_GRADLE_HOME / "init.d" / builder.MIRROR_INIT_SCRIPT.name).is_file())
         self.assertIn(str(self.firebase_path), log.read_text(encoding="utf-8"))
         self.assert_no_option_values(log.read_text(encoding="utf-8"))
+
+
+
+class VersionCheckDefineTests(ProjectTestCase):
+    """APP_BUILD_NUMBER and API_BASE_URL (PLAN_VERSION_CHECK.md §2.5, §2.6)."""
+
+    def flutter_command(self, *extra):
+        self.write_options()
+        with mock.patch.object(builder, "run_flutter", return_value=0) as flutter:
+            self.assertEqual(builder.main(self.main_args("--run", *extra)), 0)
+        return flutter.call_args.args[0]
+
+    def test_default_version_is_3_0_0(self):
+        args = builder.parse_args(["--tenants", self.tenant_id])
+        self.assertEqual(args.version_name, "3.0.0")
+        self.assertEqual(args.api_base_url, "")
+
+    def test_build_number_is_the_base_version_code(self):
+        self.write_options()
+        (builder.OUT_DIR / self.tenant_id).mkdir(parents=True)
+        apk_dir = self.root / "build" / "app" / "outputs" / "flutter-apk"
+        apk_dir.mkdir(parents=True)
+        for abi in ("armeabi-v7a", "arm64-v8a"):
+            (apk_dir / f"app-{abi}-debug.apk").write_bytes(b"unit-artifact")
+        with mock.patch.object(builder, "run_flutter", return_value=0) as flutter:
+            self.assertEqual(builder.main(self.main_args(
+                "--artifact", "apk", "--split-per-abi", "--target-platforms", "android-arm,android-arm64",
+                "--version-code", "302", "--api-base-url", "https://api.unit.invalid/studentpanel/")), 0)
+        command = flutter.call_args.args[0]
+        # Split APKs get versionCode 1302/2302; the app still compares 302.
+        self.assertIn("--build-number=302", command)
+        self.assertIn("--dart-define=APP_BUILD_NUMBER=302", command)
+        self.assertIn("--dart-define=API_BASE_URL=https://api.unit.invalid/studentpanel", command)
+
+    def test_run_gets_the_same_defines_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"API_BASE_URL": "https://api.unit.invalid", "VERSION_CODE": "7"}):
+            command = self.flutter_command()
+        self.assertIn("--dart-define=APP_BUILD_NUMBER=7", command)
+        self.assertIn("--dart-define=API_BASE_URL=https://api.unit.invalid", command)
+
+    def test_invalid_api_base_url_is_rejected(self):
+        for value in ("http://api.unit.invalid", "api.unit.invalid", "https://", "https://api.unit.invalid/?a=1",
+                      "https://api.unit.invalid/#x", "https://api unit.invalid"):
+            with self.subTest(value=value), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    builder.parse_args(["--tenants", self.tenant_id, "--api-base-url", value])
+
+    def test_version_code_must_be_positive(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            builder.parse_args(["--tenants", self.tenant_id, "--version-code", "0"])
+
+    def test_release_build_without_api_base_url_warns(self):
+        self.write_options()
+        with mock.patch.object(builder, "validate_tenant", return_value=["stop before building"]):
+            builder.main(["--tenants", self.tenant_id, "--mode", "release"])
+        self.assertIn("API_BASE_URL is empty", self.output.getvalue())
+
+    def test_debug_and_validate_do_not_warn(self):
+        self.assertEqual(builder.main(self.main_args("--validate-only")), 0)
+        self.flutter_command()
+        self.assertNotIn("API_BASE_URL is empty", self.output.getvalue())
 
 
 if __name__ == "__main__":

@@ -37,6 +37,8 @@ Dart-obfuscated; keep the `symbols-*` artifact to decode crash stack traces
 Version name: tag without `v` > `version_name` input > `pubspec.yaml`.
 Version code: `github.run_number + vars.VERSION_CODE_OFFSET` (repository variable,
 default 0). Set the offset above the highest versionCode already on the store.
+The same number is passed as `APP_BUILD_NUMBER` (the base build the app sends to the version check;
+per-ABI APKs add 1000/2000 to their versionCode, the define does not).
 
 Outputs: run artifact `android-<version>-<mode>-run<N>` (APKs, AABs, build reports),
 a job summary table, and, if configured, a Telegram message plus every APK.
@@ -53,7 +55,12 @@ a job summary table, and, if configured, a Telegram message plus every APK.
 | `TELEGRAM_BOT_TOKEN` | token from @BotFather, e.g. `123456:ABC...` |
 | `TELEGRAM_CHAT_ID` | chat id; channels look like `-100xxxxxxxxxx` |
 
-Optional repository **variable** (Variables tab): `VERSION_CODE_OFFSET`.
+Repository **variables** (Variables tab):
+
+| Variable | Value |
+|---|---|
+| `API_BASE_URL` | Public studentpanel root, https, without `/api/v1`. Not a secret. Empty: the app never checks for updates (release builds log a warning) |
+| `VERSION_CODE_OFFSET` | Optional, default 0 |
 
 ### Shared Firebase options
 

@@ -29,6 +29,21 @@ Tenant config and schema stay unchanged; no Firebase values belong in either.
 | `android/app/tenant_generated/res/mipmap-*` (ignored) | Launcher icons (build-type res overlay) |
 | `assets/branding/` (ignored except `.gitkeep`) | In-app branding |
 
+## Version check defines
+
+Every `flutter build` and `flutter run` started by the builder also gets (PLAN_VERSION_CHECK.md §2.5, §2.6):
+
+| Define | Source | Meaning |
+|---|---|---|
+| `APP_VERSION` | `--version-name` / `$VERSION_NAME` (default `3.0.0`) | Shown on the splash |
+| `APP_BUILD_NUMBER` | `--version-code` / `$VERSION_CODE` (default `1`) | Base build number `N` sent to the version check |
+| `API_BASE_URL` | `--api-base-url` / `$API_BASE_URL` | Public studentpanel root, https, without `/api/v1` (same value as the portal's `VITE_STUDENT_BASE_URL`) |
+
+The app compares `N`, never its installed versionCode: per-ABI APKs get `1000+N` / `2000+N`.
+`API_BASE_URL` is one value for all tenants. Without it (or without `APP_BUILD_NUMBER`, e.g. a plain
+`flutter run`) the app sends no request. An invalid value stops the builder; an empty value in a release
+build only prints a warning.
+
 ## Shared Firebase options
 
 Copy tracked `firebase.example.json` to root `firebase.local.json` and replace

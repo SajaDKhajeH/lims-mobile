@@ -10,12 +10,18 @@ import 'core/push/push_service.dart';
 import 'core/startup/app_startup.dart';
 import 'core/storage/session_store.dart';
 import 'core/tenant/tenant_config.dart';
+import 'core/update/app_update.dart';
+import 'core/update/update_launcher.dart';
+import 'core/update/update_prompt_store.dart';
+import 'core/update/version_check_service.dart';
 import 'networking/connectivity_service.dart';
 import 'ui/discovery/academy_discovery_screen.dart';
 import 'ui/shell/web_shell_screen.dart';
 import 'ui/splash/splash_screen.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/theme/app_tokens.dart';
+import 'ui/update/force_update_screen.dart';
+import 'ui/update/optional_update_dialog.dart';
 
 /// Root widget and navigation (MIGRATION_SPEC.md §1):
 ///
@@ -24,6 +30,10 @@ import 'ui/theme/app_tokens.dart';
 ///           └─ public + no cached academy    → AcademyDiscovery → WebView
 ///
 ///   WebView (public) ── switch academy ──→ AcademyDiscovery
+///
+///   Forced update  → ForceUpdateScreen instead of the routes above
+///   Optional update → the routes above, then a "Later / Update" dialog
+///   (neither after a payment deep link, PLAN_VERSION_CHECK.md §6)
 ///
 /// The decision itself is `resolveStartupRoute` (core/startup), unit-tested.
 class StudentShellApp extends StatefulWidget {
@@ -35,6 +45,9 @@ class StudentShellApp extends StatefulWidget {
     required this.pushService,
     required this.paymentLinks,
     required this.appVersion,
+    required this.updatePromptStore,
+    required this.updateLauncher,
+    this.versionCheckFor,
   });
 
   final SessionStore sessionStore;
@@ -43,6 +56,11 @@ class StudentShellApp extends StatefulWidget {
   final PushService pushService;
   final PaymentLinkService paymentLinks;
   final String appVersion;
+  final UpdatePromptStore updatePromptStore;
+  final UpdateLauncher updateLauncher;
+
+  /// The version check for the loaded tenant; null when this build cannot check.
+  final VersionCheckService? Function(TenantConfig tenant)? versionCheckFor;
 
   @override
   State<StudentShellApp> createState() => _StudentShellAppState();
@@ -55,6 +73,7 @@ class _StudentShellAppState extends State<StudentShellApp> {
     connectivity: widget.connectivity,
     academyStore: widget.academyStore,
     pushService: widget.pushService,
+    versionCheckFor: widget.versionCheckFor,
   );
 
   /// Set once the splash has loaded the config; drives the brand color.
@@ -66,11 +85,57 @@ class _StudentShellAppState extends State<StudentShellApp> {
     setState(() => _tenant = result.tenant);
     // Validate (and replay buffered) payment deep links against this build's tenant.
     widget.paymentLinks.bindTenant(result.tenant.applicationId);
+
+    // The cold-start link is buffered before the splash ends, so a pending
+    // result here means this run was opened by a payment deep link.
+    final update = result.update;
+    switch (resolveUpdateGate(update, openedByPayment: widget.paymentLinks.pending.value != null)) {
+      case UpdateGate.none:
+        _openStartupRoute(result);
+      case UpdateGate.force:
+        _openForceUpdate(result, update!);
+      case UpdateGate.optional:
+        _openStartupRoute(result);
+        _offerOptionalUpdate(result.tenant, update!);
+    }
+  }
+
+  void _openStartupRoute(StartupResult result) {
     switch (result.route) {
       case OpenPortal(:final target):
         _openPortal(result.tenant, target);
       case OpenDiscovery():
         _openDiscovery(result.tenant);
+    }
+  }
+
+  void _openForceUpdate(StartupResult result, AppUpdate update) {
+    final service = widget.versionCheckFor?.call(result.tenant);
+    _replaceWith(ForceUpdateScreen(
+      update: update,
+      applicationId: result.tenant.applicationId,
+      launcher: widget.updateLauncher,
+      recheck: service?.check ?? () async => null,
+      onReleased: (newUpdate) {
+        _openStartupRoute(result);
+        if (newUpdate != null) _offerOptionalUpdate(result.tenant, newUpdate);
+      },
+    ));
+  }
+
+  Future<void> _offerOptionalUpdate(TenantConfig tenant, AppUpdate update) async {
+    final postponed = await widget.updatePromptStore.postponedBuild();
+    if (!shouldOfferOptionalUpdate(update, postponed)) return;
+    // Let the route transition start so the dialog sits over the new screen.
+    await WidgetsBinding.instance.endOfFrame;
+    final context = _navigatorKey.currentContext;
+    if (!mounted || context == null || !context.mounted) return;
+    final choice = await showOptionalUpdateDialog(context, update);
+    switch (choice) {
+      case OptionalUpdateChoice.later:
+        await widget.updatePromptStore.postpone(update.latestBuildNumber);
+      case OptionalUpdateChoice.update:
+        await widget.updateLauncher.open(update, tenant.applicationId);
     }
   }
 

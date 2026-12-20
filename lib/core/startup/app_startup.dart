@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../../networking/connectivity_service.dart';
 import '../academy/academy.dart';
 import '../academy/academy_store.dart';
@@ -7,6 +9,8 @@ import '../dev/dev_overrides.dart';
 import '../push/push_service.dart';
 import '../tenant/tenant_config.dart';
 import '../tenant/tenant_manager.dart';
+import '../update/app_update.dart';
+import '../update/version_check_service.dart';
 
 /// Where the app goes after the splash.
 sealed class StartupRoute {
@@ -38,9 +42,25 @@ StartupRoute resolveStartupRoute(TenantConfig tenant, Academy? cachedAcademy) {
 }
 
 class StartupResult {
-  const StartupResult({required this.tenant, required this.route});
+  const StartupResult({required this.tenant, required this.route, this.update});
   final TenantConfig tenant;
   final StartupRoute route;
+
+  /// A newer published release, or null (up to date, not configured, or the
+  /// check failed: fail-open, PLAN_VERSION_CHECK.md §10).
+  final AppUpdate? update;
+}
+
+/// Runs [service] within [budget]. Any failure or timeout means "no update",
+/// so a slow or broken server never blocks or locks the app.
+Future<AppUpdate?> checkForUpdate(VersionCheckService? service, {Duration budget = AppStartup.versionCheckBudget}) async {
+  if (service == null) return null;
+  try {
+    return await service.check().timeout(budget);
+  } catch (e) {
+    debugPrint('AppStartup: version check skipped: $e');
+    return null;
+  }
 }
 
 /// Splash-time initialization (MIGRATION_SPEC.md §3.1).
@@ -49,17 +69,26 @@ class AppStartup {
     required this.connectivity,
     required this.academyStore,
     required this.pushService,
+    this.versionCheckFor,
   });
 
   final ConnectivityService connectivity;
   final AcademyStore academyStore;
   final PushService pushService;
 
+  /// Builds the version check for the loaded tenant; null (or a null result)
+  /// means no check, e.g. a build without APP_BUILD_NUMBER / API_BASE_URL.
+  final VersionCheckService? Function(TenantConfig tenant)? versionCheckFor;
+
   /// Spec: splash shows for at least 1.5 s, or until initialization finishes.
   static const minimumSplash = Duration(milliseconds: 1500);
 
   /// FCM is waited for at most this long; it continues in the background.
   static const pushWaitBudget = Duration(seconds: 3);
+
+  /// The version check runs in parallel with FCM and gets the same budget,
+  /// so the worst-case splash time does not grow.
+  static const versionCheckBudget = Duration(seconds: 3);
 
   /// [onTenantLoaded] fires as soon as the config is parsed, so the splash can
   /// show tenant branding (title) while the remaining tasks run.
@@ -71,14 +100,19 @@ class AppStartup {
     final tenant = DevOverrides.apply((await TenantManager.load()).config);
     onTenantLoaded?.call(tenant);
 
-    // 2-4 in parallel: FCM, cached academy (public only), connectivity.
+    // 2-5 in parallel: FCM, cached academy (public only), connectivity, version check.
     final results = await Future.wait<Object?>([
       pushService.initialize().timeout(pushWaitBudget, onTimeout: () {}),
       tenant.isPublic ? academyStore.load() : Future<Academy?>.value(),
       connectivity.start(),
+      checkForUpdate(versionCheckFor?.call(tenant)),
     ]);
     await minimum;
 
-    return StartupResult(tenant: tenant, route: resolveStartupRoute(tenant, results[1] as Academy?));
+    return StartupResult(
+      tenant: tenant,
+      route: resolveStartupRoute(tenant, results[1] as Academy?),
+      update: results[3] as AppUpdate?,
+    );
   }
 }

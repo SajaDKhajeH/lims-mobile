@@ -4,10 +4,14 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'core/academy/academy_store.dart';
+import 'core/config/app_environment.dart';
 import 'core/firebase/firebase_bootstrap.dart';
 import 'core/payment/payment_link_service.dart';
 import 'core/push/push_service.dart';
 import 'core/storage/session_store.dart';
+import 'core/update/update_launcher.dart';
+import 'core/update/update_prompt_store.dart';
+import 'core/update/version_check_service.dart';
 import 'networking/connectivity_service.dart';
 
 /// Injected by build_system/build_tenant.py via --dart-define.
@@ -27,6 +31,9 @@ Future<void> main() async {
   await FirebaseBootstrap.initialize();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
+  // APP_BUILD_NUMBER / API_BASE_URL; without both the version check is off.
+  final environment = AppEnvironment.fromDefines();
+
   runApp(
     StudentShellApp(
       sessionStore: SessionStore(),
@@ -35,6 +42,9 @@ Future<void> main() async {
       pushService: PushService(),
       paymentLinks: paymentLinks,
       appVersion: _appVersion,
+      updatePromptStore: SecureUpdatePromptStore(),
+      updateLauncher: UpdateLauncher(),
+      versionCheckFor: (tenant) => VersionCheckService.forEnvironment(environment, appPackage: tenant.applicationId),
     ),
   );
 }

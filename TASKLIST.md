@@ -35,7 +35,7 @@
 - [ ] ثبت tenant برای بقیه آموزشگاه‌ها (فقط ۲ tenant موجود است؛ سناریوی ۴۰۰ tenant بررسی نشده)
 - [ ] keystore و package name برابر نسخه Xamarin برای آپدیت بدون خطا (در CI پروفایل `nscom` هست؛ مطابقت با Xamarin تأیید نشده)
 - [ ] تأیید محدودیت API key فایربیس برای هر package و گواهی امضا
-- [ ] اجرای `flutter analyze` و `flutter test` و رفع خطاها (این بررسی انجام نشد)
+- [x] اجرای `flutter analyze` و `flutter test` (2026-12-20، branch `feat/mobile-application-version-check`: هر دو سبز)
 
 ## ۲. Splash و Startup (SRS §3.1، Spec §3.1)
 
@@ -44,8 +44,8 @@
 - [x] بارگذاری کانفیگ، گرفتن توکن FCM (حداکثر ۳ ثانیه صبر)، خواندن آموزشگاه ذخیره‌شده و بررسی اتصال به‌صورت موازی
 - [x] مسیریابی: dedicated مستقیم به WebView، public با آموزشگاه ذخیره‌شده به WebView، بدون آموزشگاه به Discovery (`resolveStartupRoute`)
 - [x] برچسب نسخه
-- [ ] چک نسخه با `GET /api/v1/mobile-application/version-check` (SRS §3.2، §7.1)
-- [ ] دیالوگ آپدیت اجباری یا اختیاری و لینک `bazaar://details?id=...` با fallback وب
+- [~] چک نسخه با `GET /api/v1/mobile-application/version-check` (SRS §3.2، §7.1): کد و تست با `MockClient` روی branch `feat/mobile-application-version-check` (2026-12-20)؛ به API واقعی وصل نشده و روی دستگاه تست نشده
+- [~] صفحهٔ آپدیت اجباری، دیالوگ اختیاری و لینک `downloadUrl` → `bazaar://details?id=...` → `https://cafebazaar.ir/app/...`: کد و تست ویجت؛ روی دستگاه تست نشده
 - [ ] پاک‌سازی کش و دیتابیس قدیمی Xamarin در اولین اجرا (فلگ `first_run_v_flutter`، SRS §3.1)
 
 ## ۳. کشف آموزشگاه، فقط اپ عمومی (SRS §1، §7.2)

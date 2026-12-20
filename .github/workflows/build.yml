@@ -220,6 +220,8 @@ jobs:
           VERSION_CODE: ${{ steps.params.outputs.version_code }}
           MODE: ${{ steps.params.outputs.mode }}
           ARTIFACTS: ${{ steps.params.outputs.artifacts }}
+          # Public studentpanel root for the version check (repository variable, not a secret).
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
           APK_LAYOUT: ${{ inputs.apk_layout || 'split' }}
           # Tenants use android.signingProfile "nscom" -> SIGNING_NSCOM_*.
           # Scoped to this step only so no other action sees the passwords.

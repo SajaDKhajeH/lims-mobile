@@ -14,6 +14,9 @@ Builds one signed artifact per requested tenant from a single codebase.
     # Stage a tenant and flutter run it locally
     python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug
 
+    # Version check (PLAN_VERSION_CHECK.md): the public studentpanel root, shared by all tenants
+    API_BASE_URL=https://<studentpanel host> python build_system/build_tenant.py --tenants all
+
     # Unsigned test build (no keystore needed)
     python build_system/build_tenant.py --tenants ir.nscom.lims.student --artifact apk --mode debug
 
@@ -323,6 +326,35 @@ def stage_tenant(tenant: Tenant) -> None:
 
 
 # --------------------------------------------------------------------------
+# Shared compile-time defines (PLAN_VERSION_CHECK.md §2.5, §2.6)
+# --------------------------------------------------------------------------
+def normalize_api_base_url(raw: str | None) -> str:
+    """'' when unset; otherwise an absolute https URL without query, fragment or trailing slash."""
+    value = (raw or "").strip()
+    if not value:
+        return ""
+    if not re.fullmatch(r"https://[^/?#\s]+(/[^?#\s]*)?", value):
+        raise ValueError("API_BASE_URL must be an absolute https URL without query or fragment "
+                         "(the studentpanel root, without /api/v1)")
+    return value.rstrip("/")
+
+
+def app_defines(args: argparse.Namespace) -> list[str]:
+    """--dart-define flags every build and run gets.
+
+    APP_BUILD_NUMBER is the base build number N. Per-ABI APKs get versionCode
+    1000+N / 2000+N from Flutter, so the app must compare N, never its versionCode.
+    """
+    defines = [
+        f"--dart-define=APP_VERSION={args.version_name}",
+        f"--dart-define=APP_BUILD_NUMBER={args.version_code}",
+    ]
+    if args.api_base_url:
+        defines.append(f"--dart-define=API_BASE_URL={args.api_base_url}")
+    return defines
+
+
+# --------------------------------------------------------------------------
 # 3 + 4. Build and collect
 # --------------------------------------------------------------------------
 def flutter_executable() -> str:
@@ -384,7 +416,7 @@ def build_tenant(tenant: Tenant, args: argparse.Namespace) -> list[Path]:
         "build", args.artifact, f"--{args.mode}",
         f"--build-name={args.version_name}",
         f"--build-number={args.version_code}",
-        f"--dart-define=APP_VERSION={args.version_name}",
+        *app_defines(args),
         f"--dart-define-from-file={args.firebase_config}",
     ]
     if args.target_platforms:
@@ -434,8 +466,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--tenants", default=os.environ.get("TARGET_TENANTS"),
                    help="'all' or comma-separated tenant ids. Defaults to $TARGET_TENANTS.")
-    p.add_argument("--version-name", default=os.environ.get("VERSION_NAME", "1.0.0"))
+    p.add_argument("--version-name", default=os.environ.get("VERSION_NAME", "3.0.0"))
     p.add_argument("--version-code", type=int, default=int(os.environ.get("VERSION_CODE", "1")))
+    p.add_argument("--api-base-url", default=os.environ.get("API_BASE_URL", ""),
+                   help="Public studentpanel root for the version check, e.g. https://host (no /api/v1). "
+                        "Defaults to $API_BASE_URL. Empty: the app does not check for updates.")
     p.add_argument("--artifact", choices=("apk", "appbundle"), default="appbundle")
     p.add_argument("--mode", choices=("release", "debug"), default="release",
                    help="Build mode. Release requires SIGNING_<PROFILE>_* env vars; debug does not.")
@@ -455,6 +490,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                    help="Comma-separated: android-arm,android-arm64,android-x64. Default: all three.")
     args = p.parse_args(argv)
     args.firebase_config = args.firebase_config.resolve()
+    if args.version_code < 1:
+        p.error("--version-code must be a positive integer")
+    try:
+        args.api_base_url = normalize_api_base_url(args.api_base_url)
+    except ValueError as exc:
+        p.error(str(exc))
     unknown = [t for t in args.target_platforms.split(",") if t.strip() and t.strip() not in TARGET_PLATFORM_ABIS]
     if unknown:
         p.error(f"unknown --target-platforms: {', '.join(unknown)}")
@@ -474,6 +515,10 @@ def main(argv: list[str]) -> int:
             validate_firebase_config(args.firebase_config)
         except TenantError as exc:
             raise SystemExit(str(exc)) from None
+
+    if building and args.mode == "release" and not args.api_base_url:
+        print("! API_BASE_URL is empty: this release build will never check for updates "
+              "(set it, or pass --api-base-url)")
 
     print(f"Tenants requested: {len(targets)}  mode: "
           f"{'validate' if args.validate_only else 'stage' if args.stage_only else 'run' if args.run else f'{args.artifact} ({args.mode})'}")
@@ -498,8 +543,7 @@ def main(argv: list[str]) -> int:
                     result.artifact = ", ".join(
                         p.relative_to(ROOT).as_posix() for p in build_tenant(tenant, args))
                 elif args.run:
-                    exit_code = run_flutter(["run", f"--{args.mode}",
-                                             f"--dart-define=APP_VERSION={args.version_name}",
+                    exit_code = run_flutter(["run", f"--{args.mode}", *app_defines(args),
                                              f"--dart-define-from-file={args.firebase_config}"])
                     if exit_code != 0:
                         raise TenantError(f"flutter run exited with {exit_code}")
