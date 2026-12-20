@@ -1,6 +1,6 @@
 # پلن: چک نسخه و آپدیت اجباری/اختیاری
 
-نسخه‌ی ۲.۵ · تاریخ: 2026-12-20 (بازبینی با `customer` شاخه‌ی `stage`، کامیت `7c65a48`) · وضعیت: **بخش `customer` پیاده، merge و پکیج آن منتشر شده؛ `studentpanel` پیاده و push شده و در حال merge است؛ Flutter مانده است (جدول زیر).**
+نسخه‌ی ۲.۶ · تاریخ: 2026-12-20 (بازبینی با `customer` شاخه‌ی `stage`، کامیت `7c65a48`) · وضعیت: **بخش `customer` پیاده، merge و پکیج آن منتشر شده؛ `studentpanel` پیاده و push شده و در حال merge است؛ Flutter پیاده و commit شده (push نشده)؛ تست روی دستگاه مانده است (جدول زیر).**
 مبنا: تسک 883، SRS §3.2 و §7.1، کد Flutter، `services/customer`، `services/studentpanel`، `services/identity`، `libraries/fusion`.
 نشانه‌ها: **[V]** در کد دیده شد، **[I]** استنباط، **[U]** نامعلوم.
 
@@ -12,7 +12,7 @@
 |---|---|
 | `customer` (§۴) | انجام شد: در `stage` merge شده (`67f2be0`) و `Novin.Customer.Client` 1.0.100 منتشر شده [V]. ۷۵ تست واحد و ۳۹ بررسی روی PostgreSQL موقت سبز بود؛ Redis واقعی تست نشده. روی محیط stage deploy شده است (گفتهٔ توسعه‌دهنده، 2026-12-20) |
 | `studentpanel` (§۵) | پیاده و push شد: branch `feat/mobile-application-version-check` (`60029af`) از `stage` (`8a8670b`). **فرض کار: بدون تغییر merge می‌شود؛ تا دیده شدن آن در `origin/stage`، هر کار بعدی در این سرویس از همین branch ادامه پیدا کند، نه از `stage`.** build بدون خطا و هشدار جدید؛ با یک `customer` ساختگی محلی تست شد (اجباری، اختیاری، بدون آپدیت، package ناشناخته، پارامتر ناقص) [V]. `next-checking-conventions` کامل (۱۰ agent) اجرا شد: مورد واقعی CRITICAL یا WARNING پیدا نشد؛ دو قاعده‌ی «Vm در پروژه‌ی Client» و «کنترلر، proxy خودش را پیاده کند» در این سرویس موضوعیت ندارند، چون BFF پروژه‌ی Client ندارد. **مانده:** merge و deploy |
-| Flutter (§۶) | شروع نشده. به چیزی وابسته نیست و با `MockClient` قابل شروع است |
+| Flutter (§۶) | پیاده و commit شد، **push نشده**: branch `feat/mobile-application-version-check` در repo فلاتر از `dev` محلی (`54eb6b4`، یک commit جلوتر از `origin/dev`). commitها: `796b545` (اسناد و `tools/`) و `0089625` (کد). `flutter analyze` بدون مورد، `flutter test` (۱۰۰ تست) و تست‌های پایتون `build_system` (۲۶ تست) سبز [V]. به API واقعی وصل نشده؛ HTTP با `MockClient` و UI با تست ویجت تست شد. نسخهٔ شروع 3.0.0 (`pubspec.yaml` و پیش‌فرض `build_tenant.py`). جزئیات و تصمیم‌ها در §۶.۱. **مانده:** push، تعریف متغیر `API_BASE_URL` در CI، تست روی دستگاه (§۸ مرحلهٔ ۴) |
 | انتقال برنامه‌ها | اسکریپت‌ها آماده‌اند: [PLAN_APPS_MIGRATION_AND_BUILD.md](PLAN_APPS_MIGRATION_AND_BUILD.md) |
 
 ## ۱. هدف
@@ -160,6 +160,29 @@ GET /api/v1/mobile-application/version-check?appPackage={applicationId}&platform
 - «بعداً» برای همان `latestBuildNumber` ذخیره می‌شود.
 - صفحه‌ی اجباری با برگشت به اپ دوباره چک می‌کند؛ اگر سرور اجبار را برداشته باشد، کاربر وارد می‌شود.
 - **لینک:** اگر `downloadUrl` معتبر و https باشد همان باز می‌شود؛ وگرنه `bazaar://details?id=<applicationId>` و سپس `https://cafebazaar.ir/app/<applicationId>`. از `launchUrl` با fallback استفاده می‌شود و تغییر منیفست لازم نیست.
+
+### ۶.۱ پیاده‌سازی (2026-12-20)
+
+| فایل | کار |
+|---|---|
+| `lib/core/config/app_environment.dart` | `APP_BUILD_NUMBER` (عدد مثبت) و `API_BASE_URL` (فقط https، بدون query؛ `/` آخر حذف می‌شود). مقدار نامعتبر = خاموش، نه خطا |
+| `lib/core/update/app_update.dart` | `AppUpdate.fromEnvelope` (پارس سخت‌گیر §۳.۱)، `resolveUpdateGate` (اجباری / اختیاری / هیچ، با استثنای پرداخت) |
+| `lib/core/update/version_check_service.dart` | `HttpVersionCheckService`: `GET {API_BASE_URL}/api/v1/mobile-application/version-check`، بدون توکن. پاسخ غیر 200، `isSuccess` غیر `true` و JSON خراب `VersionCheckException` می‌دهند؛ `data: null` یعنی آپدیتی نیست |
+| `lib/core/update/update_launcher.dart` | `downloadUrl` (https) ← `bazaar://details?id=` ← `https://cafebazaar.ir/app/`؛ `launchUrl` بدون `canLaunchUrl`، بدون تغییر منیفست |
+| `lib/core/update/update_prompt_store.dart` | «بعداً» برای همان `latestBuildNumber` در secure storage (کلید `update_postponed_build`) |
+| `lib/core/startup/app_startup.dart` | `checkForUpdate` موازی با FCM با بودجهٔ ۳ ثانیه؛ هر خطا یا timeout = `null` (fail-open). `StartupResult.update` |
+| `lib/app.dart`، `lib/main.dart` | اجباری: `ForceUpdateScreen` به‌جای مسیر عادی. اختیاری: مسیر عادی و بعد دیالوگ |
+| `lib/ui/update/` | `ForceUpdateScreen`، `showOptionalUpdateDialog`، `UpdateNotesList` |
+| `build_tenant.py` | `--api-base-url` / `$API_BASE_URL`؛ هر دو define در `build` و `run`؛ مقدار نامعتبر builder را متوقف می‌کند و مقدار خالی در release فقط هشدار می‌دهد |
+| `build.yml` | متغیر مخزن `vars.API_BASE_URL` در مرحلهٔ Build |
+
+تصمیم‌های جزئی که در پلن نبود:
+
+- **`API_BASE_URL` = ریشهٔ studentpanel بدون `/api/v1`**، همان مقدار `VITE_STUDENT_BASE_URL` پورتال [V]. اگر gateway پیشوند مسیر داشته باشد (مثل `https://host/studentpanel`) حفظ می‌شود.
+- **برداشتن قفل اجباری فقط با پاسخ سرور:** صفحهٔ اجباری با برگشت به اپ دوباره چک می‌کند؛ اگر این چک خطا بدهد (مثلاً اینترنت قطع است) صفحه می‌ماند. در شروع سرد همان fail-open §۱۰ برقرار است.
+- **تشخیص بازشدن با پرداخت:** نتیجهٔ پرداختی که بعد از `bindTenant` در `PaymentLinkService.pending` مانده است. لینک شروع سرد پیش از پایان Splash (حداقل ۱.۵ ثانیه) می‌رسد [I]؛ روی دستگاه تأیید شود.
+- **بستن دیالوگ اختیاری** (Back یا لمس بیرون) مثل «بعداً» ذخیره می‌شود. Back در صفحهٔ اجباری از اپ خارج می‌شود (route ریشه است).
+- `latestVersion` خالی با شمارهٔ build نمایش داده می‌شود؛ یادداشت بدون `text` حذف می‌شود.
 
 ## ۷. انتشار یک نسخه
 

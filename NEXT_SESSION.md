@@ -6,9 +6,9 @@
 | مرحله | پیش‌نیاز | وضعیت |
 |---|---|---|
 | ۱. endpoint در `studentpanel` | ندارد | انجام و push شد؛ merge و deploy مانده |
-| ۲. چک نسخه در Flutter | ندارد | **مرحلهٔ بعدی** |
+| ۲. چک نسخه در Flutter | ندارد | انجام و commit شد (push نشده)؛ تست روی دستگاه مانده |
 | ۳. ثبت برنامه‌ها در `customer` | اصلاح CSV و deploy شدن `customer` | شروع نشده |
-| ۴. ساخت پوشهٔ tenantها | بهتر است بعد از ۲ | شروع نشده |
+| ۴. ساخت پوشهٔ tenantها | بهتر است بعد از ۲ | شروع نشده (**مرحلهٔ بعدی**، اگر ۳ منتظر CSV است) |
 
 ## ۱. `studentpanel` (انجام شد)
 
@@ -18,7 +18,15 @@ endpoint روی branch `feat/mobile-application-version-check` سرویس `servi
 - کار مانده با توسعه‌دهنده: merge و deploy روی stage. پیش‌نیازش یعنی `customer` روی stage deploy شده است (2026-12-20).
 - آدرس عمومی `studentpanel` برای `API_BASE_URL` لازم است؛ فقط برای build واقعی، نه برای نوشتن کد مرحلهٔ ۲.
 
-## ۲. Flutter (مرحلهٔ بعدی)
+## ۲. Flutter (انجام شد)
+
+branch `feat/mobile-application-version-check` در repo فلاتر از `dev` محلی ساخته شد (`dev` دست نخورده و یک commit جلوتر از `origin/dev` است). commitها: `796b545` (اسناد و `tools/`) و `0089625` (کد). **push نشده.** جزئیات: §۰ و §۶.۱ پلن.
+
+- کارهای فلاتر از همین branch ادامه پیدا کنند تا merge شود.
+- مانده با توسعه‌دهنده: push و merge به `dev`؛ متغیر مخزن `API_BASE_URL` در GitHub (ریشهٔ عمومی studentpanel، بدون `/api/v1`) بعد از deploy آن؛ تست روی دستگاه (§۸ مرحلهٔ ۴ پلن): بدون آپدیت، اختیاری، اجباری، پرش از نسخهٔ اجباری، سرور قطع، با و بدون کافه بازار، بازگشت از پرداخت، APK نوع arm64 split.
+- برای تست محلی: `python build_system/build_tenant.py --tenants <id> --run --mode debug --version-code <N> --api-base-url https://<host>`.
+
+پرامپت اجرا‌شده (برای سابقه):
 
 ```text
 فایل PLAN_VERSION_CHECK.md در frontend/student-panel/mobile-student-flutter را بخوان (بخش‌های ۰، ۲، ۳، ۶ و ۸) و بخش ۶ یعنی چک نسخه و آپدیت اجباری/اختیاری را پیاده کن.
