@@ -26,6 +26,17 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `lib/ui/` screens + `theme/` (tokens in `app_tokens.dart`); `lib/networking/` connectivity.
 - `PortalTarget` = what the WebView loads and trusts (from config, or from the selected academy).
 
+## Current work: version check / forced update
+- `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
+  Flutter work. `NEXT_SESSION.md` has the prompt for each remaining step. `services/customer` is done and merged.
+  `services/studentpanel` is done on branch `feat/mobile-application-version-check`: read that branch, not `stage`,
+  until it is merged.
+- `PLAN_APPS_MIGRATION_AND_BUILD.md`: one-time import of the old apps (`tools/apps_migration/`), release checklist,
+  decisions (versions start at 3.0.0, iOS apps are not imported now).
+- An application is identified by package **and** platform. Compare the base CI build number
+  (`--dart-define=APP_BUILD_NUMBER`), never the installed versionCode: split APKs add 1000/2000 to it.
+- The Next code must not depend on the legacy system or the LimsUpdater database.
+
 ## Tech stack
 Flutter 3.44.8 / Dart 3.12 · AGP 9.0.1 · Gradle 9.1.0 · Kotlin 2.3.20 · JDK 17 · NDK 28.2.13676358
 flutter_inappwebview, flutter_secure_storage, mobile_scanner (bundled ML Kit), firebase_messaging,

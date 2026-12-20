@@ -1,0 +1,173 @@
+# Tasklist اپلیکیشن موبایل LIMS (Flutter WebView)
+
+تاریخ بررسی: 2026-12-19 · شاخه: `dev` · آخرین کامیت: `c74e5fa` (2026-12-02)
+
+مبنا: `Architecture_Review_Report.md` (SRS نسخه ۳.۰) و `MIGRATION_SPEC.md` در مقابل کد واقعی `lib/`، `android/`، `build_system/`، `.github/`.
+علامت‌ها: `[x]` انجام شده و در کد دیده شد · `[ ]` انجام نشده · `[~]` ناقص یا متفاوت با SRS (توضیح کنارش هست).
+**فقط کد خوانده شده؛ `flutter analyze` و `flutter test` اجرا نشد و روی دستگاه هم تست نشده است.** پس «انجام شده» یعنی کد موجود است، نه اینکه کارکردش روی گوشی تأیید شده باشد.
+
+## خلاصه وضعیت
+
+- **انجام‌شده:** اسکلت multi-tenant، سیستم build و CI، Splash، کشف آموزشگاه (UI)، WebView و JS Bridge، پرداخت با deep link، آفلاین، دسترسی دوربین و میکروفون، FCM (دریافت توکن).
+- **مانده (مهم‌ترین‌ها):** ثبت دستگاه در بک‌اند (`register-device`)، چک نسخه و آپدیت اجباری، بازشدن صفحه از روی کلیک اعلان، دانلود فایل، نوار وضعیت، اتصال به API واقعی کشف آموزشگاه.
+- **تغییر نسبت به SRS:** `url_launcher` به‌جای Custom Tab، و `lims://` به‌جای `enz-app://`. اینها را تصمیم بگیرید که SRS اصلاح شود یا کد.
+- **تغییرات commit‌نشده:** `assets/tenant/tenant_config.json` از حالت dedicated به public عوض شده (خروجی staging، طبق `CLAUDE.md` باید با `git checkout -- assets/tenant/tenant_config.json` برگردد).
+
+---
+
+## ۱. زیرساخت پروژه و Build
+
+- [x] ساختار multi-tenant: پوشه `tenants/<applicationId>/` با `tenant_config.json`، آیکون و برندینگ
+- [x] schema برای کانفیگ tenant (`tenants/tenant_config.schema.json`) و اعتبارسنجی آن
+- [x] دو حالت `dedicated` و `public` (`app_mode`)
+- [x] دو tenant ثبت‌شده: `ir.nscom.afaqdemo.student` (dedicated) و `ir.nscom.lims.student` (public)
+- [x] اسکریپت `build_system/build_tenant.py` (validate، stage، build، run، خروجی در `out/<id>/`) و تست‌های پایتون
+- [x] `--validate-only` مستقل از Firebase
+- [x] Firebase مشترک برای همه tenantها با `FirebaseOptions` صریح و `--dart-define-from-file`
+- [x] GitHub Actions: build با tenant انتخابی، APK/AAB، split ABI، ارسال به Telegram
+- [x] کاهش حجم APK release
+- [x] مستندات: `CLAUDE.md`، `AGENTS.md`، `build_system/README.md`، `.github/CICD.md`، `Deploy-Local.md` (فارسی)
+- [x] override محلی فقط برای debug (`DEV_PORTAL_URL`، قبول گواهی self-signed فقط در debug)
+- [~] CI در SRS GitLab بود، پیاده‌سازی با **GitHub Actions** است. SRS اصلاح شود یا CI منتقل شود.
+- [ ] آپلود خروجی به MinIO/S3
+- [ ] فراخوانی `POST /api/v1/ci/register-release` با هدر `X-CI-Api-Key` بعد از build
+- [ ] trigger پارامتریک با `TARGET_TENANTS` (فعلاً `workflow_dispatch` ورودی tenants دارد، که احتمالاً کافی است؛ تأیید شود)
+- [ ] ثبت tenant برای بقیه آموزشگاه‌ها (فقط ۲ tenant موجود است؛ سناریوی ۴۰۰ tenant بررسی نشده)
+- [ ] keystore و package name برابر نسخه Xamarin برای آپدیت بدون خطا (در CI پروفایل `nscom` هست؛ مطابقت با Xamarin تأیید نشده)
+- [ ] تأیید محدودیت API key فایربیس برای هر package و گواهی امضا
+- [ ] اجرای `flutter analyze` و `flutter test` و رفع خطاها (این بررسی انجام نشد)
+
+## ۲. Splash و Startup (SRS §3.1، Spec §3.1)
+
+- [x] `SplashScreen` با لوگوی tenant، عنوان فارسی و loading
+- [x] حداقل ۱.۵ ثانیه نمایش
+- [x] بارگذاری کانفیگ، گرفتن توکن FCM (حداکثر ۳ ثانیه صبر)، خواندن آموزشگاه ذخیره‌شده و بررسی اتصال به‌صورت موازی
+- [x] مسیریابی: dedicated مستقیم به WebView، public با آموزشگاه ذخیره‌شده به WebView، بدون آموزشگاه به Discovery (`resolveStartupRoute`)
+- [x] برچسب نسخه
+- [ ] چک نسخه با `GET /api/v1/mobile-application/version-check` (SRS §3.2، §7.1)
+- [ ] دیالوگ آپدیت اجباری یا اختیاری و لینک `bazaar://details?id=...` با fallback وب
+- [ ] پاک‌سازی کش و دیتابیس قدیمی Xamarin در اولین اجرا (فلگ `first_run_v_flutter`، SRS §3.1)
+
+## ۳. کشف آموزشگاه، فقط اپ عمومی (SRS §1، §7.2)
+
+- [x] `AcademyDiscoveryScreen` با دو حالت کدملی و QR (`SegmentedButton`)
+- [x] اعتبارسنجی کدملی ایرانی (`national_code.dart`)
+- [x] انتخاب از لیست وقتی چند آموزشگاه برگردد (`academy_picker_sheet`)
+- [x] اسکنر QR با `mobile_scanner`، آزاد شدن دوربین هنگام خروج از تب
+- [x] `AcademyQrParser`: URL یا JSON، فقط https و فقط زیر `allowedDomains`
+- [x] ذخیره آموزشگاه در secure storage (`academy_store`)
+- [x] تغییر آموزشگاه از وب (`academy.switch`، `FlutterBridge.postMessage('switch_academy')`) و از صفحه آفلاین
+- [x] متن فارسی اسکن QR اصلاح شد (کامیت `c74e5fa`)
+- [~] جستجو با کدملی: کلاینت با قرارداد **فرضی** `GET {lookupUrl}?nationalCode=` نوشته شده. در release بدون `lookupUrl` همیشه خطا می‌دهد، و در debug داده Mock برمی‌گردد. SRS می‌گوید `POST /api/v1/public-app/discover-by-national-code`.
+- [ ] پیاده‌سازی endpoint بک‌اند `discover-by-national-code` (در `next/services` پیدا نشد) و تنظیم `lookupUrl` در tenant عمومی
+- [ ] endpoint `GET /api/v1/public-app/resolve-qr` در بک‌اند و استفاده از آن در کلاینت (الان QR فقط محلی parse می‌شود)
+- [ ] تصمیم: پایدار کردن قالب محتوای QR (URL یا JSON یا `qrPayload`)
+- [ ] تست روی دستگاه واقعی: دوربین، QR، رد دائم مجوز دوربین در صفحه اسکن
+
+## ۴. WebView و ناوبری (SRS §3.4، §3.5، Spec §3.3)
+
+- [x] `flutter_inappwebview` با تنظیمات امن (بدون دسترسی به فایل، mixed content ممنوع)
+- [x] دکمه Back: اول تاریخچه WebView، بعد خروج با دوبار فشردن (`PopScope`)
+- [x] Offline Overlay با دکمه «تلاش مجدد» و رصد `connectivity_plus` و `onReceivedError`
+- [x] تلاش خودکار بعد از برگشت اینترنت
+- [x] لینک‌های خارج از دامنه مجاز (tel، mailto، سایت خارجی، درگاه) به سیستم‌عامل سپرده می‌شوند و در WebView اعتماد‌شده اجرا نمی‌شوند
+- [x] پاک کردن تاریخچه بعد از logout (`navigation.resetHistory`)
+- [x] تم و فونت هماهنگ با React (Vazirmatn، رنگ‌ها، RTL اجباری، فقط Light)
+- [~] خروج از برنامه: SRS دیالوگ تأیید می‌خواهد؛ کد **SnackBar با دوبار فشردن** دارد. تصمیم بگیرید کدام بماند.
+- [~] فونت: SRS «IranYekan با FaNum» می‌گوید، کد و `MIGRATION_SPEC` از **Vazirmatn** استفاده می‌کنند. SRS اصلاح شود.
+- [ ] اولویت اول Back: بستن مودال، باتم‌شیت یا دیالوگ نیتیو قبل از تاریخچه WebView
+- [ ] Pull-to-refresh (در `MIGRATION_SPEC` §3.3 هست؛ در کد پیدا نشد)
+- [ ] رنگ `StatusBar` و `SystemNavigationBar` (سفید با آیکون تیره، SRS §6؛ `SystemChrome` در کد نیست)
+- [ ] شعاع 20 برای دیالوگ و کارت و 32 برای باتم‌شیت (SRS §6) در `app_theme.dart` تطبیق داده شود (بررسی نشد)
+
+## ۵. JS Bridge (SRS §4.1، §4.2)
+
+- [x] قرارداد نسخه ۳ با `window.NativeShell` و `window.FlutterBridge`
+- [x] هندلرها: `auth.setToken`، `auth.clearToken`، `auth.getToken`، `app.getInfo`، `push.getToken`، `academy.switch`، `payment.getPendingResult`، `navigation.resetHistory`
+- [x] هر هندلر درخواست از دامنه غیرمجاز را رد می‌کند
+- [x] تزریق توکن ذخیره‌شده قبل از رندر صفحه (user script در document start)
+- [x] ذخیره توکن در `flutter_secure_storage` و پاک‌سازی هنگام logout
+- [x] تست‌های قرارداد و origin (`js_bridge_contract_test`، `js_bridge_origin_test`)
+- [x] پورتال‌های با پورت غیر پیش‌فرض
+- [~] نام دستورها با SRS فرق دارد. SRS `START_RECORDING`، `STOP_RECORDING`، `OPEN_BBB_CLASS`، `OPEN_PAYMENT`، `CHANGE_INSTITUTE` می‌گوید؛ کد اسم‌های `namespace.method` دارد. معادل `CHANGE_INSTITUTE` هست (`academy.switch`). بقیه یا لازم نیستند یا پیاده نشده‌اند (پایین‌تر).
+- [ ] ضبط صدا با پکیج `record` و Custom Scheme Handler (`app-local://`): **لازم نیست؟** ضبط الان با `getUserMedia` در خود WebView انجام می‌شود (کامیت `71c5a9e`). تصمیم: SRS را به این روش تغییر بدهید یا نیتیو بسازید.
+- [~] `OPEN_BBB_CLASS`: لینک کلاس خارج از دامنه به مرورگر بیرونی می‌رود (رفتار ضمنی). دستور جداگانه نیست؛ اگر کلاس روی دامنه پورتال باشد، داخل WebView می‌ماند. تست شود.
+- [ ] تست دستی در پورتال واقعی: ضبط صدا، آپلود، پرداخت (React تا چه حد از bridge استفاده می‌کند؟ `native-payment.ts` و `get-app-client.ts` در پورتال هست)
+
+## ۶. پرداخت (SRS §4.3، §7.4)
+
+- [x] deep link `lims://<applicationId>/payment?status=&tracking=&session=&synced=`
+- [x] `intent-filter` برای هر tenant با host جدا (`deepLinkHost` در Gradle)
+- [x] `PaymentLinkService` و `PaymentResultDispatcher`: رویداد `nativepaymentresult` یا `payment.getPendingResult`، فقط یک‌بار تحویل
+- [x] `paymentCallbackUrl` در `app.getInfo`
+- [x] تست `payment_deep_link_test`
+- [~] SRS از `enz-app://` و `intent://` و Custom Tab (`ChromeSafariBrowser`) می‌گوید. کد: scheme `lims://` و باز کردن درگاه در **مرورگر بیرونی** با `url_launcher`. تصمیم بگیرید.
+- [ ] تست کامل روی دستگاه: درگاه، برگشت به اپ، نمایش رسید
+- [ ] هماهنگی با بک‌اند Payment: callback باید `App=<applicationId>` را بگیرد و به deep link ریدایرکت کند (وضعیت سمت سرور بررسی نشد)
+
+## ۷. فایل (SRS §4.4)
+
+- [~] آپلود (`<input type=file>`): کد `onShowFileChooser` ندارد. فرض: پلاگین خودش پشتیبانی می‌کند. **باید روی دستگاه تست شود** (گالری، دوربین، PDF، فایل صوتی).
+- [ ] دانلود فایل با `onDownloadStartRequest` (با `flutter_downloader` یا روش دیگر)، پیشرفت در Notification و باز کردن با `open_filex`، همراه کوکی یا هدر Auth
+- [ ] مجوزها برای دانلود با Scoped Storage
+
+## ۸. Push Notification (SRS §5)
+
+- [x] راه‌اندازی Firebase پیش از `runApp` و handler پس‌زمینه با همان helper
+- [x] درخواست `POST_NOTIFICATIONS` (اندروید ۱۳+) و گرفتن توکن FCM
+- [x] دریافت توکن جدید (`onTokenRefresh`) و نگهداری در `PushService.token`
+- [x] کانال `lims_updates`
+- [x] `push.getToken` برای پورتال
+- [ ] **فراخوانی `POST /api/v1/notifications/register-device`** بعد از لاگین (توکن + DeviceId). الان هیچ فراخوانی به بک‌اند نیست.
+- [ ] ارسال توکن جدید به سرور وقتی refresh می‌شود
+- [ ] فراخوانی `unregister-device` هنگام logout
+- [ ] بک‌اند: endpointهای `register-device` و `unregister-device` (در `StudentPanel` فقط `NotificationMappers.cs` پیدا شد؛ وجود endpoint ثبت دستگاه بررسی شود)
+- [ ] نمایش اعلان در Foreground با `flutter_local_notifications` (پکیج در `pubspec` نیست)
+- [ ] کلیک روی اعلان: باز شدن اپ و ارسال `target_route` به WebView (`onMessageOpenedApp`، `getInitialMessage`)
+- [ ] تست روی دستگاه با GMS: حالت‌های Foreground، Background، Terminated
+- [ ] محدودیت دسترسی دستگاه بدون Google Play services (فقط خطا ثبت می‌شود)
+
+## ۹. مجوزها (SRS §3.3)
+
+- [x] دوربین و میکروفون به‌صورت lazy برای `getUserMedia`، فقط برای دامنه پورتال (`WebMediaPermissions`)
+- [x] رد دائم: SnackBar با دکمه «تنظیمات» که `openAppSettings` را باز می‌کند
+- [x] `uses-feature` اختیاری برای دوربین و میکروفون
+- [~] SRS «دیالوگ نیتیو راهنما» می‌خواهد؛ کد SnackBar دارد.
+- [~] `POST_NOTIFICATIONS` در شروع برنامه درخواست می‌شود (مطابق SRS).
+
+## ۱۰. بک‌اند و یکپارچگی (SRS §7)
+
+SRS ۷ وب‌سرویس تعریف کرده. در `next/services` هیچ‌کدام از این مسیرها پیدا نشد (جستجوی `mobile-app`، `version-check`، `register-device`، `public-app`، `discover-by-national`):
+
+- [ ] `GET /api/v1/mobile-application/version-check`
+- [ ] `POST /api/v1/ci/register-release`
+- [ ] `POST /api/v1/public-app/discover-by-national-code`
+- [ ] `GET /api/v1/public-app/resolve-qr`
+- [ ] `POST /api/v1/notifications/register-device`
+- [ ] `POST /api/v1/notifications/unregister-device`
+- [ ] `POST /api/v1/payments/callback` با ریدایرکت به اپ
+- [x] چیزی که **هست و در SRS نیست:** `Identity` مسیر `mobile-application-login/*` (login، otp، refresh-token) دارد. در Flutter استفاده نمی‌شود (لاگین در React است)، ولی بررسی کنید با SRS §4.1 هماهنگ است.
+
+> این بخش فقط با grep روی کد بررسی شد. ممکن است endpoint در repo دیگری یا با اسم دیگری باشد. قبل از شروع کار، با تیم بک‌اند تأیید کنید.
+
+## ۱۱. تست و کیفیت
+
+- [x] تست‌های واحد: academy، dev_overrides، firebase_bootstrap، js_bridge (contract و origin)، payment_deep_link، tenant_manager، web_media_permissions
+- [x] تست‌های پایتون برای build system
+- [ ] اجرای همه تست‌ها و `flutter analyze` (در این بررسی اجرا نشد)
+- [ ] تست برای `app_startup`، `session_store`، `academy_qr_parser`، `web_shell_screen`
+- [ ] تست روی دستگاه واقعی (چند نسخه اندروید، دستگاه بدون GMS)
+- [ ] مهاجرت از Xamarin: آزمایش آپدیت روی گوشی که نسخه Xamarin دارد
+- [ ] iOS: پروژه فقط Android است (SRS هم فقط Android و کافه بازار را می‌گوید؛ تأیید شود که iOS لازم نیست)
+
+---
+
+## پیشنهاد ترتیب کار
+
+1. **اجرای `flutter analyze && flutter test`** و برگرداندن `assets/tenant/tenant_config.json` (۵ دقیقه، برای دانستن نقطه شروع).
+2. **تصمیم درباره موارد `[~]`** (خروج، Custom Tab، `lims://`، ضبط صدا، GitHub به‌جای GitLab) تا SRS و کد یکی شوند.
+3. **تأیید بک‌اند:** کدام endpointهای §۱۰ وجود دارند. بدون آن، کشف آموزشگاه و ثبت دستگاه قابل اتمام نیست.
+4. **ثبت دستگاه FCM** و باز شدن صفحه از اعلان (بیشترین ارزش برای کاربر).
+5. **چک نسخه و آپدیت اجباری** و پاک‌سازی Xamarin (لازم برای انتشار روی کافه بازار).
+6. **دانلود فایل** و تست آپلود، **StatusBar**، pull-to-refresh.
+7. **تست دستگاه واقعی** قبل از انتشار.
