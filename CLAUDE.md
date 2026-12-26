@@ -56,6 +56,11 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - The script reads the blob with `fetch`, so a Content-Security-Policy on the portal must allow `blob:` in `connect-src`
   (`my.afaqdemo.nscom.ir` sends no policy, checked 2026-12-26).
 
+## Pull-to-refresh
+- Only on the portal pages listed in `lib/ui/shell/pull_to_refresh_policy.dart`: pages that only show data. A reload elsewhere
+  would lose typed or selected data or repeat a payment step. A new portal page must be added to that list.
+- The plugin needs a page that scrolls as a whole; pages with a fixed height have no pull-to-refresh.
+
 ## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
   Flutter work. `NEXT_SESSION.md` has the current status, open items and next steps of all app work. `services/customer`,

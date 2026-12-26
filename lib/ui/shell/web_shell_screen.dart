@@ -22,7 +22,9 @@ import '../../core/push/push_service.dart';
 import '../../core/storage/session_store.dart';
 import '../../core/tenant/tenant_config.dart';
 import '../../networking/connectivity_service.dart';
+import '../theme/app_tokens.dart';
 import '../widgets/offline_overlay.dart';
+import 'pull_to_refresh_policy.dart';
 
 /// The hybrid shell (MIGRATION_SPEC.md §3.3): one full-screen InAppWebView
 /// pointed at [target], plus native back handling and an offline overlay.
@@ -62,6 +64,10 @@ class WebShellScreen extends StatefulWidget {
 class _WebShellScreenState extends State<WebShellScreen> {
   static const _exitWindow = Duration(seconds: 2);
 
+  /// A server that does not answer fails only after about 2.5 minutes. The
+  /// spinner stops earlier; the load goes on under the progress bar.
+  static const _refreshSpinnerLimit = Duration(seconds: 15);
+
   late final JsBridge _bridge = JsBridge(
     tenant: widget.tenant,
     target: widget.target,
@@ -98,6 +104,17 @@ class _WebShellScreenState extends State<WebShellScreen> {
     onPermanentlyDenied: _showPermissionSettingsHint,
   );
 
+  /// Enabled per page, see [isRefreshablePage]. Only works on pages that scroll
+  /// as a whole; the plugin ignores pulls inside a scrolling part of a page.
+  late final PullToRefreshController _pullToRefresh = PullToRefreshController(
+    settings: PullToRefreshSettings(
+      enabled: false,
+      color: widget.tenant.primaryColorOverride ?? AppColors.primary,
+      backgroundColor: AppColors.surface,
+    ),
+    onRefresh: _onPullToRefresh,
+  );
+
   /// Resolved before the WebView is built so the bootstrap script can carry it.
   late final Future<String?> _initialToken = widget.sessionStore.readToken();
 
@@ -117,6 +134,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
 
   /// Between onLoadStart and onLoadStop of a main-frame load.
   bool _pageLoading = false;
+
+  /// The page is reloading after a pull; the spinner replaces the progress bar.
+  bool _refreshing = false;
+  Timer? _refreshTimer;
 
   bool get _showOverlay => !widget.connectivity.isOnline || _mainFrameFailed;
 
@@ -141,6 +162,8 @@ class _WebShellScreenState extends State<WebShellScreen> {
     widget.pushService.pendingOpen.removeListener(_openTappedNotification);
     _notices.cancel();
     unawaited(_downloads.cancelAll());
+    _refreshTimer?.cancel();
+    _pullToRefresh.dispose();
     super.dispose();
   }
 
@@ -211,6 +234,26 @@ class _WebShellScreenState extends State<WebShellScreen> {
     }
   }
 
+  Future<void> _onPullToRefresh() async {
+    final controller = _controller;
+    // Checked again: the page may have changed since the last history event.
+    final url = (await controller?.getUrl())?.uriValue;
+    if (controller == null || _downloads.isReceiving || !isRefreshablePage(url, widget.target)) {
+      return _pullToRefresh.endRefreshing();
+    }
+    if (!mounted) return;
+    setState(() => _refreshing = true);
+    _refreshTimer = Timer(_refreshSpinnerLimit, _endRefreshing);
+    await controller.reload();
+  }
+
+  void _endRefreshing() {
+    if (!_refreshing) return;
+    _refreshTimer?.cancel();
+    setState(() => _refreshing = false);
+    unawaited(_pullToRefresh.endRefreshing());
+  }
+
   /// After logout, back must not return to the signed-in pages: clear the
   /// history now (the portal may already be on its login page) and again after
   /// the next navigation (in case it navigates there after logging out).
@@ -277,7 +320,8 @@ class _WebShellScreenState extends State<WebShellScreen> {
 
   /// Also fires for SPA navigations (history.pushState), which have no load
   /// events; during a full page load the clear waits for onLoadStop.
-  Future<void> _onVisitedHistoryUpdated() async {
+  Future<void> _onVisitedHistoryUpdated(Uri? url) async {
+    unawaited(_pullToRefresh.setEnabled(isRefreshablePage(url, widget.target)));
     if (_pageLoading) return;
     await _resetHistoryIfPending();
   }
@@ -375,7 +419,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
               return Stack(
                 children: [
                   _buildWebView(snapshot.data),
-                  if (_progress < 1 && !_showOverlay)
+                  if (_progress < 1 && !_showOverlay && !_refreshing)
                     LinearProgressIndicator(value: _progress, minHeight: 2),
                   if (_showOverlay)
                     Positioned.fill(
@@ -415,6 +459,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
         allowContentAccess: false,
         mixedContentMode: MixedContentMode.MIXED_CONTENT_NEVER_ALLOW,
       ),
+      pullToRefreshController: _pullToRefresh,
       onWebViewCreated: (controller) {
         _controller = controller;
         _bridge.attach(controller);
@@ -441,13 +486,15 @@ class _WebShellScreenState extends State<WebShellScreen> {
       },
       onLoadStop: (_, _) {
         _payments.onPageLoaded();
+        _endRefreshing();
         _onPageLoadStopped();
       },
-      onUpdateVisitedHistory: (_, _, _) => _onVisitedHistoryUpdated(),
+      onUpdateVisitedHistory: (_, url, _) => _onVisitedHistoryUpdated(url?.uriValue),
       onProgressChanged: (_, progress) => setState(() => _progress = progress / 100),
       onReceivedError: (_, request, error) {
         if (request.isForMainFrame ?? false) {
           setState(() => _mainFrameFailed = true);
+          _endRefreshing();
         }
       },
     );

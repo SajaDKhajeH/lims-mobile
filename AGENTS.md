@@ -55,6 +55,11 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - The script reads the blob with `fetch`, so a Content-Security-Policy on the portal must allow `blob:` in `connect-src`
   (`my.afaqdemo.nscom.ir` sends no policy, checked 2026-12-26).
 
+## Pull-to-refresh
+- Only on the portal pages listed in `lib/ui/shell/pull_to_refresh_policy.dart`: pages that only show data. A reload elsewhere
+  would lose typed or selected data or repeat a payment step. A new portal page must be added to that list.
+- The plugin needs a page that scrolls as a whole; pages with a fixed height have no pull-to-refresh.
+
 ## Environment traps (this machine)
 - `flutter build` hangs on `Resolving dependencies...` when `pubspec.yaml` is newer than `pubspec.lock` (a branch switch is
   enough) and the mirror `pub.flutter-io.cn` is down. Run `flutter pub get --offline`, then

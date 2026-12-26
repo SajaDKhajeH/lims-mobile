@@ -28,6 +28,9 @@ class BlobDownloadReceiver {
   final Map<int, _Transfer> _transfers = {};
   int _lastId = 0;
 
+  /// The page is sending a file; a reload would lose it.
+  bool get isReceiving => _transfers.isNotEmpty;
+
   /// Files of an earlier run, which was closed during a transfer, are deleted once.
   late final Future<Directory> _folder = _prepareFolder();
 
