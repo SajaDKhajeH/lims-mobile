@@ -6,8 +6,11 @@
 #
 # Tenant mode (dedicated | public) comes from tenants/<id>/tenant_config.json,
 # so choosing the tenant chooses the mode:
-#   ir.nscom.afaqdemo.student  dedicated (opens my.afaqdemo.nscom.ir directly)
+#   ir.nscom.afaqdemo.student  dedicated (gets its portal address from the server)
 #   ir.nscom.lims.student      public    (academy discovery)
+#
+# The GitHub environment (stage | production) supplies API_BASE_URL: tags use production,
+# pushes to main use stage, manual runs choose.
 #
 # Every build goes through build_system/build_tenant.py (validate -> stage ->
 # build -> collect into out/<applicationId>/). Setup guide: .github/CICD.md
@@ -25,6 +28,12 @@ on:
         required: true
         default: ir.nscom.afaqdemo.student
         type: string
+      environment:
+        description: "Server the app talks to. Only production builds may be published"
+        required: true
+        default: stage
+        type: choice
+        options: [stage, production]
       artifact:
         description: Artifact type
         required: true
@@ -78,7 +87,9 @@ jobs:
     name: Build (${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || vars.CI_DEFAULT_TENANTS || 'ir.nscom.afaqdemo.student' }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    environment: ${{ inputs.environment || (github.ref_type == 'tag' && 'production') || 'stage' }}
     env:
+      APP_ENVIRONMENT: ${{ inputs.environment || (github.ref_type == 'tag' && 'production') || 'stage' }}
       # Read by build_tenant.py (and telegram_notify.py). Passed through env,
       # never interpolated into shell, so free-text input cannot inject commands.
       TARGET_TENANTS: ${{ inputs.tenants || (github.ref_type == 'tag' && 'all') || vars.CI_DEFAULT_TENANTS || 'ir.nscom.afaqdemo.student' }}
@@ -167,7 +178,7 @@ jobs:
             echo "mode=$mode"
             echo "artifacts=$artifacts"
           } >> "$GITHUB_OUTPUT"
-          echo "Tenants: $TARGET_TENANTS | artifacts: $artifacts | mode: $mode | version: $version_name ($version_code)"
+          echo "Tenants: $TARGET_TENANTS | artifacts: $artifacts | mode: $mode | environment: $APP_ENVIRONMENT | version: $version_name ($version_code)"
 
       - name: Validate tenants
         run: python build_system/build_tenant.py --validate-only
@@ -220,8 +231,8 @@ jobs:
           VERSION_CODE: ${{ steps.params.outputs.version_code }}
           MODE: ${{ steps.params.outputs.mode }}
           ARTIFACTS: ${{ steps.params.outputs.artifacts }}
-          # Public studentpanel root for the portal address and the version check (repository variable, not a
-          # secret). Dedicated tenants fail to build without it.
+          # Public studentpanel root for the portal address and the version check (variable of the GitHub
+          # environment, not a secret). Dedicated tenants fail to build without it.
           API_BASE_URL: ${{ vars.API_BASE_URL }}
           APK_LAYOUT: ${{ inputs.apk_layout || 'split' }}
           # Tenants use android.signingProfile "nscom" -> SIGNING_NSCOM_*.
@@ -281,7 +292,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: android-${{ steps.params.outputs.version_name }}-${{ steps.params.outputs.mode }}-run${{ github.run_number }}
+          name: android-${{ steps.params.outputs.version_name }}-${{ env.APP_ENVIRONMENT }}-${{ steps.params.outputs.mode }}-run${{ github.run_number }}
           path: |
             out/**/*.apk
             out/**/*.aab

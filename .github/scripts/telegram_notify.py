@@ -112,7 +112,7 @@ def main(status: str) -> int:
     ]
     parts += tenant_lines
     if version:
-        parts.append(f"Version: {version}  Mode: {env('BUILD_MODE') or 'n/a'}")
+        parts.append(f"Version: {version}  Mode: {env('BUILD_MODE') or 'n/a'}  Env: {env('APP_ENVIRONMENT') or 'n/a'}")
     parts += [f"Duration: {duration}", "", f"Run: {run_url}"]
 
     chat_id = env("TELEGRAM_CHAT_ID")
@@ -142,7 +142,7 @@ def main(status: str) -> int:
             "chat_id": chat_id,
             "caption": truncate(
                 f"{apk.parent.name}\n{tenant_label(apk.parent.name)}\n"
-                f"{version} {env('BUILD_MODE')}\n{short_sha} @ {env('GITHUB_REF_NAME')}",
+                f"{version} {env('BUILD_MODE')} {env('APP_ENVIRONMENT')}\n{short_sha} @ {env('GITHUB_REF_NAME')}",
                 CAPTION_LIMIT),
         }, document=apk)
     return 0

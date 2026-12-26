@@ -23,7 +23,7 @@ endpoint در `stage` سرویس `services/studentpanel` merge شده است (`d
 branch `feat/mobile-application-version-check` در repo فلاتر از `dev` محلی ساخته شد (`dev` دست نخورده و یک commit جلوتر از `origin/dev` است). commitها: `796b545` (اسناد و `tools/`) و `0089625` (کد). push شده است. جزئیات: §۰ و §۶.۱ پلن.
 
 - کارهای فلاتر از همین branch ادامه پیدا کنند تا merge شود.
-- مانده با توسعه‌دهنده: PR و merge به `dev`؛ متغیر مخزن `API_BASE_URL` در GitHub (ریشهٔ عمومی studentpanel، بدون `/api/v1`) بعد از deploy آن؛ تست روی دستگاه (§۸ مرحلهٔ ۴ پلن): بدون آپدیت، اختیاری، اجباری، پرش از نسخهٔ اجباری، سرور قطع، با و بدون کافه بازار، بازگشت از پرداخت، APK نوع arm64 split.
+- مانده با توسعه‌دهنده: PR و merge به `dev`؛ متغیر `API_BASE_URL` در environmentهای GitHub (`.github/CICD.md`) (ریشهٔ عمومی studentpanel، بدون `/api/v1`) بعد از deploy آن؛ تست روی دستگاه (§۸ مرحلهٔ ۴ پلن): بدون آپدیت، اختیاری، اجباری، پرش از نسخهٔ اجباری، سرور قطع، با و بدون کافه بازار، بازگشت از پرداخت، APK نوع arm64 split.
 - برای تست محلی: `python build_system/build_tenant.py --tenants <id> --run --mode debug --version-code <N> --api-base-url https://<host>`.
 
 پرامپت اجرا‌شده (برای سابقه):
@@ -61,5 +61,6 @@ branch `feat/mobile-application-version-check` در repo فلاتر از `dev` �
 - `studentpanel`: `GET api/v1/mobile-application/portal-url?customerId=`، عمومی. آدرس را مستقیم از `customer` می‌خواند. `data: null` یعنی مشتری پورتال Next ندارد.
 - Flutter: `lib/core/portal/`. رفتار در `CLAUDE.md` آمده است.
 - ترتیب انتشار: اول deploy شدن `studentpanel`، بعد تعریف `API_BASE_URL` در GitHub، بعد انتشار اپ. بدون این متغیر، build اپ اختصاصی خطا می‌دهد (از جمله build پیش‌فرض CI برای afaqdemo).
+- آدرس‌ها (بررسی 2026-12-26): stage برابر `https://api.novin-stage.com/student` و production برابر `https://api.novin-system.com/student`. چک نسخه فقط روی stage جواب می‌دهد؛ `portal-url` هنوز روی هیچ‌کدام deploy نشده است.
 - پیش از انتشار هر اپ، `NextPortalUrl` آن مشتری در `customer` باید پر باشد؛ وگرنه اپ باز نمی‌شود.
 - تست روی دستگاه: شروع عادی، تغییر آدرس در `customer` و شروع دوباره، اجرای اول بدون اینترنت، سرور قطع با آدرس ذخیره‌شده، «تلاش مجدد» روی دامنهٔ از کار افتاده.

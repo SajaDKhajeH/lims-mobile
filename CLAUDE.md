@@ -44,7 +44,7 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   `feat/mobile-application-version-check`.
 - Splash calls `GET {API_BASE_URL}/api/v1/mobile-application/version-check` (anonymous, 3 s budget, fail-open).
   Defines `APP_BUILD_NUMBER` and `API_BASE_URL` come from `build_tenant.py` (`--api-base-url` / `$API_BASE_URL`,
-  CI repository variable `API_BASE_URL`); without both no request is sent. A run opened by a payment deep link is
+  CI variable `API_BASE_URL` of the GitHub environment `stage` or `production`, see `.github/CICD.md`); without both no request is sent. A run opened by a payment deep link is
   never locked or interrupted.
 - `PLAN_APPS_MIGRATION_AND_BUILD.md`: one-time import of the old apps (`tools/apps_migration/`), release checklist,
   decisions (versions start at 3.0.0, iOS apps are not imported now).

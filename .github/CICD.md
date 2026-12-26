@@ -40,7 +40,7 @@ default 0). Set the offset above the highest versionCode already on the store.
 The same number is passed as `APP_BUILD_NUMBER` (the base build the app sends to the version check;
 per-ABI APKs add 1000/2000 to their versionCode, the define does not).
 
-Outputs: run artifact `android-<version>-<mode>-run<N>` (APKs, AABs, build reports),
+Outputs: run artifact `android-<version>-<environment>-<mode>-run<N>` (APKs, AABs, build reports),
 a job summary table, and, if configured, a Telegram message plus every APK.
 
 ## Secrets (Settings -> Secrets and variables -> Actions -> New repository secret)
@@ -59,8 +59,21 @@ Repository **variables** (Variables tab):
 
 | Variable | Value |
 |---|---|
-| `API_BASE_URL` | Public studentpanel root, https, without `/api/v1`, on a domain Novin owns. Not a secret. **Required for dedicated tenants** (the app gets its portal address from it; the build fails when empty). Public tenants without it never check for updates |
 | `VERSION_CODE_OFFSET` | Optional, default 0 |
+
+### Environments (Settings -> Environments)
+
+`API_BASE_URL` is a **variable of the environments `stage` and `production`**, not a repository variable: the public
+studentpanel root, https, without `/api/v1`. Not a secret. **Required for dedicated tenants** (the app gets its portal
+address from it; the build fails when empty). Public tenants without it never check for updates.
+
+| Environment | `API_BASE_URL` | Used by |
+|---|---|---|
+| `stage` | `https://api.novin-stage.com/student` | pushes to `main`, manual runs by default |
+| `production` | `https://api.novin-system.com/student` | tags `v*`, manual runs with `environment: production` |
+
+The gateway serves studentpanel under `/student`; without it every call returns 404. The address is built into the app:
+**never publish a `stage` build.** The environment is in the artifact name and in the Telegram caption.
 
 ### Shared Firebase options
 
