@@ -29,7 +29,7 @@
 - [x] فرستادن درخواست‌های `docs/frontend-requests/` برای توسعه‌دهندهٔ پورتال (2026-12-26). منتظر انجام و زمان انتشار روی stage.
 - [ ] فرستادن `docs/frontend-requests/03-chat-microphone.md` برای توسعه‌دهندهٔ بستهٔ `chat`.
 - [ ] تأیید merge و push برای `fix/external-links-and-payment-replay`.
-- [ ] تصمیم دربارهٔ `docs/frontend-requests/04-start-limsa-payment-return.md`: تغییر `studentpanel` و `finance`، راه گرفتن `QuizUrl`، و فرستادن آن.
+- [ ] تصمیم دربارهٔ `docs/frontend-requests/04-start-limsa-payment-return.md`: تغییر `studentpanel` و `finance`، راه رساندن `AppPackage` در ثبت‌نام، راه گرفتن `QuizUrl`، و فرستادن آن.
 - [ ] نشان دادن `docs/PLAN_ACADEMY_CARRY_OVER.md` به CTO و تأیید تغییر `customer` و `studentpanel`. جستجو با کد ملی و تأیید QR هم endpoint لازم دارند.
 - [ ] تأیید build آزمایشی `ir.nscom.lims.student` در CI (از `dev`، stage، APK release؛ `versionCode` بعدی 1008) و تست آپدیت روی یک گوشی واقعی که نسخهٔ کافه‌بازار دارد. اطلاعات اپ قدیمی آن گوشی پاک می‌شود.
 - [ ] جواب چهار سؤال آقای غفار (مسئول Messaging و `customer`)، بخش «سؤال‌های آقای غفار» در همین فایل. task آن در Releasewatch ثبت شد (2026-12-26).
