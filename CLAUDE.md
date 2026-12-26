@@ -74,7 +74,7 @@ flutter_inappwebview, flutter_secure_storage, mobile_scanner (bundled ML Kit), f
 permission_handler (pinned 12.x: 13.x needs SDK 37). Python 3.10+ stdlib-only build script.
 
 ## External Project Paths
-- React Portal: `../portal-student-react/Student`
+- React Portal: `../portal-student-react`
 - ASP.NET Backend (Identity Service): `../../../services/identity`
 - ASP.NET Backend (StudentPanel Service): `../../../services/studentpanel`
 
