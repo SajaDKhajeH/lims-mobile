@@ -79,9 +79,9 @@
 
 **`versionCode`:** اندروید آپدیت را با این عدد تشخیص می‌دهد، نه با نام نسخه.
 
-- بزرگ‌ترین شمارهٔ ثبت‌شده در LimsUpdater: **۱۱۰**. مقدار واقعی در کافه‌بازار هم باید چک شود.
-- شماره در CI برابر است با `run_number + VERSION_CODE_OFFSET`. آخرین run شمارهٔ ۶ بود و offset تنظیم نشده، پس build بعدی شمارهٔ ۷ می‌گیرد.
-- AAB یا APK یکپارچه با شمارهٔ ۷ روی اپ قبلی نصب نمی‌شود.
+- بزرگ‌ترین شمارهٔ ثبت‌شده در LimsUpdater: **۱۱۰**. در کافه‌بازار، `ir.nscom.lims.student` نسخهٔ 2.8.7 شمارهٔ ۱۰۹ دارد (2026-12-26).
+- شماره در CI برابر است با `run_number + VERSION_CODE_OFFSET`. آخرین run شمارهٔ ۷ بود (2026-12-26) و offset تنظیم نشده، پس build بعدی شمارهٔ ۸ می‌گیرد.
+- AAB یا APK یکپارچه با این شماره روی اپ قبلی نصب نمی‌شود.
 - **اقدام:** متغیر `VERSION_CODE_OFFSET` در GitHub برابر `1000` شود.
 
 ## ۳. گرفتن خروجی
@@ -111,7 +111,7 @@ python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifa
 
 ## ۴. کارهای لازم پیش از اولین انتشار
 
-- [ ] **Firebase:** secret با نام `FIREBASE_OPTIONS_JSON` در GitHub با محتوای `firebase.local.json` ثبت شود (پروژهٔ درست، 2026-12-26). الان وجود ندارد و build از کد فعلی `dev` بدون آن شکست می‌خورد.
+- [x] **Firebase:** secret با نام `FIREBASE_OPTIONS_JSON` در GitHub ثبت شد و build شمارهٔ ۷ با آن درست ساخته شد (2026-12-26).
 - [~] **کلید امضا:** همان کلید اپ‌های قبلی باشد، وگرنه آپدیت روی اپ نصب‌شده نصب نمی‌شود. برای `ir.nscom.lims.student` یکی است (APK کافه‌بازار، 2026-12-26)؛ یک اپ اختصاصی هم بررسی شود.
 - [ ] **`VERSION_CODE_OFFSET`** برابر `1000` شود.
 - [x] **بقیهٔ tenantها:** ۱۳۶ پوشه با `tools/apps_migration/new_student_tenants.py` و آیکون واقعی ساخته شد (2026-12-26).
