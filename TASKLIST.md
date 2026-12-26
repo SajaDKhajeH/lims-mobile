@@ -103,7 +103,7 @@
 - [x] تست `payment_deep_link_test`
 - [~] SRS از `enz-app://` و `intent://` و Custom Tab (`ChromeSafariBrowser`) می‌گوید. کد: scheme `lims://` و باز کردن درگاه در **مرورگر بیرونی** با `url_launcher`. تصمیم بگیرید.
 - [ ] تست کامل روی دستگاه: درگاه، برگشت به اپ، نمایش رسید
-- [ ] هماهنگی با بک‌اند Payment: callback باید `App=<applicationId>` را بگیرد و به deep link ریدایرکت کند (وضعیت سمت سرور بررسی نشد)
+- [~] `App=<applicationId>` در آدرس برگشت: Finance آن را از claim مربوط به `AppPackage` در توکن می‌سازد و صفحهٔ رسید پورتال به deep link می‌فرستد (کد در `origin/stage` خوانده شد، 2026-12-26). با پرداخت واقعی تست نشده است
 
 ## ۷. فایل (SRS §4.4)
 

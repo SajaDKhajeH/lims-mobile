@@ -1,0 +1,21 @@
+# تست رفتار WebView روی emulator بدون پورتال و سرور
+
+برای چیزهایی که به ورود واقعی نیاز ندارند (آپلود، دانلود، ضبط صدا، پرداخت، باز شدن لینک). اپ به‌جای پورتال، یک صفحهٔ آزمایشی محلی را باز می‌کند که کد پورتال را تقلید می‌کند. دو ایراد دوربین در 2026-12-26 همین‌طور پیدا شد.
+
+## مراحل
+
+1. **کد واقعی پورتال را بخوانید** و همان فراخوانی‌ها را در صفحهٔ آزمایشی تکرار کنید. نسخهٔ محلی پورتال عقب است؛ از `git grep ... origin/stage -- src` استفاده کنید. چت بستهٔ جداست: `node_modules/chat/dist`.
+2. **emulator موقت** بسازید و بعد از کار حذف کنید: `avdmanager create avd -n tmp_x -k "system-images;android-35;google_apis_playstore;x86_64" -d pixel_7` و اجرا با `-no-snapshot -no-window -no-audio -port 5582`. به `pixel_7_-_api_36` دست نزنید: اپ قدیمی خود کاربر با حساب واردشده روی آن است.
+3. **سرور https محلی** روی پورت 8443 با گواهی self-signed (SAN برابر `IP:10.0.2.2`). اپ debug این گواهی را فقط برای آدرس‌های خصوصی قبول می‌کند. صفحه نتیجهٔ هر مرحله را با `fetch('/log')` به سرور بفرستد تا بدون screenshot دیده شود.
+4. **build:** `build_tenant.py --tenants ir.nscom.afaqdemo.student --stage-only --api-base-url https://example.invalid` و بعد
+   `flutter build apk --debug --no-pub --dart-define-from-file=firebase.local.json --dart-define=DEV_PORTAL_URL=https://10.0.2.2:8443/`. فقط اپ اختصاصی و فقط debug.
+5. **پایان کار:** سرور و emulator خودتان را ببندید، AVD و فایل‌های موقت را حذف کنید و `git checkout -- assets/tenant/tenant_config.json` را اجرا کنید.
+
+## دام‌ها
+
+- در Git Bash برای `adb` متغیر `MSYS_NO_PATHCONV=1` لازم است. برای چاپ متن فارسی با Python، `PYTHONIOENCODING=utf-8`.
+- سرور باید HTTP/1.1 باشد؛ با HTTP/1.0 درخواست‌ها خطای ساختگی می‌دهند.
+- پیش از شروع `pm grant <app> android.permission.POST_NOTIFICATIONS` بزنید. پنجرهٔ باز مجوز بعد از `force-stop` می‌ماند و جلوی اجرای دوباره را می‌گیرد.
+- `pm clear` مجوزها را هم پاک می‌کند؛ برای تست «بار اول» مناسب است.
+- برای پیدا کردن دکمه‌های اندروید از `uiautomator dump` استفاده کنید. متن `Don’t allow` آپاستروف خمیده دارد.
+- کلیک باید با `input tap` باشد. کلیک با JavaScript برای WebView کلیک کاربر حساب نمی‌شود.

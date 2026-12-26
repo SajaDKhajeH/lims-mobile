@@ -77,6 +77,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - Files the student saved, chat files, practice files and voice recordings are kept. Old source: `LIMS.AndroidApp.Student`.
 
 ## Environment traps (this machine)
+- To test WebView behavior without the portal or a server (uploads, links, payment return): `docs/LOCAL_WEBVIEW_TEST.md`.
+  Use a temporary AVD; `pixel_7_-_api_36` holds the user's own logged-in old app.
 - `flutter build` hangs on `Resolving dependencies...` when `pubspec.yaml` is newer than `pubspec.lock` (a branch switch is
   enough) and the mirror `pub.flutter-io.cn` is down. Run `flutter pub get --offline`, then
   `touch pubspec.lock .dart_tool/package_config.json`. Use `--no-pub` for `analyze` and `test`.
