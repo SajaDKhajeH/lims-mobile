@@ -64,6 +64,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `LegacyAppCleaner.kt` runs on every process start and deletes what the old app left: `LIMS_Student.db` (it has the student's
   password as plain text), `userinfo`, the `UserInfo` preferences, lesson files, the image cache and upload copies.
 - Delete only names the old app is known to write, never a whole folder: Firebase, secure storage and the WebView share them.
+- `LegacyAcademyHint.kt` runs before the cleaner and saves the old academy id and portal host (never credentials). The app does
+  not use them yet: `docs/PLAN_ACADEMY_CARRY_OVER.md`. Do not remove it; after the cleanup nothing else knows the academy.
 - Files the student saved, chat files, practice files and voice recordings are kept. Old source: `LIMS.AndroidApp.Student`.
 
 ## Environment traps (this machine)

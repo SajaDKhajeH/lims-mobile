@@ -9,6 +9,7 @@ import android.os.Build
 class StudentApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        LegacyAcademyHint.capture(this) // Reads what the cleaner deletes.
         LegacyAppCleaner.runInBackground(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
