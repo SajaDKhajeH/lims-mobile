@@ -52,7 +52,9 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   copies it to the Download folder: MediaStore on Android 10+, storage permission on older versions. Handlers `download.*` are
   internal, not part of the portal contract. Limit: 512 MB.
 - An ordinary link to a file goes to the browser, which downloads it without the student's session. Educational files are
-  such links: their host is the legacy download server, not the portal.
+  such links: Education builds them from the institute's `DownloadBaseUrl` setting, normally not the portal's host.
+- The script reads the blob with `fetch`, so a Content-Security-Policy on the portal must allow `blob:` in `connect-src`
+  (`my.afaqdemo.nscom.ir` sends no policy, checked 2026-12-26).
 
 ## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
