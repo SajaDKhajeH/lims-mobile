@@ -32,7 +32,7 @@
 - [ ] فراخوانی `POST /api/v1/ci/register-release` با هدر `X-CI-Api-Key` بعد از build
 - [ ] trigger پارامتریک با `TARGET_TENANTS` (فعلاً `workflow_dispatch` ورودی tenants دارد، که احتمالاً کافی است؛ تأیید شود)
 - [~] ثبت tenant برای بقیه آموزشگاه‌ها: همهٔ اپ‌های دانش‌آموزی اندروید انجام شد (2026-12-26)؛ اپ‌های والدین و معلم مانده
-- [ ] keystore و package name برابر نسخه Xamarin برای آپدیت بدون خطا (در CI پروفایل `nscom` هست؛ مطابقت با Xamarin تأیید نشده)
+- [~] keystore و package name برابر نسخه Xamarin برای آپدیت بدون خطا: برای `ir.nscom.lims.student` با APK کافه‌بازار تأیید شد (2026-12-26)؛ یک اپ اختصاصی هم بررسی شود
 - [ ] تأیید محدودیت API key فایربیس برای هر package و گواهی امضا
 - [x] اجرای `flutter analyze` و `flutter test` (2026-12-20، branch `feat/mobile-application-version-check`: هر دو سبز)
 
@@ -46,7 +46,7 @@
 - [~] چک نسخه با `GET /api/v1/mobile-application/version-check` (SRS §3.2، §7.1): کد و تست با `MockClient` روی branch `feat/mobile-application-version-check` (2026-12-20)؛ به API واقعی وصل نشده و روی دستگاه تست نشده
 - [~] صفحهٔ آپدیت اجباری، دیالوگ اختیاری و لینک `downloadUrl` → `bazaar://details?id=...` → `https://cafebazaar.ir/app/...`: کد و تست ویجت؛ روی دستگاه تست نشده
 - [~] آدرس پورتال اپ اختصاصی از سرور (`mobile-application/portal-url`) با ذخیرهٔ آخرین آدرس: کد و تست؛ روی دستگاه تست نشده
-- [ ] پاک‌سازی کش و دیتابیس قدیمی Xamarin در اولین اجرا (فلگ `first_run_v_flutter`، SRS §3.1)
+- [x] پاک‌سازی کش و دیتابیس قدیمی Xamarin (SRS §3.1): `LegacyAppCleaner.kt`. به‌جای فلگ `first_run_v_flutter` در هر اجرا فقط فایل‌های شناخته‌شدهٔ اپ قدیمی را حذف می‌کند، تا پاک‌سازی نیمه‌کاره و دادهٔ برگشته از backup هم پوشش داده شود. با آپدیت واقعی از نسخهٔ 2.8.7 روی emulator (Android 15) تست شد (2026-12-26)
 
 ## ۳. کشف آموزشگاه، فقط اپ عمومی (SRS §1، §7.2)
 

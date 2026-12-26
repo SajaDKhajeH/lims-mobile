@@ -60,6 +60,12 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   would lose typed or selected data or repeat a payment step. A new portal page must be added to that list.
 - The plugin needs a page that scrolls as a whole; pages with a fixed height have no pull-to-refresh.
 
+## Update from the old Xamarin app
+- `LegacyAppCleaner.kt` runs on every process start and deletes what the old app left: `LIMS_Student.db` (it has the student's
+  password as plain text), `userinfo`, the `UserInfo` preferences, lesson files, the image cache and upload copies.
+- Delete only names the old app is known to write, never a whole folder: Firebase, secure storage and the WebView share them.
+- Files the student saved, chat files, practice files and voice recordings are kept. Old source: `LIMS.AndroidApp.Student`.
+
 ## Environment traps (this machine)
 - `flutter build` hangs on `Resolving dependencies...` when `pubspec.yaml` is newer than `pubspec.lock` (a branch switch is
   enough) and the mirror `pub.flutter-io.cn` is down. Run `flutter pub get --offline`, then

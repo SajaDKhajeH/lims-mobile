@@ -61,6 +61,12 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   would lose typed or selected data or repeat a payment step. A new portal page must be added to that list.
 - The plugin needs a page that scrolls as a whole; pages with a fixed height have no pull-to-refresh.
 
+## Update from the old Xamarin app
+- `LegacyAppCleaner.kt` runs on every process start and deletes what the old app left: `LIMS_Student.db` (it has the student's
+  password as plain text), `userinfo`, the `UserInfo` preferences, lesson files, the image cache and upload copies.
+- Delete only names the old app is known to write, never a whole folder: Firebase, secure storage and the WebView share them.
+- Files the student saved, chat files, practice files and voice recordings are kept. Old source: `LIMS.AndroidApp.Student`.
+
 ## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
   Flutter work. `NEXT_SESSION.md` has the current status, open items and next steps of all app work. `services/customer`,
