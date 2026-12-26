@@ -46,6 +46,14 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - A tap opens `data.callbackUrl` (https only; portal hosts in the WebView, others in the browser).
 - The Firebase options must belong to the **same Firebase project** as the Messaging service account.
 
+## Links that leave the portal
+- Links to other hosts open in another app through `openExternally` (`lib/ui/shell/external_links.dart`), never a bare `launchUrl`:
+  if `shouldOverrideUrlLoading` throws, the plugin loads the link in the WebView and the portal is gone.
+- The portal calls `window.open` after a server answer (online class, quiz). This needs `javaScriptCanOpenWindowsAutomatically`;
+  keep `supportMultipleWindows` off, or the link does not reach `shouldOverrideUrlLoading`.
+- `MainActivity.onCreate` drops the link of a restored activity. Otherwise an old payment result is delivered again.
+- Only the `/pre-payment` payment returns to the app; registration and Limsa payments do not yet (`docs/frontend-requests/04-*`).
+
 ## File downloads
 - `<a download href="blob:...">` (the portal's chat): a WebView cannot save it, so `lib/bridge/blob_download_script.dart`
   catches the click and sends the file in parts to `BlobDownloadReceiver` (`lib/core/download/`). `DownloadsChannel.kt`

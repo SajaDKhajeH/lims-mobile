@@ -19,3 +19,9 @@
 - `pm clear` مجوزها را هم پاک می‌کند؛ برای تست «بار اول» مناسب است.
 - برای پیدا کردن دکمه‌های اندروید از `uiautomator dump` استفاده کنید. متن `Don’t allow` آپاستروف خمیده دارد.
 - کلیک باید با `input tap` باشد. کلیک با JavaScript برای WebView کلیک کاربر حساب نمی‌شود.
+- `isAllowedHost` پورت را نگاه نمی‌کند، پس هر آدرس `10.0.2.2` برای اپ «پورتال» است. سایت بیرونی (درگاه، کلاس) را روی `http://localhost:8081` بگذارید و `adb reverse tcp:8081 tcp:8081` بزنید.
+- Chrome برای گواهی self-signed: `am set-debug-app --persistent com.android.chrome` و نوشتن `chrome --disable-fre --ignore-certificate-errors` در `/data/local/tmp/chrome-command-line`.
+- کد پورتال را بازنویسی نکنید: فایل‌های `src/utils/*.ts` را با `git show origin/stage:...` بگیرید و با `esbuild` پورتال bundle کنید.
+- پاک شدن اپ از حافظه: Home و بعد `am kill <app>`. دستور `force-stop` حالت دیگری است و Activity را برنمی‌گرداند.
+- `&` در `am start -d` باید داخل کوتیشن تکی باشد، بدون `\`. لینک خراب بی‌صدا نادیده گرفته می‌شود و مثل ایراد اپ به نظر می‌رسد.
+- `avdmanager` پوشهٔ `cmdline-tools/7.0` پروفایل `pixel_7` ندارد؛ از `12.0` استفاده کنید.

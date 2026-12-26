@@ -8,9 +8,11 @@
 |---|---|
 | چک نسخه و آپدیت اجباری | در `dev` است. `customer` و `studentpanel` در `stage` merge و روی محیط stage deploy شده‌اند؛ روی production نه |
 | ۱۳۸ tenant دانش‌آموزی اندروید | در `dev` است |
-| آدرس پورتال از سرور | فلاتر در `dev` است. **`studentpanel` منتظر merge و deploy:** `feat/mobile-application-portal-url` (`c6ed115`). تا آن موقع اپ اختصاصی باز نمی‌شود |
+| آدرس پورتال از سرور | فلاتر در `dev` است. **`studentpanel` منتظر merge و deploy:** `feat/mobile-application-portal-url` (`c6ed115`). تا آن موقع اپ اختصاصی باز نمی‌شود. بررسی 2026-12-26 ساعت 21:30: `portal-url` روی stage هنوز `404` است. `git fetch` از `git.novin-tools.com` ممکن نشد، پس وضعیت merge از نسخهٔ محلی (ساعت 10:53) است |
 | اصلاح جابه‌جایی آدرس‌ها در `studentpanel` | **منتظر merge:** `fix/customer-portal-url-upsert` (`b4f01b1`). رکوردهای قدیمی اشتباه را درست نمی‌کند |
 | نوتیفیکیشن | فلاتر در `dev` است. **منتظر پورتال:** `docs/frontend-requests/02-push-notifications.md` |
+| لینک کلاس، لینک بیرونی و برگشت پرداخت | سه ایراد اصلاح و روی emulator تست شد. branch محلی `fix/external-links-and-payment-replay`، **منتظر تأیید کاربر برای merge و push** |
+| برگشت پرداخت ثبت‌نام و لیمسا | به اپ برنمی‌گردد؛ بک‌اند و پورتال باید تغییر کنند: `docs/frontend-requests/04-start-limsa-payment-return.md` (هنوز فرستاده نشده) |
 | ورود از داخل اپ | منتظر پورتال: `docs/frontend-requests/01-app-login.md` |
 | آپلود، دوربین و ضبط صدا | در `dev` است و روی emulator تست شد. مهلت مجوز میکروفن در چت: `docs/frontend-requests/03-chat-microphone.md` (هنوز فرستاده نشده) |
 | دانلود فایل | در `dev` است و روی emulator تست شد. تست با چت واقعی بعد از درست شدن ورود اپ |
@@ -26,6 +28,8 @@
 - [x] secret با نام `FIREBASE_OPTIONS_JSON` در GitHub ساخته شد (2026-12-26). build آزمایشی afaqdemo با آن موفق بود (run 7).
 - [x] فرستادن درخواست‌های `docs/frontend-requests/` برای توسعه‌دهندهٔ پورتال (2026-12-26). منتظر انجام و زمان انتشار روی stage.
 - [ ] فرستادن `docs/frontend-requests/03-chat-microphone.md` برای توسعه‌دهندهٔ بستهٔ `chat`.
+- [ ] تأیید merge و push برای `fix/external-links-and-payment-replay`.
+- [ ] تصمیم دربارهٔ `docs/frontend-requests/04-start-limsa-payment-return.md`: تغییر `studentpanel` و `finance`، راه گرفتن `QuizUrl`، و فرستادن آن.
 - [ ] نشان دادن `docs/PLAN_ACADEMY_CARRY_OVER.md` به CTO و تأیید تغییر `customer` و `studentpanel`. جستجو با کد ملی و تأیید QR هم endpoint لازم دارند.
 - [ ] تأیید build آزمایشی `ir.nscom.lims.student` در CI (از `dev`، stage، APK release؛ `versionCode` بعدی 1008) و تست آپدیت روی یک گوشی واقعی که نسخهٔ کافه‌بازار دارد. اطلاعات اپ قدیمی آن گوشی پاک می‌شود.
 - [ ] جواب چهار سؤال آقای غفار (مسئول Messaging و `customer`)، بخش «سؤال‌های آقای غفار» در همین فایل. task آن در Releasewatch ثبت شد (2026-12-26).
@@ -89,25 +93,21 @@
 
 ## کار بعدی
 
-**۱. (اولین کار) تست رفت‌وبرگشت پرداخت و لینک کلاس آنلاین** روی emulator موقت با صفحهٔ آزمایشی. روش: `docs/LOCAL_WEBVIEW_TEST.md`. یافته‌های زیر از خواندن کد است (پورتال: `origin/stage`، 2026-12-26) و هنوز تست نشده:
+**۱. انجام شد (2026-12-26): رفت‌وبرگشت پرداخت و لینک کلاس آنلاین.** تست با صفحه و درگاه آزمایشی، روی emulator موقت (Android 15، Chrome و WebView نسخهٔ 124، build debug).
 
-*کلاس آنلاین و آزمون، احتمال ایراد:*
-- `OnlineClassCardBody.tsx` بعد از جواب سرور `window.open(url, '_blank')` را صدا می‌زند. آزمون‌ها هم همین کار را با `openAsyncUrl` می‌کنند.
-- اپ `onCreateWindow`، `supportMultipleWindows` و `javaScriptCanOpenWindowsAutomatically` را تنظیم نکرده است. اگر جواب سرور دیر برسد و WebView آن را کلیک کاربر حساب نکند، شاید لینک باز نشود. با تأخیر ۰، ۲، ۶ و ۱۰ ثانیه تست شود.
-- رفتار درست: لینک بیرونی در مرورگر گوشی باز شود و پورتال در اپ باقی بماند. لینک هم‌دامنه با پورتال (اگر آدرس آزمون روی دامنهٔ پورتال باشد) داخل WebView باز می‌شود؛ دکمهٔ برگشت بررسی شود.
-- لینک‌های `target="_blank"` (اخبار، اعلان، فایل آموزشی) و `tel:` و `mailto:` هم در همین تست دیده شوند.
-- برای این تست کلاس واقعی ساخته نشود؛ یک آدرس آزمایشی کافی است.
+*سه ایراد در اپ بود و اصلاح شد:*
 
-*پرداخت:*
-- رفت: `PrePaymentBasket.tsx` بعد از جواب سرور `window.location.href = gateway` می‌زند. اپ باید درگاه را در مرورگر گوشی باز کند (`_shouldOverrideUrlLoading`).
-- برگشت: صفحهٔ `/payment-gateway/recipt?Session=…&App=<package>&IsSuccess=…&IsSynced=…&TransactionNumber=…` در مرورگر، لینک `lims://<package>/payment?status=&tracking=&session=&synced=` را خودکار باز می‌کند و یک دکمه هم دارد (`AppPaymentReturn.tsx`). Chrome شاید باز شدن خودکار را بدون کلیک نپذیرد؛ دکمه حتماً کار کند.
-- اپ نتیجه را با رویداد `nativepaymentresult` یا `payment.getPendingResult` **فقط یک بار** می‌دهد و پورتال صفحهٔ رسید را باز می‌کند (`src/utils/native-payment.ts`).
-- حالت‌ها: موفق، ناموفق، اپ باز در پس‌زمینه، اپ بسته‌شده، برگشت با دکمهٔ Back بدون پرداخت، لینک با package دیگر، لینک تکراری.
-- `App=` را Finance از claim مربوط به `AppPackage` در توکن می‌سازد؛ یعنی فقط وقتی دانش‌آموز از داخل اپ وارد شده باشد (درخواست 01). پرداخت واقعی تا آن موقع تست نمی‌شود.
+| ایراد | اصلاح |
+|---|---|
+| اگر جواب سرور بیشتر از حدود ۵ ثانیه طول می‌کشید، دکمهٔ ورود به کلاس یا آزمون هیچ کاری نمی‌کرد (تأخیر ۶ و ۱۰ ثانیه) | `javaScriptCanOpenWindowsAutomatically` در `web_shell_screen.dart` |
+| لینکی که هیچ برنامه‌ای بازش نمی‌کند (مثل `mailto:` بدون برنامهٔ ایمیل)، پورتال را می‌بست و «دسترسی به سرور ممکن نیست» نشان می‌داد | `external_links.dart`: پورتال می‌ماند و یک پیام دیده می‌شود |
+| اگر لینک پرداخت اپ را از اول باز کرده بود و اندروید بعداً آن را از حافظه پاک می‌کرد، باز کردن اپ نتیجهٔ قدیمی را دوباره نشان می‌داد | `onCreate` در `MainActivity.kt` |
 
-اگر ایراد در اپ بود، روی branch جدید از `dev` اصلاح شود. اگر در پورتال بود، درخواست md در `docs/frontend-requests/` نوشته شود.
+*درست کار می‌کند:* پرداخت موفق و ناموفق، برگشت خودکار و با دکمه، اپ در پس‌زمینه، اپ پاک‌شده از حافظه، شروع اپ با لینک، Back بدون پرداخت، لینک با package دیگر، پرداخت بعد از دانلود، `target="_blank"`، `tel:`، `mailto:`، و دکمهٔ Back بعد از لینک هم‌دامنه. لینک تکراری همان رسید را دوباره نشان می‌دهد.
 
-**بعد از آن، بدون وابستگی به دیگران:** تست Android 9 و 14 (image آن‌ها دانلود لازم دارد)، دکمهٔ Back برای بستن پنجره‌های باز، و تست خودکار برای `app_startup` و `web_shell_screen` (`TASKLIST.md`).
+*تست نشده:* درگاه واقعی و `App=` از ورود واقعی اپ (منتظر درخواست 01)، کلاس واقعی، گوشی واقعی، مرورگر غیر از Chrome، build release.
+
+**۲. (کار بعدی) بدون وابستگی به دیگران:** تست Android 9 و 14 (image آن‌ها دانلود لازم دارد)، دکمهٔ Back برای بستن پنجره‌های باز، و تست خودکار برای `app_startup` و `web_shell_screen` (`TASKLIST.md`).
 
 **الف. بعد از deploy شدن `studentpanel` روی stage:** `GET https://api.novin-stage.com/student/api/v1/mobile-application/portal-url?customerId=1327` بررسی شود و اپ afaqdemo تست شود:
 
@@ -131,7 +131,7 @@
 
 اول وضعیت واقعی را کوتاه بررسی کن: git مخزن فلاتر، merge شدن branchهای studentpanel در origin/stage، و جواب portal-url روی stage. اگر با سند فرق داشت سند را اصلاح کن.
 
-اولین کار: تست رفت‌وبرگشت پرداخت و لینک کلاس آنلاین (بخش «کار بعدی»، مورد ۱). اول در کد origin/stage پورتال مطمئن شو این قابلیت‌ها چطور پیاده شده‌اند، بعد با روش docs/LOCAL_WEBVIEW_TEST.md روی یک emulator موقت تست کن. اگر ایرادی در اپ بود، روی یک branch جدید از dev اصلاحش کن و commit محلی بزن. در پایان بگو چه چیزی تست شد، چه چیزی نشد و قدم بعدی چیست.
+اولین کار: بخش «کار بعدی»، مورد ۲. تست Android 9 و 14 روی emulator موقت (روش: docs/LOCAL_WEBVIEW_TEST.md؛ پیش از دانلود image از من بپرس)، بعد دکمهٔ Back برای بستن پنجره‌های باز. اگر studentpanel روی stage منتشر شده بود، مورد «الف» جلوتر است. اگر ایرادی در اپ بود، روی یک branch جدید از dev اصلاحش کن و commit محلی بزن. در پایان بگو چه چیزی تست شد، چه چیزی نشد و قدم بعدی چیست.
 
 قواعد: merge، push، build در CI و هر تغییر در سرویس‌های بک‌اند فقط با تأیید من. پورتال React را تغییر نده؛ اگر تغییری لازم بود درخواست md بنویس. به emulator خودم (pixel_7_-_api_36) دست نزن. پرداخت واقعی یا کلاس واقعی نساز. به فارسی جواب بده.
 ```
