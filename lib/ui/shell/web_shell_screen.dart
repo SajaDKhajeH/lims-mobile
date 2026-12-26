@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import '../../bridge/payment_result_dispatcher.dart';
 import '../../core/dev/dev_overrides.dart';
 import '../../core/payment/payment_link_service.dart';
 import '../../bridge/web_media_permissions.dart';
+import '../../core/push/push_notice.dart';
 import '../../core/push/push_service.dart';
 import '../../core/storage/session_store.dart';
 import '../../core/tenant/tenant_config.dart';
@@ -87,6 +89,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
   late final Future<String?> _initialToken = widget.sessionStore.readToken();
 
   InAppWebViewController? _controller;
+  late final StreamSubscription<PushNotice> _notices;
+
+  /// The portal's start page, or the portal page a tapped notification leads to.
+  late final Uri _initialUri;
   double _progress = 0;
   bool _mainFrameFailed = false;
   bool _retrying = false;
@@ -104,14 +110,23 @@ class _WebShellScreenState extends State<WebShellScreen> {
   @override
   void initState() {
     super.initState();
+    final tapped = widget.pushService.pendingOpen.value;
+    final startsAtTapped = tapped != null && widget.target.isAllowedHost(tapped);
+    _initialUri = startsAtTapped ? widget.pushService.consumePendingOpen()! : widget.target.baseUri;
     widget.connectivity.addListener(_onConnectivityChanged);
     widget.paymentLinks.pending.addListener(_payments.deliver);
+    widget.pushService.token.addListener(_onPushTokenChanged);
+    widget.pushService.pendingOpen.addListener(_openTappedNotification);
+    _notices = widget.pushService.notices.listen(_showNotice);
   }
 
   @override
   void dispose() {
     widget.connectivity.removeListener(_onConnectivityChanged);
     widget.paymentLinks.pending.removeListener(_payments.deliver);
+    widget.pushService.token.removeListener(_onPushTokenChanged);
+    widget.pushService.pendingOpen.removeListener(_openTappedNotification);
+    _notices.cancel();
     super.dispose();
   }
 
@@ -119,6 +134,47 @@ class _WebShellScreenState extends State<WebShellScreen> {
     setState(() {});
     // Coming back online after a failed load: retry automatically.
     if (widget.connectivity.isOnline && _mainFrameFailed) _retry();
+  }
+
+  /// The portal registers the device again (bridge `push.getToken`).
+  void _onPushTokenChanged() {
+    if (widget.pushService.token.value == null) return;
+    _controller?.evaluateJavascript(source: JsBridge.pushTokenEventScript);
+  }
+
+  /// Opens the link of a tapped notification. Before the WebView exists the
+  /// link stays pending; onWebViewCreated calls this again.
+  void _openTappedNotification() {
+    if (_controller == null) return;
+    final uri = widget.pushService.consumePendingOpen();
+    if (uri != null) _openLink(uri);
+  }
+
+  /// Portal pages open here; other sites never run inside the trusted shell.
+  Future<void> _openLink(Uri uri) async {
+    if (widget.target.isAllowedHost(uri)) {
+      await _controller?.loadUrl(urlRequest: URLRequest(url: WebUri.uri(uri)));
+    } else {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  /// Android shows no notification while the app is open, so the shell does.
+  void _showNotice(PushNotice notice) {
+    if (!mounted) return;
+    final uri = notice.openUri;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(
+          [notice.title, notice.body].where((text) => text.isNotEmpty).join('\n'),
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+        ),
+        duration: const Duration(seconds: 6),
+        persist: false,
+        action: uri == null ? null : SnackBarAction(label: 'مشاهده', onPressed: () => _openLink(uri)),
+      ));
   }
 
   Future<void> _retry() async {
@@ -286,7 +342,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
 
   Widget _buildWebView(String? initialToken) {
     return InAppWebView(
-      initialUrlRequest: URLRequest(url: WebUri.uri(widget.target.baseUri)),
+      initialUrlRequest: URLRequest(url: WebUri.uri(_initialUri)),
       initialUserScripts: UnmodifiableListView([
         _bridge.buildBootstrapScript(initialToken: initialToken),
       ]),
@@ -305,6 +361,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
       onWebViewCreated: (controller) {
         _controller = controller;
         _bridge.attach(controller);
+        _openTappedNotification();
       },
       shouldOverrideUrlLoading: _shouldOverrideUrlLoading,
       onPermissionRequest: (_, request) => _mediaPermissions.handle(request),

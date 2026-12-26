@@ -37,6 +37,15 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `API_BASE_URL` is required to build or run a dedicated tenant and must be a domain Novin owns, not an academy's.
   `DEV_PORTAL_URL` (debug) skips the server; use `--stage-only` and then `flutter run` (`Deploy-Local.md` §6).
 
+## Push notifications
+- Messaging sends FCM; the app never calls it. The **portal** registers the device through studentpanel
+  (`POST /api/v1/notification/devices`), because only the portal has the student's access token. It gets the FCM token with
+  `push.getToken` and registers again on the `nativepushtoken` event.
+- Messaging keeps the first owner of a token, so `PushService.rotateToken` replaces the token on logout and academy
+  switch. Never hand out a token while a rotation is pending.
+- A tap opens `data.callbackUrl` (https only; portal hosts in the WebView, others in the browser).
+- The Firebase options must belong to the **same Firebase project** as the Messaging service account.
+
 ## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
   Flutter work. `NEXT_SESSION.md` has the prompt for each remaining step. `services/customer` and

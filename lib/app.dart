@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -213,6 +215,9 @@ class _StudentShellAppState extends State<StudentShellApp> {
   Future<void> _clearWebSession() async {
     // A payment result for academy A must never reach academy B's portal.
     widget.paymentLinks.clear();
+    // The same for a tapped notification and for the push registration.
+    widget.pushService.clearPendingOpen();
+    unawaited(widget.pushService.rotateToken());
     await widget.sessionStore.clearToken();
     await CookieManager.instance().deleteAllCookies();
     await WebStorageManager.instance().deleteAllData();

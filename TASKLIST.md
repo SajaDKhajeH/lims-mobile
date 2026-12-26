@@ -118,12 +118,12 @@
 - [x] دریافت توکن جدید (`onTokenRefresh`) و نگهداری در `PushService.token`
 - [x] کانال `lims_updates`
 - [x] `push.getToken` برای پورتال
-- [ ] **فراخوانی `POST /api/v1/notifications/register-device`** بعد از لاگین (توکن + DeviceId). الان هیچ فراخوانی به بک‌اند نیست.
-- [ ] ارسال توکن جدید به سرور وقتی refresh می‌شود
-- [ ] فراخوانی `unregister-device` هنگام logout
-- [ ] بک‌اند: endpointهای `register-device` و `unregister-device` (در `StudentPanel` فقط `NotificationMappers.cs` پیدا شد؛ وجود endpoint ثبت دستگاه بررسی شود)
-- [ ] نمایش اعلان در Foreground با `flutter_local_notifications` (پکیج در `pubspec` نیست)
-- [ ] کلیک روی اعلان: باز شدن اپ و ارسال `target_route` به WebView (`onMessageOpenedApp`، `getInitialMessage`)
+- [ ] **پروژهٔ Firebase:** اپ و بک‌اند باید یک پروژه داشته باشند. بررسی 2026-12-26: `firebase.local.json` با پروژهٔ پورتال stage فرق دارد، پس اعلان به گوشی نمی‌رسد.
+- [~] ثبت دستگاه بعد از لاگین با `POST /api/v1/notification/devices` در `studentpanel` (موجود روی stage). پورتال انجام می‌دهد، چون فقط آن توکن دانش‌آموز را دارد: `docs/frontend-requests/02-push-notifications.md`
+- [x] خبر دادن توکن جدید به پورتال (رویداد `nativepushtoken`)
+- [x] عوض کردن توکن هنگام logout و تغییر آموزشگاه، به‌جای `unregister`: سرویس Messaging صاحب اول هر توکن را نگه می‌دارد
+- [x] نمایش پیام وقتی اپ باز است: نوار داخل اپ با دکمهٔ «مشاهده». اعلان سیستمی (`flutter_local_notifications`) پیاده نشده است
+- [x] کلیک روی اعلان: باز شدن `data.callbackUrl` (فقط https؛ دامنهٔ پورتال در WebView، بقیه در مرورگر)
 - [ ] تست روی دستگاه با GMS: حالت‌های Foreground، Background، Terminated
 - [ ] محدودیت دسترسی دستگاه بدون Google Play services (فقط خطا ثبت می‌شود)
 
@@ -144,8 +144,8 @@ SRS ۷ وب‌سرویس تعریف کرده. در `next/services` هیچ‌کد
 - [ ] `POST /api/v1/ci/register-release`
 - [ ] `POST /api/v1/public-app/discover-by-national-code`
 - [ ] `GET /api/v1/public-app/resolve-qr`
-- [ ] `POST /api/v1/notifications/register-device`
-- [ ] `POST /api/v1/notifications/unregister-device`
+- [x] ثبت دستگاه: `POST /api/v1/notification/devices` در `studentpanel` (در SRS با نام `register-device`)
+- [ ] لغو ثبت دستگاه در `studentpanel` نیست؛ اپ به آن نیاز ندارد (توکن عوض می‌شود)
 - [ ] `POST /api/v1/payments/callback` با ریدایرکت به اپ
 - [x] چیزی که **هست و در SRS نیست:** `Identity` مسیر `mobile-application-login/*` (login، otp، refresh-token) دارد. در Flutter استفاده نمی‌شود (لاگین در React است)، ولی بررسی کنید با SRS §4.1 هماهنگ است.
 

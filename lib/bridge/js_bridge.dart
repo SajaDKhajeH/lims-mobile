@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -18,6 +19,8 @@ import '../core/tenant/tenant_config.dart';
 ///   window.flutter_inappwebview.callHandler('auth.getToken')           -> string | null
 ///   window.flutter_inappwebview.callHandler('app.getInfo')             -> {...}
 ///   window.flutter_inappwebview.callHandler('push.getToken')           -> string | null (FCM)
+///       waits up to 10 s for a token; the portal registers it for the signed-in student.
+///       After `auth.clearToken` the app replaces the token, so register again after a login
 ///   window.flutter_inappwebview.callHandler('academy.switch')          -> true | false
 ///   window.flutter_inappwebview.callHandler('payment.getPendingResult') -> PaymentResult | null (v3)
 ///   window.flutter_inappwebview.callHandler('navigation.resetHistory')  -> true (v3)
@@ -58,6 +61,10 @@ class JsBridge {
 
   static const contractVersion = 3;
   static const paymentEventName = 'nativepaymentresult';
+
+  /// Tells the portal that `push.getToken` has a new value to register. The
+  /// event carries no token, so it is harmless on any page.
+  static const pushTokenEventScript = "window.dispatchEvent(new Event('nativepushtoken'));";
 
   final TenantConfig tenant;
   final PortalTarget target;
@@ -140,12 +147,14 @@ class JsBridge {
     });
     handle('auth.clearToken', (_) async {
       await sessionStore.clearToken();
+      // Not awaited: logging out must not wait for the network.
+      unawaited(pushService.rotateToken());
       await onSignedOut?.call();
       return true;
     });
     handle('auth.getToken', (_) => sessionStore.readToken());
     handle('app.getInfo', (_) async => _appInfo());
-    handle('push.getToken', (_) async => pushService.token.value);
+    handle('push.getToken', (_) => pushService.requestToken());
     handle('academy.switch', (_) => _switchAcademy());
     handle('payment.getPendingResult', (_) async => paymentLinks.consume()?.toJson());
     handle('navigation.resetHistory', (_) async {
