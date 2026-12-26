@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Saving a chat file to the Download folder (DownloadsChannel). Newer versions need no permission. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <!-- RECORD_AUDIO / CAMERA would otherwise imply required hardware and hide
          the app from devices without a microphone or camera on the stores. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

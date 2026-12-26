@@ -9,9 +9,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../bridge/blob_download_script.dart';
 import '../../bridge/js_bridge.dart';
 import '../../bridge/payment_result_dispatcher.dart';
 import '../../core/dev/dev_overrides.dart';
+import '../../core/download/blob_download_receiver.dart';
+import '../../core/download/download_saver.dart';
 import '../../core/payment/payment_link_service.dart';
 import '../../bridge/web_media_permissions.dart';
 import '../../core/push/push_notice.dart';
@@ -66,9 +69,19 @@ class _WebShellScreenState extends State<WebShellScreen> {
     pushService: widget.pushService,
     paymentLinks: widget.paymentLinks,
     appVersion: widget.appVersion,
+    downloads: _downloads,
     onSwitchAcademy: widget.onSwitchAcademy,
     onSignedOut: _onSignedOut,
     onResetHistory: () async => _resetHistoryAfterNavigation(),
+  );
+
+  final DownloadSaver _downloadSaver = AndroidDownloadSaver();
+
+  /// Files the page has only as a `blob:` URL (chat attachments).
+  late final BlobDownloadReceiver _downloads = BlobDownloadReceiver(
+    saver: _downloadSaver,
+    onSaved: _showSavedDownload,
+    onFailed: _showDownloadFailed,
   );
 
   /// Payment-gateway results (deep links) → `nativepaymentresult` event.
@@ -127,6 +140,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     widget.pushService.token.removeListener(_onPushTokenChanged);
     widget.pushService.pendingOpen.removeListener(_openTappedNotification);
     _notices.cancel();
+    unawaited(_downloads.cancelAll());
     super.dispose();
   }
 
@@ -213,7 +227,48 @@ class _WebShellScreenState extends State<WebShellScreen> {
   /// portal's `location.replace` adds a history entry instead of replacing one.
   void _resetHistoryAfterNavigation() => _resetHistoryPending = true;
 
-  void _onPageLoadStarted() => _pageLoading = true;
+  /// A link that the WebView cannot show, such as a PDF on the portal's host.
+  /// The browser downloads it, with progress; no session data is given to it.
+  Future<void> _onDownloadStart(DownloadStartRequest request) async {
+    // The navigation became a download: the page stays and no onLoadStop comes.
+    _pageLoading = false;
+    if (mounted) setState(() => _progress = 1);
+    final uri = request.url;
+    final isWeb = uri.scheme == 'https' || uri.scheme == 'http';
+    if (!isWeb || !await launchUrl(uri, mode: LaunchMode.externalApplication)) _showDownloadFailed();
+  }
+
+  void _showSavedDownload(SavedDownload download) => _showMessage(
+        'فایل «${download.name}» در پوشهٔ Download ذخیره شد.',
+        action: download.uri == null
+            ? null
+            : SnackBarAction(
+                label: 'باز کردن',
+                onPressed: () async {
+                  if (!await _downloadSaver.open(download)) _showMessage('برنامه‌ای برای باز کردن این فایل پیدا نشد.');
+                },
+              ),
+      );
+
+  void _showDownloadFailed() => _showMessage('دانلود فایل انجام نشد. دوباره تلاش کنید.');
+
+  void _showMessage(String text, {SnackBarAction? action}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis),
+        duration: const Duration(seconds: 6),
+        persist: false,
+        action: action,
+      ));
+  }
+
+  void _onPageLoadStarted() {
+    _pageLoading = true;
+    // The page that was sending a file is gone.
+    unawaited(_downloads.cancelAll());
+  }
 
   Future<void> _onPageLoadStopped() async {
     _pageLoading = false;
@@ -345,12 +400,14 @@ class _WebShellScreenState extends State<WebShellScreen> {
       initialUrlRequest: URLRequest(url: WebUri.uri(_initialUri)),
       initialUserScripts: UnmodifiableListView([
         _bridge.buildBootstrapScript(initialToken: initialToken),
+        buildBlobDownloadScript(widget.target),
       ]),
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: true,
         domStorageEnabled: true,
         databaseEnabled: true,
         useShouldOverrideUrlLoading: true,
+        useOnDownloadStart: true,
         mediaPlaybackRequiresUserGesture: false,
         supportZoom: false,
         builtInZoomControls: false,
@@ -364,6 +421,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
         _openTappedNotification();
       },
       shouldOverrideUrlLoading: _shouldOverrideUrlLoading,
+      onDownloadStartRequest: (_, request) => _onDownloadStart(request),
       onPermissionRequest: (_, request) => _mediaPermissions.handle(request),
       // Untrusted TLS certificate (e.g. a self-signed dev server, net_error -202). Release
       // builds always cancel, like the platform default; debug builds accept only

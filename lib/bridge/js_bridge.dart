@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../core/download/blob_download_receiver.dart';
 import '../core/payment/payment_deep_link.dart';
 import '../core/payment/payment_link_service.dart';
 import '../core/push/push_service.dart';
@@ -28,6 +29,7 @@ import '../core/tenant/tenant_config.dart';
 ///       login page redirecting into the portal); the shell clears the history after the next
 ///       navigation. Needed because `location.replace` adds an entry on Android (see WebShell).
 ///   FlutterBridge.postMessage('switch_academy')   (MIGRATION_SPEC.md §3.3 alias)
+///   `download.*` is internal: only the script of `blob_download_script.dart` calls it.
 ///
 /// Native -> Web (injected at document start, allowed origins only):
 ///   window.NativeShell = { version: 3, platform, applicationId, academyCode, appType, appMode,
@@ -54,6 +56,7 @@ class JsBridge {
     required this.pushService,
     required this.paymentLinks,
     required this.appVersion,
+    this.downloads,
     this.onSwitchAcademy,
     this.onSignedOut,
     this.onResetHistory,
@@ -73,6 +76,9 @@ class JsBridge {
   final PaymentLinkService paymentLinks;
   final String appVersion;
 
+  /// Receives the files that the page has only as a `blob:` URL.
+  final BlobDownloadReceiver? downloads;
+
   /// Public mode only. Null in dedicated mode, where switching is refused.
   final Future<void> Function()? onSwitchAcademy;
 
@@ -88,7 +94,6 @@ class JsBridge {
   /// means the scheme's default port (443), so a portal on a non-default port (a dev
   /// server such as `https://192.168.65.1:5173`) needs an explicit `host:port` rule,
   /// otherwise `window.NativeShell` is never set there.
-  @visibleForTesting
   static Set<String> allowedOriginRules(PortalTarget target) {
     final base = target.baseUri;
     return {
@@ -161,6 +166,16 @@ class JsBridge {
       await onResetHistory?.call();
       return true;
     });
+    if (downloads case final downloads?) {
+      Object? at(List<dynamic> args, int index) => index < args.length ? args[index] : null;
+      handle('download.begin', (args) => downloads.begin(at(args, 0)));
+      handle('download.chunk', (args) => downloads.chunk(at(args, 0), at(args, 1)));
+      handle('download.end', (args) => downloads.end(at(args, 0)));
+      handle('download.abort', (args) async {
+        await downloads.abort(at(args, 0));
+        return true;
+      });
+    }
     handle('bridge.message', (args) async {
       final message = args.isNotEmpty ? args.first : null;
       return switch (message) {

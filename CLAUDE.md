@@ -46,6 +46,14 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - A tap opens `data.callbackUrl` (https only; portal hosts in the WebView, others in the browser).
 - The Firebase options must belong to the **same Firebase project** as the Messaging service account.
 
+## File downloads
+- `<a download href="blob:...">` (the portal's chat): a WebView cannot save it, so `lib/bridge/blob_download_script.dart`
+  catches the click and sends the file in parts to `BlobDownloadReceiver` (`lib/core/download/`). `DownloadsChannel.kt`
+  copies it to the Download folder: MediaStore on Android 10+, storage permission on older versions. Handlers `download.*` are
+  internal, not part of the portal contract. Limit: 512 MB.
+- An ordinary link to a file goes to the browser, which downloads it without the student's session. Educational files are
+  such links: their host is the legacy download server, not the portal.
+
 ## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
   Flutter work. `NEXT_SESSION.md` has the current status, open items and next steps of all app work. `services/customer`,
