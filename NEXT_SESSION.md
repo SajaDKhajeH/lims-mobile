@@ -12,7 +12,7 @@
 | اصلاح جابه‌جایی آدرس‌ها در `studentpanel` | **منتظر merge:** `fix/customer-portal-url-upsert` (`b4f01b1`). رکوردهای قدیمی اشتباه را درست نمی‌کند |
 | نوتیفیکیشن | فلاتر در `dev` است. **منتظر پورتال:** `docs/frontend-requests/02-push-notifications.md` |
 | ورود از داخل اپ | منتظر پورتال: `docs/frontend-requests/01-app-login.md` |
-| آپلود، دوربین و ضبط صدا | branch `fix/camera-upload`؛ روی emulator تست شد. مهلت مجوز میکروفن در چت: `docs/frontend-requests/03-chat-microphone.md` (هنوز فرستاده نشده) |
+| آپلود، دوربین و ضبط صدا | در `dev` است و روی emulator تست شد. مهلت مجوز میکروفن در چت: `docs/frontend-requests/03-chat-microphone.md` (هنوز فرستاده نشده) |
 | دانلود فایل | در `dev` است و روی emulator تست شد. تست با چت واقعی بعد از درست شدن ورود اپ |
 | ثبت برنامه‌ها در `customer` | شروع نشده؛ CSV آماده است (۳۷۰ ردیف `yes`) |
 
