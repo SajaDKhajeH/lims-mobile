@@ -92,9 +92,9 @@
 
 **ب. ثبت برنامه‌ها در `customer`** (بخش ۱ از `PLAN_APPS_MIGRATION_AND_BUILD.md`): اول فقط `Import-MobileApplications.ps1 -WhatIf`؛ ثبت واقعی بعد از تأیید کاربر. CSV دوباره ساخته نشود.
 
-**ج. بدون وابستگی به دیگران** (`TASKLIST.md`): بقیهٔ موارد UI و پاک‌سازی دادهٔ Xamarin. build آزمایشی CI برای afaqdemo انجام شد (run 7، 2026-12-26): فایربیس و امضا درست بود. نوار وضعیت و pull-to-refresh در `dev` است؛ صفحه‌های بعد از ورود و Android 14 و پایین‌تر تست نشده‌اند.
+**ج. بدون وابستگی به دیگران** (`TASKLIST.md`): بقیهٔ موارد UI. پاک‌سازی دادهٔ Xamarin روی branch `feat/xamarin-data-cleanup` است. build آزمایشی CI برای afaqdemo انجام شد (run 7، 2026-12-26): فایربیس و امضا درست بود. نوار وضعیت و pull-to-refresh در `dev` است؛ صفحه‌های بعد از ورود و Android 14 و پایین‌تر تست نشده‌اند.
 
-**پیش از انتشار:** `NextPortalUrl` هر مشتری در `customer` پر باشد، deploy روی production، `VERSION_CODE_OFFSET=1000`. کلید امضای CI با اپ `ir.nscom.lims.student` در کافه‌بازار (نسخهٔ 2.8.7، `versionCode` 109) یکی است (2026-12-26). تا آن موقع tag نوع `v*` زده نشود؛ برای هر ۱۳۸ tenant خروجی می‌سازد.
+**پیش از انتشار:** `NextPortalUrl` هر مشتری در `customer` پر باشد، deploy روی production، تصمیم دربارهٔ فایل‌های چت و تمرین اپ قدیمی (`LegacyAppCleaner.kt` آن‌ها را نگه می‌دارد). `VERSION_CODE_OFFSET=1000` تنظیم شد (2026-12-26). کلید امضای CI با اپ `ir.nscom.lims.student` در کافه‌بازار (نسخهٔ 2.8.7، `versionCode` 109) یکی است (2026-12-26). تا آن موقع tag نوع `v*` زده نشود؛ برای هر ۱۳۸ tenant خروجی می‌سازد.
 
 ## پرامپت
 
