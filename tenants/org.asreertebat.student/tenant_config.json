@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "org.asreertebat.student",
+  "applicationId": "org.asreertebat.student",
+  "appName": "آموزشگاه عصر ارتباط – زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1221",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

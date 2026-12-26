@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.vandaei.student",
+  "applicationId": "ir.vandaei.student",
+  "appName": "Tamadon Vandaei Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1454",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

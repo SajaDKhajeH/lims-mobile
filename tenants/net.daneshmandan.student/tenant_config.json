@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "net.daneshmandan.student",
+  "applicationId": "net.daneshmandan.student",
+  "appName": "Daneshmandan Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1262",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

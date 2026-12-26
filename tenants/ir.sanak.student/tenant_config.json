@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.sanak.student",
+  "applicationId": "ir.sanak.student",
+  "appName": "Learnsmart",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1001",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.hourdadcenter.student",
+  "applicationId": "ir.hourdadcenter.student",
+  "appName": "هورداد",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1479",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

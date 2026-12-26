@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.aftablc.student",
+  "applicationId": "ir.aftablc.student",
+  "appName": "زبان آموزان آفتاب",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1167",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

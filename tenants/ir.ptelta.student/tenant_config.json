@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.ptelta.student",
+  "applicationId": "ir.ptelta.student",
+  "appName": "آکادمی تلتا",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1211",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

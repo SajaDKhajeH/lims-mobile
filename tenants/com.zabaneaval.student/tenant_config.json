@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.zabaneaval.student",
+  "applicationId": "com.zabaneaval.student",
+  "appName": "زبان اول",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1018",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

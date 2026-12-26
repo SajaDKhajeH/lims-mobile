@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.italkenglish.student",
+  "applicationId": "ir.italkenglish.student",
+  "appName": "iTALK.LEARNERS",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1484",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

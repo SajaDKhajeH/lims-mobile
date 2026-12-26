@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.parvazls.student",
+  "applicationId": "ir.parvazls.student",
+  "appName": "آموزشگاه پرواز-نسخه زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1492",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

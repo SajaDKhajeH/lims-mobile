@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.faranla.student",
+  "applicationId": "ir.faranla.student",
+  "appName": "فاران",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1317",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.nli99.student",
+  "applicationId": "ir.nli99.student",
+  "appName": "زبان نوید- نسخه زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1197",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

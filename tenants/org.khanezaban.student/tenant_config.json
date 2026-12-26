@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "org.khanezaban.student",
+  "applicationId": "org.khanezaban.student",
+  "appName": "خانه زبان -زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1195",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

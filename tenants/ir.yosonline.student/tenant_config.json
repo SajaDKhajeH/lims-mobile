@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.yosonline.student",
+  "applicationId": "ir.yosonline.student",
+  "appName": "TehranAnkara Student",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1468",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.collegellc.student",
+  "applicationId": "com.collegellc.student",
+  "appName": "College Adib students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1009",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

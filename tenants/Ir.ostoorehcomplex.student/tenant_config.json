@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "Ir.ostoorehcomplex.student",
+  "applicationId": "Ir.ostoorehcomplex.student",
+  "appName": "اسطوره – نسخه زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1393",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

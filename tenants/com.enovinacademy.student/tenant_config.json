@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.enovinacademy.student",
+  "applicationId": "com.enovinacademy.student",
+  "appName": "Farhang Novin",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1053",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

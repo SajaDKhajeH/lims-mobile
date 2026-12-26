@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.baranian.students",
+  "applicationId": "com.baranian.students",
+  "appName": "باران _ نسخه ی زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1505",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.mla.students",
+  "applicationId": "ir.mla.students",
+  "appName": "آکادمی زبان مهرداد",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1106",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

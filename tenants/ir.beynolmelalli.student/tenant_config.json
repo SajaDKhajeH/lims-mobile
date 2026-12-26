@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.beynolmelalli.student",
+  "applicationId": "ir.beynolmelalli.student",
+  "appName": "زبان آموزان بین الملل",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1372",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

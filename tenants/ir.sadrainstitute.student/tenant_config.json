@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.sadrainstitute.student",
+  "applicationId": "ir.sadrainstitute.student",
+  "appName": "My Sadra",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1499",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

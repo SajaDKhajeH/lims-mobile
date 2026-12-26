@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.kengcollege.studentapp",
+  "applicationId": "com.kengcollege.studentapp",
+  "appName": "Student Language College",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1481",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

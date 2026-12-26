@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "site.wetalk.student",
+  "applicationId": "site.wetalk.student",
+  "appName": "ویتاک",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1296",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

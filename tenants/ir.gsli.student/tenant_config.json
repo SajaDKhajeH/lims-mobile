@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.gsli.student",
+  "applicationId": "ir.gsli.student",
+  "appName": "مدارس و موسسات گلدستار",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1108",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

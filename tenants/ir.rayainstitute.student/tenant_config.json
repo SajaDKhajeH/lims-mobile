@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.rayainstitute.student",
+  "applicationId": "ir.rayainstitute.student",
+  "appName": "رایا، نسخه ی زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1110",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

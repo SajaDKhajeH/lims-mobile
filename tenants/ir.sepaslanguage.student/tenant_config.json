@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.sepaslanguage.student",
+  "applicationId": "ir.sepaslanguage.student",
+  "appName": "سپاس_  نسخه زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1126",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.aboureyhaninstitute.student",
+  "applicationId": "ir.aboureyhaninstitute.student",
+  "appName": "ابوریحان – نسخه زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1171",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.iranieuk.student",
+  "applicationId": "ir.iranieuk.student",
+  "appName": "امپریال – زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1125",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

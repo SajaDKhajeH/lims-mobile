@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.arwinla.student",
+  "applicationId": "com.arwinla.student",
+  "appName": "آکادمی زبان آروین نسخه زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1421",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

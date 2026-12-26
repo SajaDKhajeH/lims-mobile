@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.sepandedu.student",
+  "applicationId": "ir.sepandedu.student",
+  "appName": "سپند",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1049",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

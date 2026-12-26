@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.sarisimin.student",
+  "applicationId": "com.sarisimin.student",
+  "appName": "simin",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1456",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

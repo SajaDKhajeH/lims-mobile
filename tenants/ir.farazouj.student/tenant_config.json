@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.farazouj.student",
+  "applicationId": "ir.farazouj.student",
+  "appName": "فراز و اوج دانش آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1174",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

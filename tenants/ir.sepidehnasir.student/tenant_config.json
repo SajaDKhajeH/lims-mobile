@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.sepidehnasir.student",
+  "applicationId": "ir.sepidehnasir.student",
+  "appName": "سپیده و نصیر-زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1491",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

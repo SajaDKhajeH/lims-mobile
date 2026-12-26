@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.behindanesh.student",
+  "applicationId": "com.behindanesh.student",
+  "appName": "Behin Danesh- Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1101",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

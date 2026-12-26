@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.portal.asatid_eli.student",
+  "applicationId": "ir.portal.asatid_eli.student",
+  "appName": "Asatid Student",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1427",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

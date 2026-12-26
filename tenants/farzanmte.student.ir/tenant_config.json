@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "farzanmte.student.ir",
+  "applicationId": "farzanmte.student.ir",
+  "appName": "مجتمع آموزشی فرزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1113",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

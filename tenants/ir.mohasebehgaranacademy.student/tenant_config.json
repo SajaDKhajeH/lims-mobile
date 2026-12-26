@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.mohasebehgaranacademy.student",
+  "applicationId": "ir.mohasebehgaranacademy.student",
+  "appName": "آکادمی محاسبه گران",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1216",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

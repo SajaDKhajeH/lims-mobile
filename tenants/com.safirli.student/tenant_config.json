@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.safirli.student",
+  "applicationId": "com.safirli.student",
+  "appName": "سفیر ماهشهر(زبان آموزان)",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1109",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

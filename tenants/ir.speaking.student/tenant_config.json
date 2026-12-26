@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.speaking.student",
+  "applicationId": "ir.speaking.student",
+  "appName": "خانه مکالمه",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1183",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

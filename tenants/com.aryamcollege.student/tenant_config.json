@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.aryamcollege.student",
+  "applicationId": "com.aryamcollege.student",
+  "appName": "کالج بین المللی آریام",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1065",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

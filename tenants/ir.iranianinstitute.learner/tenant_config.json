@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.iranianinstitute.learner",
+  "applicationId": "ir.iranianinstitute.learner",
+  "appName": "زبانکده ایرانیان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1228",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

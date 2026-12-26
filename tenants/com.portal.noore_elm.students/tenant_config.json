@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.portal.noore_elm.students",
+  "applicationId": "com.portal.noore_elm.students",
+  "appName": "نورعلم",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1446",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

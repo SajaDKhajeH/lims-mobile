@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.eavatalk.student",
+  "applicationId": "ir.eavatalk.student",
+  "appName": "AVATalk(S)",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1495",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

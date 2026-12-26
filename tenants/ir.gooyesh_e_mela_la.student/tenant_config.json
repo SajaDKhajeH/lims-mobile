@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.gooyesh_e_mela_la.student",
+  "applicationId": "ir.gooyesh_e_mela_la.student",
+  "appName": "Gooyesh_e_Melal",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1508",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

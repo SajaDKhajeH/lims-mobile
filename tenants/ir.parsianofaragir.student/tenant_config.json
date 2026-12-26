@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.parsianofaragir.student",
+  "applicationId": "ir.parsianofaragir.student",
+  "appName": "پارسیان و فراگیر – زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1154",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

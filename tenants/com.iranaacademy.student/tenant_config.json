@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.iranaacademy.student",
+  "applicationId": "com.iranaacademy.student",
+  "appName": "IRANA-students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1220",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

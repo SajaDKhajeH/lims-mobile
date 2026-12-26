@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.lims.pardisezaban.student",
+  "applicationId": "ir.lims.pardisezaban.student",
+  "appName": "پردیس زبان-زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1081",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

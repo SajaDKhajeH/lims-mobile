@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.sdfli.student",
+  "applicationId": "ir.sdfli.student",
+  "appName": "Saray e Danesh -Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1002",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

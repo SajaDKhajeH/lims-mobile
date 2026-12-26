@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.dadmehracademy.student",
+  "applicationId": "ir.dadmehracademy.student",
+  "appName": "آکادمی دادمهر",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1143",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

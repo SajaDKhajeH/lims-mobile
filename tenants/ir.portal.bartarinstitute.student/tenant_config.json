@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.portal.bartarinstitute.student",
+  "applicationId": "ir.portal.bartarinstitute.student",
+  "appName": "مجموعه زبان برتر- زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1467",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

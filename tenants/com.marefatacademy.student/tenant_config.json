@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.marefatacademy.student",
+  "applicationId": "com.marefatacademy.student",
+  "appName": "MLA Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1140",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

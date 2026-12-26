@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.uokac.student",
+  "applicationId": "ir.uokac.student",
+  "appName": "Student application (PLCMS)",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1401",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.gnovin.student",
+  "applicationId": "com.gnovin.student",
+  "appName": "گویش نوین",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1069",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

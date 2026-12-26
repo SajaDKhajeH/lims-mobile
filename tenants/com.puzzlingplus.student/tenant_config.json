@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.puzzlingplus.student",
+  "applicationId": "com.puzzlingplus.student",
+  "appName": "Puzzling Plus",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1502",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

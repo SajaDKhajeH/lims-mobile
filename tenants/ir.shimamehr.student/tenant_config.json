@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.shimamehr.student",
+  "applicationId": "ir.shimamehr.student",
+  "appName": "shimamehr - English student",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1163",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

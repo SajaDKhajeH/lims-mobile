@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.farhikhteganfarda.student",
+  "applicationId": "com.farhikhteganfarda.student",
+  "appName": "Farhikhtegan-students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1147",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

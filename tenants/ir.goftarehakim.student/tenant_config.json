@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.goftarehakim.student",
+  "applicationId": "ir.goftarehakim.student",
+  "appName": "گفتارحکیم - زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1213",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

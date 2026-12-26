@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.vistali.student",
+  "applicationId": "ir.vistali.student",
+  "appName": "ویستا نسخه زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1104",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

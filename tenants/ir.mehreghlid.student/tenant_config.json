@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.mehreghlid.student",
+  "applicationId": "ir.mehreghlid.student",
+  "appName": "Mehr Language Institute-Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1118",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

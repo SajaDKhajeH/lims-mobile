@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.net.parsehacademy.student",
+  "applicationId": "ir.net.parsehacademy.student",
+  "appName": "Parseh",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1385",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

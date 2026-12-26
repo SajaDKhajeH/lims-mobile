@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.shewazshno.student",
+  "applicationId": "com.shewazshno.student",
+  "appName": "students_shewas_shno",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1139",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

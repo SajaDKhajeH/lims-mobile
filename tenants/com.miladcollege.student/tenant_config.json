@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.miladcollege.student",
+  "applicationId": "com.miladcollege.student",
+  "appName": "MLC Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1334",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

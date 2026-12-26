@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.nokhbeganielts.student",
+  "applicationId": "com.nokhbeganielts.student",
+  "appName": "NOKHBEGAN-Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1084",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

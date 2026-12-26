@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.parsa_li.student",
+  "applicationId": "com.parsa_li.student",
+  "appName": "پارسا _ نسخه زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1503",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

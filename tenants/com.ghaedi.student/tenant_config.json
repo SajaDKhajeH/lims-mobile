@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.ghaedi.student",
+  "applicationId": "com.ghaedi.student",
+  "appName": "زبانسرای قائدی (حافظ)",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1058",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

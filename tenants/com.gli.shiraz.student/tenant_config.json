@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.gli.shiraz.student",
+  "applicationId": "com.gli.shiraz.student",
+  "appName": "انجل",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1055",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

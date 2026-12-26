@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.meybodslc.student",
+  "applicationId": "ir.meybodslc.student",
+  "appName": "آموزشگاه سما میبد",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1095",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

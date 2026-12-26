@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.kalameacademy.student",
+  "applicationId": "com.kalameacademy.student",
+  "appName": "آکادمی زبان کلمه",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1107",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

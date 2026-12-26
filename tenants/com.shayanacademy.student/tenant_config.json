@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.shayanacademy.student",
+  "applicationId": "com.shayanacademy.student",
+  "appName": "StudentsVersion.shayanAcademy",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1316",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

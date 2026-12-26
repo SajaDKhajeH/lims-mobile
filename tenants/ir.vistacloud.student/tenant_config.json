@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.vistacloud.student",
+  "applicationId": "ir.vistacloud.student",
+  "appName": "Vista students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1226",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

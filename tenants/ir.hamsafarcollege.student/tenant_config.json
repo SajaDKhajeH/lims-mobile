@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.hamsafarcollege.student",
+  "applicationId": "ir.hamsafarcollege.student",
+  "appName": "HLC-Student",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1117",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

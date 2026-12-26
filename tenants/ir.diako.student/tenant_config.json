@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.diako.student",
+  "applicationId": "ir.diako.student",
+  "appName": "DIAKO-students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1162",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

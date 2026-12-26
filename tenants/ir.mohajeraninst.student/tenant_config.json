@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.mohajeraninst.student",
+  "applicationId": "ir.mohajeraninst.student",
+  "appName": "موسسه زبان مهاجران - زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1300",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

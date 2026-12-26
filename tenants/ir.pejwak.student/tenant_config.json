@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.pejwak.student",
+  "applicationId": "ir.pejwak.student",
+  "appName": "پژواک",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1043",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

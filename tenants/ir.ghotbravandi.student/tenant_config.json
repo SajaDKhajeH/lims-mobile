@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.ghotbravandi.student",
+  "applicationId": "ir.ghotbravandi.student",
+  "appName": "قطب راوندی زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1241",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

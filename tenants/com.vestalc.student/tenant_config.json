@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.vestalc.student",
+  "applicationId": "com.vestalc.student",
+  "appName": "مجتمع آموزشی وستا",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1020",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

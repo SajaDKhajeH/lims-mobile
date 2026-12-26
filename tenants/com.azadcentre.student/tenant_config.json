@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.azadcentre.student",
+  "applicationId": "com.azadcentre.student",
+  "appName": "Azad Institute-Student",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1243",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

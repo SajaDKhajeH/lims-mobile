@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.rezailanguagehouse.student",
+  "applicationId": "ir.rezailanguagehouse.student",
+  "appName": "خانه زبان رضائی - زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1269",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

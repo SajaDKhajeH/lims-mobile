@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.zabansaradayyer.students",
+  "applicationId": "ir.zabansaradayyer.students",
+  "appName": "زبانسرا دیر- نسخه زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1188",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

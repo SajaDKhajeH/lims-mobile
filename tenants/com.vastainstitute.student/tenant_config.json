@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.vastainstitute.student",
+  "applicationId": "com.vastainstitute.student",
+  "appName": "وَستا",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1063",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

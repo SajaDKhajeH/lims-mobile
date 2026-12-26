@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.rezaarashnia.students",
+  "applicationId": "com.rezaarashnia.students",
+  "appName": "Ava students App",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1280",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

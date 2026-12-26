@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.kishday.student",
+  "applicationId": "ir.kishday.student",
+  "appName": "Kishday Online",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1246",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

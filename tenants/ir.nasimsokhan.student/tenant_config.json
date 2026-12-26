@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.nasimsokhan.student",
+  "applicationId": "ir.nasimsokhan.student",
+  "appName": "نسیم سخن",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1024",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

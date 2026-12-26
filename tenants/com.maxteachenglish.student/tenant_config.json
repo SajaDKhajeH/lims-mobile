@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.maxteachenglish.student",
+  "applicationId": "com.maxteachenglish.student",
+  "appName": "Max Institute",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1071",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

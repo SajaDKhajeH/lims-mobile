@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.joiniranmehr.student",
+  "applicationId": "ir.joiniranmehr.student",
+  "appName": "آکادمی ایران مهر",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1177",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

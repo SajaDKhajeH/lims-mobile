@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.talkline.student",
+  "applicationId": "ir.talkline.student",
+  "appName": "talk - learners",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1506",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

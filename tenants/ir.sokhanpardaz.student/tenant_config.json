@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.sokhanpardaz.student",
+  "applicationId": "ir.sokhanpardaz.student",
+  "appName": "Sokhan Pardaz Academy Student",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1361",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

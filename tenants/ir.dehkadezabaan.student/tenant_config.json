@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.dehkadezabaan.student",
+  "applicationId": "ir.dehkadezabaan.student",
+  "appName": "دهکده زبان خدابنده-زبان آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1439",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.wayacademy.student",
+  "applicationId": "ir.wayacademy.student",
+  "appName": "Masir Academy",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1204",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.daneshgahinstitute.student",
+  "applicationId": "ir.daneshgahinstitute.student",
+  "appName": "آموزشگاه دانشگاه - زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1462",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

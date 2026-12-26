@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.imazaban.student",
+  "applicationId": "ir.imazaban.student",
+  "appName": "ایما-نسخه زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1155",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

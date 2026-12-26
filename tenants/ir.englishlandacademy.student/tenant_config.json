@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.englishlandacademy.student",
+  "applicationId": "ir.englishlandacademy.student",
+  "appName": "Englishland",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1215",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

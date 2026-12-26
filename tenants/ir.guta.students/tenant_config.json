@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.guta.students",
+  "applicationId": "ir.guta.students",
+  "appName": "Guta-Students",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1094",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

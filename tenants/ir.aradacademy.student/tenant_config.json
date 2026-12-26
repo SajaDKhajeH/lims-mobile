@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.aradacademy.student",
+  "applicationId": "ir.aradacademy.student",
+  "appName": "آراد دانش – زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1047",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

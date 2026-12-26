@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.etemad_edu.student",
+  "applicationId": "ir.etemad_edu.student",
+  "appName": "اعتماد – زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1014",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

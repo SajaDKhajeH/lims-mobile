@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.hpli.student",
+  "applicationId": "ir.hpli.student",
+  "appName": "مرکز زبان پردیس",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1090",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

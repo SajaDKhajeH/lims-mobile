@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.gozabansara.student",
+  "applicationId": "ir.gozabansara.student",
+  "appName": "زبان سرا–زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1030",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

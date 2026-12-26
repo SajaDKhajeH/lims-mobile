@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.zabangostar.student",
+  "applicationId": "com.zabangostar.student",
+  "appName": "آموزشگاه زبانگستر-زبان آموز",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1486",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.alborzlanguageacademy.student",
+  "applicationId": "ir.alborzlanguageacademy.student",
+  "appName": "Alborz Language Academy",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1132",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

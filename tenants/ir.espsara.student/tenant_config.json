@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "ir.espsara.student",
+  "applicationId": "ir.espsara.student",
+  "appName": "ESP.student",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1400",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}

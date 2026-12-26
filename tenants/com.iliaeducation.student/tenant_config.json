@@ -1,0 +1,15 @@
+{
+  "$schema": "../tenant_config.schema.json",
+  "tenantId": "com.iliaeducation.student",
+  "applicationId": "com.iliaeducation.student",
+  "appName": "ایلیا - نسخه زبان‌آموزان",
+  "appType": "student",
+  "appMode": "dedicated",
+  "academyCode": "1318",
+  "bridge": {
+    "tokenStorageKey": "access_token"
+  },
+  "android": {
+    "signingProfile": "nscom"
+  }
+}
