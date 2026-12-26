@@ -91,11 +91,14 @@ Provides two user journeys:
     "logo_asset_key": "ic_launcher_foreground"
   },
   "dedicated_config": {
-    "base_url": "https://my.afaqdemo.nscom.ir"
+    "academy_code": "1327"
   },
   "public_config": null
 }
 ```
+
+The portal address of a dedicated app is not in the config (decision 2026-12-26: academies change their
+domain). The app gets it from studentpanel by academy code; see `CLAUDE.md`.
 
 ## 5. Shared Firebase Initialization and Build Contract
 

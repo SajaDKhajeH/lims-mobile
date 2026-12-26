@@ -11,7 +11,6 @@
 - **انجام‌شده:** اسکلت multi-tenant، سیستم build و CI، Splash، کشف آموزشگاه (UI)، WebView و JS Bridge، پرداخت با deep link، آفلاین، دسترسی دوربین و میکروفون، FCM (دریافت توکن).
 - **مانده (مهم‌ترین‌ها):** ثبت دستگاه در بک‌اند (`register-device`)، چک نسخه و آپدیت اجباری، بازشدن صفحه از روی کلیک اعلان، دانلود فایل، نوار وضعیت، اتصال به API واقعی کشف آموزشگاه.
 - **تغییر نسبت به SRS:** `url_launcher` به‌جای Custom Tab، و `lims://` به‌جای `enz-app://`. اینها را تصمیم بگیرید که SRS اصلاح شود یا کد.
-- **تغییرات commit‌نشده:** `assets/tenant/tenant_config.json` از حالت dedicated به public عوض شده (خروجی staging، طبق `CLAUDE.md` باید با `git checkout -- assets/tenant/tenant_config.json` برگردد).
 
 ---
 
@@ -20,7 +19,7 @@
 - [x] ساختار multi-tenant: پوشه `tenants/<applicationId>/` با `tenant_config.json`، آیکون و برندینگ
 - [x] schema برای کانفیگ tenant (`tenants/tenant_config.schema.json`) و اعتبارسنجی آن
 - [x] دو حالت `dedicated` و `public` (`app_mode`)
-- [x] دو tenant ثبت‌شده: `ir.nscom.afaqdemo.student` (dedicated) و `ir.nscom.lims.student` (public)
+- [x] ۱۳۸ tenant ثبت‌شده: `ir.nscom.lims.student` (public) و ۱۳۷ اپ دانش‌آموزی dedicated
 - [x] اسکریپت `build_system/build_tenant.py` (validate، stage، build، run، خروجی در `out/<id>/`) و تست‌های پایتون
 - [x] `--validate-only` مستقل از Firebase
 - [x] Firebase مشترک برای همه tenantها با `FirebaseOptions` صریح و `--dart-define-from-file`
@@ -32,7 +31,7 @@
 - [ ] آپلود خروجی به MinIO/S3
 - [ ] فراخوانی `POST /api/v1/ci/register-release` با هدر `X-CI-Api-Key` بعد از build
 - [ ] trigger پارامتریک با `TARGET_TENANTS` (فعلاً `workflow_dispatch` ورودی tenants دارد، که احتمالاً کافی است؛ تأیید شود)
-- [ ] ثبت tenant برای بقیه آموزشگاه‌ها (فقط ۲ tenant موجود است؛ سناریوی ۴۰۰ tenant بررسی نشده)
+- [~] ثبت tenant برای بقیه آموزشگاه‌ها: همهٔ اپ‌های دانش‌آموزی اندروید انجام شد (2026-12-26)؛ اپ‌های والدین و معلم مانده
 - [ ] keystore و package name برابر نسخه Xamarin برای آپدیت بدون خطا (در CI پروفایل `nscom` هست؛ مطابقت با Xamarin تأیید نشده)
 - [ ] تأیید محدودیت API key فایربیس برای هر package و گواهی امضا
 - [x] اجرای `flutter analyze` و `flutter test` (2026-12-20، branch `feat/mobile-application-version-check`: هر دو سبز)
@@ -46,6 +45,7 @@
 - [x] برچسب نسخه
 - [~] چک نسخه با `GET /api/v1/mobile-application/version-check` (SRS §3.2، §7.1): کد و تست با `MockClient` روی branch `feat/mobile-application-version-check` (2026-12-20)؛ به API واقعی وصل نشده و روی دستگاه تست نشده
 - [~] صفحهٔ آپدیت اجباری، دیالوگ اختیاری و لینک `downloadUrl` → `bazaar://details?id=...` → `https://cafebazaar.ir/app/...`: کد و تست ویجت؛ روی دستگاه تست نشده
+- [~] آدرس پورتال اپ اختصاصی از سرور (`mobile-application/portal-url`) با ذخیرهٔ آخرین آدرس: کد و تست؛ روی دستگاه تست نشده
 - [ ] پاک‌سازی کش و دیتابیس قدیمی Xamarin در اولین اجرا (فلگ `first_run_v_flutter`، SRS §3.1)
 
 ## ۳. کشف آموزشگاه، فقط اپ عمومی (SRS §1، §7.2)
@@ -139,7 +139,8 @@
 
 SRS ۷ وب‌سرویس تعریف کرده. در `next/services` هیچ‌کدام از این مسیرها پیدا نشد (جستجوی `mobile-app`، `version-check`، `register-device`، `public-app`، `discover-by-national`):
 
-- [ ] `GET /api/v1/mobile-application/version-check`
+- [x] `GET /api/v1/mobile-application/version-check` (در `stage` سرویس‌های `customer` و `studentpanel`)
+- [~] `GET /api/v1/mobile-application/portal-url` (branch `feat/mobile-application-portal-url` در `studentpanel`؛ در SRS نیست)
 - [ ] `POST /api/v1/ci/register-release`
 - [ ] `POST /api/v1/public-app/discover-by-national-code`
 - [ ] `GET /api/v1/public-app/resolve-qr`
@@ -154,7 +155,7 @@ SRS ۷ وب‌سرویس تعریف کرده. در `next/services` هیچ‌کد
 
 - [x] تست‌های واحد: academy، dev_overrides، firebase_bootstrap، js_bridge (contract و origin)، payment_deep_link، tenant_manager، web_media_permissions
 - [x] تست‌های پایتون برای build system
-- [ ] اجرای همه تست‌ها و `flutter analyze` (در این بررسی اجرا نشد)
+- [x] اجرای همه تست‌ها و `flutter analyze` (2026-12-26، Flutter 3.44.8: ۱۱۵ تست Flutter و ۳۰ تست پایتون سبز)
 - [ ] تست برای `app_startup`، `session_store`، `academy_qr_parser`، `web_shell_screen`
 - [ ] تست روی دستگاه واقعی (چند نسخه اندروید، دستگاه بدون GMS)
 - [ ] مهاجرت از Xamarin: آزمایش آپدیت روی گوشی که نسخه Xamarin دارد

@@ -9,7 +9,7 @@
 **اپ اختصاصی آموزشگاه — dedicated:**
 
 ```powershell
-python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --api-base-url https://<studentpanel>
 ```
 
 **اپ عمومی با انتخاب آموزشگاه — public:**
@@ -82,7 +82,7 @@ if (-not (Test-Path "firebase.local.json")) {
 برای استفاده از فایل محلی در مسیر دیگری:
 
 ```powershell
-python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --firebase-config "C:/local-config/firebase.local.json"
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --api-base-url https://<studentpanel> --firebase-config "C:/local-config/firebase.local.json"
 ```
 
 مسیر بالا فقط یک مثال است؛ مسیر واقعی فایل خودتان را بدهید. فایل سفارشی لزوماً تحت قواعد `.gitignore` این مخزن نیست؛ مراقب ورود آن به Git باشید.
@@ -97,10 +97,10 @@ Get-ChildItem "tenants" -Directory | Where-Object { $_.Name -notmatch '^[_.]' } 
 
 | tenant فعلی | حالت | رفتار شروع |
 |---|---|---|
-| `ir.nscom.afaqdemo.student` | `dedicated` | بازکردن آدرس `web.baseUrl` در کانفیگ همین tenant |
+| `ir.nscom.afaqdemo.student` | `dedicated` | گرفتن آدرس پورتال از سرور با `academyCode` همین tenant و بازکردن آن |
 | `ir.nscom.lims.student` | `public` | انتخاب آموزشگاه؛ یا بازکردن آموزشگاه ذخیره‌شدهٔ قبلی |
 
-حالت اجرا از `appMode` در `tenants/<tenantId>/tenant_config.json` می‌آید؛ فلگ جداگانه‌ای برای public یا dedicated وجود ندارد. در اپ اختصاصی، آدرس مقصد را از کانفیگ فعلی بخوانید؛ نام tenant به معنی استفاده از یک دامنهٔ ثابت نیست.
+حالت اجرا از `appMode` در `tenants/<tenantId>/tenant_config.json` می‌آید؛ فلگ جداگانه‌ای برای public یا dedicated وجود ندارد. آدرس پورتال اپ اختصاصی در کانفیگ نیست: اپ هنگام شروع آن را از `API_BASE_URL` می‌گیرد. پس `--run` و build اپ اختصاصی به `--api-base-url https://<studentpanel>` (یا متغیر محیطی `API_BASE_URL`) نیاز دارد. برای پورتال محلی، روش بخش ۶ (`DEV_PORTAL_URL`) به آن نیاز ندارد.
 
 اعتبارسنجی tenantها بدون نیاز به تنظیمات Firebase:
 
@@ -224,8 +224,9 @@ flutter run --debug -d emulator-5554 --dart-define-from-file=firebase.local.json
 | خطای نبودن تنظیمات Firebase | وجود فایل محلی و پنج مقدار واقعی را بررسی کنید؛ در اجرای مستقیم یا IDE، `--dart-define-from-file` باید وجود داشته باشد. |
 | فایل Firebase هنگام stage معتبر است، ولی اجرای بعدی خطا دارد | اعتبارسنجی stage تنظیمات را به اجرای مستقل بعدی منتقل نمی‌کند؛ مسیر فایل را به Flutter یا `toolArgs` هم بدهید. |
 | خطای دانلود وابستگی‌های Android | روش builder را استفاده کنید، یا در اجرای مستقیم/IDE مطمئن شوید `GRADLE_USER_HOME` و فایل mirror مطابق بالا تنظیم شده‌اند. |
+| اپ اختصاصی صفحهٔ «دسترسی به سرور ممکن نیست» نشان می‌دهد | اپ آدرس پورتال را نگرفته است: مقدار `API_BASE_URL` در build، دسترسی گوشی به آن و پیام `PortalResolver` در لاگ را بررسی کنید. |
 | اپ عمومی مستقیم وارد یک آموزشگاه می‌شود | آموزشگاه قبلی ذخیره شده است؛ از گزینهٔ «تغییر آموزشگاه» استفاده کنید. |
-| اپ اختصاصی به پورتال محلی وصل نمی‌شود | `web.baseUrl`، مقدار override، HTTPS، آدرس میزبان، پورت، bind سرور و firewall را بررسی کنید. |
+| اپ اختصاصی به پورتال محلی وصل نمی‌شود | مقدار `DEV_PORTAL_URL`، HTTPS، آدرس میزبان، پورت، bind سرور و firewall را بررسی کنید. |
 | خطای دریافت توکن FCM | علت خطا در لاگ `PushService` ثبت می‌شود؛ شبکه، GMS و محدودیت API key را بررسی کنید. موفقیت build به معنی موفقیت FCM نیست. |
 
 اگر واقعاً لازم است داده‌های اپ عمومی را پاک کنید، فرمان زیر فقط داده‌های همین package را حذف می‌کند؛ **نشست ورود، تنظیمات ذخیره‌شده و سایر داده‌های محلی آن اپ نیز پاک می‌شوند**:

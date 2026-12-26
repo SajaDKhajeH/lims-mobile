@@ -4,15 +4,15 @@
 مبنا: تسک 883، SRS §3.2 و §7.1، کد Flutter، `services/customer`، `services/studentpanel`، `services/identity`، `libraries/fusion`.
 نشانه‌ها: **[V]** در کد دیده شد، **[I]** استنباط، **[U]** نامعلوم.
 
-## ۰. وضعیت اجرا (2026-12-20)
+## ۰. وضعیت اجرا (2026-12-26)
 
 پرامپت‌های آماده برای هر مرحله: [NEXT_SESSION.md](NEXT_SESSION.md)
 
 | بخش | وضعیت |
 |---|---|
 | `customer` (§۴) | انجام شد: در `stage` merge شده (`67f2be0`) و `Novin.Customer.Client` 1.0.100 منتشر شده [V]. ۷۵ تست واحد و ۳۹ بررسی روی PostgreSQL موقت سبز بود؛ Redis واقعی تست نشده. روی محیط stage deploy شده است (گفتهٔ توسعه‌دهنده، 2026-12-20) |
-| `studentpanel` (§۵) | پیاده و push شد: branch `feat/mobile-application-version-check` (`60029af`) از `stage` (`8a8670b`). **فرض کار: بدون تغییر merge می‌شود؛ تا دیده شدن آن در `origin/stage`، هر کار بعدی در این سرویس از همین branch ادامه پیدا کند، نه از `stage`.** build بدون خطا و هشدار جدید؛ با یک `customer` ساختگی محلی تست شد (اجباری، اختیاری، بدون آپدیت، package ناشناخته، پارامتر ناقص) [V]. `next-checking-conventions` کامل (۱۰ agent) اجرا شد: مورد واقعی CRITICAL یا WARNING پیدا نشد؛ دو قاعده‌ی «Vm در پروژه‌ی Client» و «کنترلر، proxy خودش را پیاده کند» در این سرویس موضوعیت ندارند، چون BFF پروژه‌ی Client ندارد. **مانده:** merge و deploy |
-| Flutter (§۶) | پیاده و commit شد، **push نشده**: branch `feat/mobile-application-version-check` در repo فلاتر از `dev` محلی (`54eb6b4`، یک commit جلوتر از `origin/dev`). commitها: `796b545` (اسناد و `tools/`) و `0089625` (کد). `flutter analyze` بدون مورد، `flutter test` (۱۰۰ تست) و تست‌های پایتون `build_system` (۲۶ تست) سبز [V]. به API واقعی وصل نشده؛ HTTP با `MockClient` و UI با تست ویجت تست شد. نسخهٔ شروع 3.0.0 (`pubspec.yaml` و پیش‌فرض `build_tenant.py`). جزئیات و تصمیم‌ها در §۶.۱. **مانده:** push، تعریف متغیر `API_BASE_URL` در CI، تست روی دستگاه (§۸ مرحلهٔ ۴) |
+| `studentpanel` (§۵) | پیاده و در `stage` merge شد (`da1e85d`، commit `60029af`) [V]. build بدون خطا و هشدار جدید؛ با یک `customer` ساختگی محلی تست شد (اجباری، اختیاری، بدون آپدیت، package ناشناخته، پارامتر ناقص) [V]. `next-checking-conventions` کامل (۱۰ agent) اجرا شد: مورد واقعی CRITICAL یا WARNING پیدا نشد؛ دو قاعده‌ی «Vm در پروژه‌ی Client» و «کنترلر، proxy خودش را پیاده کند» در این سرویس موضوعیت ندارند، چون BFF پروژه‌ی Client ندارد. **مانده:** تأیید deploy |
+| Flutter (§۶) | پیاده و push شد: branch `feat/mobile-application-version-check` در repo فلاتر از `dev` محلی (`54eb6b4`، یک commit جلوتر از `origin/dev`). commitها: `796b545` (اسناد و `tools/`) و `0089625` (کد). `flutter analyze` بدون مورد، `flutter test` (۱۰۰ تست) و تست‌های پایتون `build_system` (۲۶ تست) سبز [V]. به API واقعی وصل نشده؛ HTTP با `MockClient` و UI با تست ویجت تست شد. نسخهٔ شروع 3.0.0 (`pubspec.yaml` و پیش‌فرض `build_tenant.py`). جزئیات و تصمیم‌ها در §۶.۱. **مانده:** PR به `dev`، تعریف متغیر `API_BASE_URL` در CI، تست روی دستگاه (§۸ مرحلهٔ ۴) |
 | انتقال برنامه‌ها | اسکریپت‌ها آماده‌اند: [PLAN_APPS_MIGRATION_AND_BUILD.md](PLAN_APPS_MIGRATION_AND_BUILD.md) |
 
 ## ۱. هدف

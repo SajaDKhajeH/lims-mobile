@@ -23,9 +23,9 @@
 
 خروجی در `out/apps_migration/mobile-applications.csv` است و commit نمی‌شود. اسکریپت فایل موجود را بدون `-Force` بازنویسی نمی‌کند تا اصلاح‌های دستی از بین نرود.
 
-ستون `Import`: ردیف `yes` آمادهٔ ثبت است (۴۳۶)، `fix` اول باید اصلاح و سپس `yes` شود (۱)، و `no` منتقل نمی‌شود (۳۴۲: ۳۳۱ برنامهٔ iOS و ۱۱ برنامهٔ اندروید). دلیل در ستون `Issue` است و ردیف `fix` اول فایل می‌آید.
+ستون `Import`: ردیف `yes` آمادهٔ ثبت است، `fix` اول باید اصلاح و سپس `yes` شود، و `no` منتقل نمی‌شود. وضعیت 2026-12-26 بعد از اصلاح: ۳۷۰ `yes`، صفر `fix`، ۴۰۹ `no`. دلیل در ستون `Issue` است و ردیف `fix` اول فایل می‌آید.
 
-تنها ردیف `fix`، برنامهٔ `ir.kianmehr.parent` است که عنوان ندارد. بعداً برای iOS، اسکریپت را با `-Platforms Ios` و یک `-OutputPath` جدا اجرا کنید تا CSV اصلاح‌شده بازنویسی نشود.
+بعداً برای iOS، اسکریپت را با `-Platforms Ios` و یک `-OutputPath` جدا اجرا کنید تا CSV اصلاح‌شده بازنویسی نشود.
 
 **ثبت CSV در `customer` (مرحلهٔ ۳، آماده است؛ هنوز روی سرویس واقعی اجرا نشده):**
 
@@ -88,15 +88,15 @@
 
 ثبت برنامه در دیتابیس **خروجی نمی‌سازد**؛ فقط برای چک نسخه است. خروجی از پوشهٔ `tenants/<package>/` ساخته می‌شود:
 
-- `tenant_config.json`: نام برنامه، نوع، کد آموزشگاه، آدرس پورتال.
+- `tenant_config.json`: نام برنامه، نوع، کد آموزشگاه (`CustomerId`). آدرس پورتال در آن نیست؛ اپ هنگام اجرا از سرور می‌گیرد.
 - `icons/mipmap-*/ic_launcher.png`: آیکون در پنج اندازه.
 
-الان فقط دو tenant آماده است: `ir.nscom.lims.student` (عمومی) و `ir.nscom.afaqdemo.student` (اختصاصی).
+۱۳۸ tenant آماده است: `ir.nscom.lims.student` (عمومی) و ۱۳۷ اپ اختصاصی دانش‌آموزی.
 
 ### ۳.۱ روی سیستم خودتان، برای تست
 
 ```powershell
-python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifact apk --mode debug
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifact apk --mode debug --api-base-url https://<studentpanel>
 ```
 
 فایل در `out/<package>/` ساخته می‌شود. بعد از build، فایل `assets/tenant/tenant_config.json` را به نسخهٔ commit‌شده برگردانید (`Deploy-Local.md`، بخش ۸).
@@ -114,9 +114,10 @@ python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifa
 - [ ] **Firebase:** secret با نام `FIREBASE_OPTIONS_JSON` در GitHub ثبت شود. الان وجود ندارد و build از کد فعلی `dev` بدون آن شکست می‌خورد.
 - [ ] **کلید امضا:** همان کلید اپ‌های قبلی باشد، وگرنه آپدیت روی اپ نصب‌شده نصب نمی‌شود.
 - [ ] **`VERSION_CODE_OFFSET`** برابر `1000` شود.
-- [ ] **بقیهٔ tenantها:** پوشه‌ها با اسکریپت از همان داده ساخته شوند. محل آیکون‌ها را بعداً کاربر می‌دهد؛ تا آن زمان آیکون تستی مجاز است (بخش ۵).
-- [ ] **اپ‌های بدون آموزشگاه:** از ۱۶۰ اپ دانش‌آموزی اندروید قابل انتقال، ۲۳ تا به آموزشگاهی وصل نیستند و باید تعیین تکلیف شوند.
-- [ ] **چک نسخه:** تا بخش `studentpanel` و Flutter پیاده نشود، در خروجی فعال نیست.
+- [x] **بقیهٔ tenantها:** ۱۳۶ پوشه با `tools/apps_migration/new_student_tenants.py` و آیکون واقعی ساخته شد (2026-12-26).
+- [x] **اپ‌های بدون آموزشگاه:** مشتری غیرفعال‌اند و منتقل نمی‌شوند.
+- [ ] **آدرس پورتال:** `studentpanel` با endpoint آدرس پورتال deploy شود، `API_BASE_URL` در GitHub تعریف شود و `NextPortalUrl` هر مشتری در `customer` پر باشد. اپ مشتری بدون این آدرس باز نمی‌شود.
+- [ ] **چک نسخه:** کد آماده است؛ با deploy شدن `studentpanel` و تعریف `API_BASE_URL` فعال می‌شود.
 
 ## ۵. تصمیم‌ها
 
@@ -124,9 +125,9 @@ python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifa
 
 - نسخه از 3.0.0 شروع می‌شود.
 - برنامه‌های iOS فعلاً منتقل نمی‌شوند.
-- تا مشخص شدن محل آیکون‌ها، آیکون تستی استفاده می‌شود. برنامه‌ای که آیکون تستی دارد نباید منتشر شود.
 
-باز:
+گرفته‌شده (2026-12-26):
 
-1. در `tenants/ir.nscom.lims.student/icons/` ‏۱۷۲ فایل PNG با نام package هست که بیشترشان ۵۱۲×۵۱۲ هستند. ۱۵۸ برنامه از ۱۶۰ برنامهٔ دانش‌آموزی اندروید در آن آیکون دارند. آیا این‌ها همان آیکون‌های نهایی‌اند؟ بدون آیکون: `ir.iranianinstitute.learner` و `ir.nscom.hadafinstitute`.
-2. تکلیف ۲۳ اپ دانش‌آموزی بدون آموزشگاه چیست؟
+- آیکون‌های نهایی در `out/icon/mipmap-*/<package>.png` هستند؛ هیچ tenantی آیکون تستی ندارد.
+- برنامه‌هایی که `CustomerId` ندارند مال مشتری‌های غیرفعال‌اند و منتقل نمی‌شوند (در CSV: `Import=no`، `inactive customer`). اپ‌های عمومی `ir.nscom.lims.*` استثنا هستند و ثبت می‌شوند.
+- آدرس پورتال داخل اپ ثابت نیست، چون مشتری‌ها دامنه را عوض می‌کنند.

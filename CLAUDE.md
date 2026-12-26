@@ -15,24 +15,33 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   Firebase Console package registration. `FIREBASE_APP_ID` is the SDK app ID, not a package.
   API-key Android restrictions and real device/GMS behavior require validation;
   embedded defines are not credential secrecy.
-- `appMode`: `dedicated` (fixed `web.baseUrl`) or `public` (user picks an academy via national code/QR).
+- `appMode`: `dedicated` (one academy, `academyCode` = Next CustomerId) or `public` (user picks an academy via national code/QR).
 - Flow: `SplashScreen` → `AppStartup` → `resolveStartupRoute` → `WebShellScreen` | `AcademyDiscoveryScreen`.
   `resolveUpdateGate` puts `ForceUpdateScreen` first or adds the optional update dialog (`lib/ui/update/`).
 - `lib/core/` domain logic (tenant, academy, startup, storage, push, `config/` build defines,
-  `update/` version check) — no widgets.
+  `portal/` portal address, `update/` version check) — no widgets.
 - `lib/bridge/` WebView↔native: `JsBridge` (contract v3), `WebMediaPermissions` (getUserMedia),
   `PaymentResultDispatcher`. Payment return links
   `lims://<applicationId lowercase>/payment?status=&tracking=&session=&synced=` (sent by the portal's
   https receipt page when Finance's callback URL carries `App=<applicationId>`)
   → `core/payment/` → `nativepaymentresult` event / `payment.getPendingResult`. Results are unverified.
 - `lib/ui/` screens + `theme/` (tokens in `app_tokens.dart`); `lib/networking/` connectivity.
-- `PortalTarget` = what the WebView loads and trusts (from config, or from the selected academy).
+- `PortalTarget` = what the WebView loads and trusts (from the server by `academyCode`, or from the selected academy).
+
+## Portal address of dedicated apps
+- **Never put a portal address in a tenant config or in the app**: academies change their domain. `PortalResolver`
+  (`lib/core/portal/`) calls `GET {API_BASE_URL}/api/v1/mobile-application/portal-url?customerId=<academyCode>`
+  (anonymous) on the splash and on every retry of the offline overlay.
+- Address → used and saved. No answer → last saved address, else `PortalUnavailableScreen`. Explicit `data: null`
+  ("no portal") → the saved address is forgotten. Only `https://<host>` is accepted, because that host gets the token.
+- `API_BASE_URL` is required to build or run a dedicated tenant and must be a domain Novin owns, not an academy's.
+  `DEV_PORTAL_URL` (debug) skips the server; use `--stage-only` and then `flutter run` (`Deploy-Local.md` §6).
 
 ## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
-  Flutter work. `NEXT_SESSION.md` has the prompt for each remaining step. `services/customer` is done and merged.
-  `services/studentpanel` is done on branch `feat/mobile-application-version-check`: read that branch, not `stage`,
-  until it is merged. The Flutter part is on this repo's branch of the same name.
+  Flutter work. `NEXT_SESSION.md` has the prompt for each remaining step. `services/customer` and
+  `services/studentpanel` are done and merged to `stage`. The Flutter part is on this repo's branch
+  `feat/mobile-application-version-check`.
 - Splash calls `GET {API_BASE_URL}/api/v1/mobile-application/version-check` (anonymous, 3 s budget, fail-open).
   Defines `APP_BUILD_NUMBER` and `API_BASE_URL` come from `build_tenant.py` (`--api-base-url` / `$API_BASE_URL`,
   CI repository variable `API_BASE_URL`); without both no request is sent. A run opened by a payment deep link is
@@ -57,7 +66,7 @@ permission_handler (pinned 12.x: 13.x needs SDK 37). Python 3.10+ stdlib-only bu
 ```bash
 flutter analyze && flutter test                      # must pass before every commit
 python build_system/build_tenant.py --tenants all --validate-only
-python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug   # dedicated
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --api-base-url https://<studentpanel>   # dedicated
 python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug      # public
-python build_system/build_tenant.py --tenants <id> --artifact apk --mode debug             # → out/<id>/
+python build_system/build_tenant.py --tenants <id> --artifact apk --mode debug --api-base-url https://<studentpanel>             # → out/<id>/
 git checkout -- assets/tenant/tenant_config.json     # staging overwrites this tracked dev default

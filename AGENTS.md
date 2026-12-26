@@ -16,7 +16,7 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   registering another app in Firebase Console. `FIREBASE_APP_ID` is the SDK app ID,
   not a package name. API-key Android restrictions and GMS/device behavior still
   require testing. Embedded defines are extractable from the APK, not server secrets.
-- `appMode`: `dedicated` (fixed `web.baseUrl`) or `public` (user picks an academy via national code/QR).
+- `appMode`: `dedicated` (one academy, `academyCode` = Next CustomerId) or `public` (user picks an academy via national code/QR).
 - Flow: `SplashScreen` → `AppStartup` → `resolveStartupRoute` → `WebShellScreen` | `AcademyDiscoveryScreen`.
 - `lib/core/` domain logic (tenant, academy, startup, storage, push) — no widgets.
 - `lib/bridge/` WebView↔native: `JsBridge` (contract v3), `WebMediaPermissions` (getUserMedia),
@@ -25,7 +25,16 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   https receipt page when Finance's callback URL carries `App=<applicationId>`)
   → `core/payment/` → `nativepaymentresult` event / `payment.getPendingResult`. Results are unverified.
 - `lib/ui/` screens + `theme/` (tokens in `app_tokens.dart`); `lib/networking/` connectivity.
-- `PortalTarget` = what the WebView loads and trusts (from config, or from the selected academy).
+- `PortalTarget` = what the WebView loads and trusts (from the server by `academyCode`, or from the selected academy).
+
+## Portal address of dedicated apps
+- **Never put a portal address in a tenant config or in the app**: academies change their domain. `PortalResolver`
+  (`lib/core/portal/`) calls `GET {API_BASE_URL}/api/v1/mobile-application/portal-url?customerId=<academyCode>`
+  (anonymous) on the splash and on every retry of the offline overlay.
+- Address → used and saved. No answer → last saved address, else `PortalUnavailableScreen`. Explicit `data: null`
+  ("no portal") → the saved address is forgotten. Only `https://<host>` is accepted, because that host gets the token.
+- `API_BASE_URL` is required to build or run a dedicated tenant and must be a domain Novin owns, not an academy's.
+  `DEV_PORTAL_URL` (debug) skips the server; use `--stage-only` and then `flutter run` (`Deploy-Local.md` §6).
 
 ## Tech stack
 Flutter 3.44.8 / Dart 3.12 · AGP 9.0.1 · Gradle 9.1.0 · Kotlin 2.3.20 · JDK 17 · NDK 28.2.13676358
@@ -41,7 +50,7 @@ permission_handler (pinned 12.x: 13.x needs SDK 37). Python 3.10+ stdlib-only bu
 ```bash
 flutter analyze && flutter test                      # must pass before every commit
 python build_system/build_tenant.py --tenants all --validate-only
-python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug   # dedicated
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --api-base-url https://<studentpanel>   # dedicated
 python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug      # public
-python build_system/build_tenant.py --tenants <id> --artifact apk --mode debug             # → out/<id>/
+python build_system/build_tenant.py --tenants <id> --artifact apk --mode debug --api-base-url https://<studentpanel>             # → out/<id>/
 git checkout -- assets/tenant/tenant_config.json     # staging overwrites this tracked dev default
