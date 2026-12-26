@@ -45,6 +45,14 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - A tap opens `data.callbackUrl` (https only; portal hosts in the WebView, others in the browser).
 - The Firebase options must belong to the **same Firebase project** as the Messaging service account.
 
+## Environment traps (this machine)
+- `flutter build` hangs on `Resolving dependencies...` when `pubspec.yaml` is newer than `pubspec.lock` (a branch switch is
+  enough) and the mirror `pub.flutter-io.cn` is down. Run `flutter pub get --offline`, then
+  `touch pubspec.lock .dart_tool/package_config.json`. Use `--no-pub` for `analyze` and `test`.
+- Do not run `flutter upgrade`: the project needs 3.44.8.
+- Emulator `pixel_7_-_api_36` (Play Store image, SDK in `C:/Android/sdk`): start it with `-no-snapshot`. Its snapshot has an old
+  clock, so every TLS call fails with `HandshakeException`.
+
 ## Tech stack
 Flutter 3.44.8 / Dart 3.12 · AGP 9.0.1 · Gradle 9.1.0 · Kotlin 2.3.20 · JDK 17 · NDK 28.2.13676358
 flutter_inappwebview, flutter_secure_storage, mobile_scanner (bundled ML Kit), firebase_messaging,

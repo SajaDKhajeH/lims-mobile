@@ -1,66 +1,53 @@
-# پرامپت‌های session بعدی
+# وضعیت و پرامپت session بعدی
 
-تاریخ: 2026-12-26. هر پرامپت را در یک session جدید وارد کنید.
-بعد از تمام شدن هر مرحله، همین فایل و بخش ۰ از `PLAN_VERSION_CHECK.md` به‌روز شود.
+تاریخ: 2026-12-26. بعد از هر مرحله، همین فایل به‌روز شود. جزئیات طراحی در `CLAUDE.md` و فایل‌های `PLAN_*.md` است.
 
-| مرحله | پیش‌نیاز | وضعیت |
-|---|---|---|
-| ۱. endpoint چک نسخه در `studentpanel` | ندارد | در `stage` merge شد (`da1e85d`)؛ deploy تأیید نشده |
-| ۲. چک نسخه در Flutter | ندارد | انجام و push شد؛ PR، merge به `dev` و تست روی دستگاه مانده |
-| ۳. ثبت برنامه‌ها در `customer` | آدرس سرویس `customer` و `UserId` | CSV آماده است (۳۷۰ ردیف `yes`)؛ شروع نشده (**مرحلهٔ بعدی**) |
-| ۴. ساخت پوشهٔ tenantها | ۵ | انجام شد: ۱۳۶ tenant جدید، در مجموع ۱۳۸ |
-| ۵. آدرس پورتال از سرور | ندارد | انجام شد: branch `feat/mobile-application-portal-url` در `studentpanel` (از `stage`) و Flutter (روی `feat/mobile-application-version-check`)؛ push، merge، deploy و تست روی دستگاه مانده |
+## وضعیت
 
-## ۱. `studentpanel` (انجام شد)
+| کار | وضعیت |
+|---|---|
+| چک نسخه و آپدیت اجباری | در `dev` است. `customer` و `studentpanel` در `stage` merge و روی محیط stage deploy شده‌اند؛ روی production نه |
+| ۱۳۸ tenant دانش‌آموزی اندروید | در `dev` است |
+| آدرس پورتال از سرور | فلاتر در `dev` است. **`studentpanel` منتظر merge و deploy:** `feat/mobile-application-portal-url` (`c6ed115`). تا آن موقع اپ اختصاصی باز نمی‌شود |
+| اصلاح جابه‌جایی آدرس‌ها در `studentpanel` | **منتظر merge:** `fix/customer-portal-url-upsert` (`b4f01b1`). رکوردهای قدیمی اشتباه را درست نمی‌کند |
+| نوتیفیکیشن | فلاتر در `dev` است. **منتظر پورتال:** `docs/frontend-requests/02-push-notifications.md` |
+| ورود از داخل اپ | منتظر پورتال: `docs/frontend-requests/01-app-login.md` |
+| ثبت برنامه‌ها در `customer` | شروع نشده؛ CSV آماده است (۳۷۰ ردیف `yes`) |
 
-endpoint در `stage` سرویس `services/studentpanel` merge شده است (`da1e85d`، بررسی 2026-12-26). کار بعدی از `stage` ادامه پیدا کند.
+روی emulator با سرور واقعی stage تست شد (2026-12-26): گرفتن توکن FCM، پاسخ چک نسخه، و صفحهٔ «دسترسی به سرور ممکن نیست» وقتی آدرس پورتال جواب نمی‌دهد. روی گوشی واقعی چیزی تست نشده است.
 
-- کار مانده با توسعه‌دهنده: deploy روی stage. پیش‌نیازش یعنی `customer` روی stage deploy شده است (2026-12-20).
-- آدرس عمومی `studentpanel` برای `API_BASE_URL` لازم است؛ فقط برای build واقعی، نه برای نوشتن کد مرحلهٔ ۲.
+## کارهای کاربر
 
-## ۲. Flutter (انجام شد)
+- [ ] پیگیری merge و deploy دو branch `studentpanel`.
+- [ ] secret با نام `FIREBASE_OPTIONS_JSON` در GitHub، با محتوای `firebase.local.json`. بدون آن همهٔ buildهای CI شکست می‌خورند.
+- [ ] فرستادن درخواست‌های `docs/frontend-requests/` برای توسعه‌دهندهٔ پورتال.
+- [ ] سؤال‌های آقای غفار (مسئول Messaging و `customer`):
+  1. ثبت دوبارهٔ یک توکن با کاربر یا مشتری دیگر، صاحب آن را عوض کند.
+  2. پیام اندروید هم `notification` داشته باشد و هم `data.callbackUrl`؛ کانال `lims_updates` باشد یا فرستاده نشود.
+  3. `callbackUrl` آدرس `https` پورتال همان مشتری باشد.
+  4. آیا production هم از همین پروژهٔ Firebase استفاده می‌کند؟
+- [ ] آدرس سرویس `customer` و `UserId` برای ثبت برنامه‌ها.
 
-branch `feat/mobile-application-version-check` در repo فلاتر از `dev` محلی ساخته شد (`dev` دست نخورده و یک commit جلوتر از `origin/dev` است). commitها: `796b545` (اسناد و `tools/`) و `0089625` (کد). push شده است. جزئیات: §۰ و §۶.۱ پلن.
+## کار بعدی
 
-- کارهای فلاتر از همین branch ادامه پیدا کنند تا merge شود.
-- مانده با توسعه‌دهنده: PR و merge به `dev`؛ متغیر `API_BASE_URL` در environmentهای GitHub (`.github/CICD.md`) (ریشهٔ عمومی studentpanel، بدون `/api/v1`) بعد از deploy آن؛ تست روی دستگاه (§۸ مرحلهٔ ۴ پلن): بدون آپدیت، اختیاری، اجباری، پرش از نسخهٔ اجباری، سرور قطع، با و بدون کافه بازار، بازگشت از پرداخت، APK نوع arm64 split.
-- برای تست محلی: `python build_system/build_tenant.py --tenants <id> --run --mode debug --version-code <N> --api-base-url https://<host>`.
+**الف. بعد از deploy شدن `studentpanel` روی stage:** `GET https://api.novin-stage.com/student/api/v1/mobile-application/portal-url?customerId=1327` بررسی شود و اپ afaqdemo تست شود:
 
-پرامپت اجرا‌شده (برای سابقه):
+- آدرس پورتال: شروع عادی، تغییر آدرس در `customer` و «تلاش مجدد» (این مسیر تست خودکار ندارد)، اجرای اول بدون اینترنت، سرور قطع با آدرس ذخیره‌شده.
+- چک نسخه: بدون آپدیت، اختیاری، اجباری، پرش از نسخهٔ اجباری، بازگشت از پرداخت.
+- نوتیفیکیشن (بعد از تغییر پورتال): ثبت دستگاه، پیام با اپ باز و بسته، کلیک، خروج و ورود با کاربر دیگر.
+
+**ب. ثبت برنامه‌ها در `customer`** (بخش ۱ از `PLAN_APPS_MIGRATION_AND_BUILD.md`): اول فقط `Import-MobileApplications.ps1 -WhatIf`؛ ثبت واقعی بعد از تأیید کاربر. CSV دوباره ساخته نشود.
+
+**ج. بدون وابستگی به دیگران** (`TASKLIST.md`): دانلود فایل در WebView (بخش ۷)، نوار وضعیت و موارد UI، پاک‌سازی دادهٔ Xamarin.
+
+**پیش از انتشار:** `NextPortalUrl` هر مشتری در `customer` پر باشد، deploy روی production، کلید امضای اپ‌های قبلی، `VERSION_CODE_OFFSET=1000`. تا آن موقع tag نوع `v*` زده نشود؛ برای هر ۱۳۸ tenant خروجی می‌سازد.
+
+## پرامپت
 
 ```text
-فایل PLAN_VERSION_CHECK.md در frontend/student-panel/mobile-student-flutter را بخوان (بخش‌های ۰، ۲، ۳، ۶ و ۸) و بخش ۶ یعنی چک نسخه و آپدیت اجباری/اختیاری را پیاده کن.
-- یک branch جدید به نام feat/mobile-application-version-check از dev محلی بساز (dev یک commit از origin/dev جلوتر است؛ آن را نگه دار). اول CLAUDE.md، فایل‌های PLAN_*.md، NEXT_SESSION.md، TASKLIST.md، docs/ و tools/ را در یک commit جدا ثبت کن.
-- endpoint سرویس studentpanel آماده است و فرض کن merge شده. قرارداد قطعی در بخش ۳.۱ پلن است. اگر لازم شد کد سرور را ببینی، در services/studentpanel روی branch به نام feat/mobile-application-version-check بخوان، نه stage؛ branch آن repo را عوض نکن.
-- نسخهٔ شروع 3.0.0 است: pubspec.yaml و پیش‌فرض نسخه در build_system/build_tenant.py را هم از 1.0.0 به 3.0.0 تغییر بده.
-- به API واقعی وصل نشو؛ با MockClient تست بنویس.
-- در پایان flutter analyze، flutter test و تست‌های پایتون build_system باید سبز باشند.
-- به سرویس‌های بک‌اند دست نزن. commit کن ولی push نکن. بعد وضعیت را در PLAN_VERSION_CHECK.md و NEXT_SESSION.md به‌روز کن.
+فایل NEXT_SESSION.md و CLAUDE.md در frontend/student-panel/mobile-student-flutter را بخوان و کار اپ موبایل دانش‌آموز را ادامه بده.
+اول وضعیت واقعی را بررسی کن (git هر دو repo فلاتر و studentpanel، merge شدن branchهای studentpanel در origin/stage، و جواب portal-url روی stage) و اگر با سند فرق داشت سند را اصلاح کن.
+- اگر studentpanel روی stage deploy شده بود، کار «الف» را انجام بده.
+- اگر نه، کار «ج» را از TASKLIST.md شروع کن: اول بگو کدام مورد و چرا، بعد انجام بده.
+برای کار جدید در فلاتر یک branch از dev بساز. push و هر تغییر در سرویس‌های بک‌اند فقط با تأیید من. پورتال React را تغییر نده.
 ```
-
-## ۳. ثبت برنامه‌ها در `customer`
-
-پیش از این مرحله: ردیف `fix` در CSV اصلاح شود و آخرین `stage` سرویس `customer` روی محیط مقصد deploy شده باشد. دو مقدار داخل `< >` را پر کنید.
-
-```text
-بخش ۱ از PLAN_APPS_MIGRATION_AND_BUILD.md در frontend/student-panel/mobile-student-flutter را بخوان. CSV را اصلاح کرده‌ام: out/apps_migration/mobile-applications.csv
-- آدرس سرویس customer: <آدرس>  و UserId ثبت‌کننده: <شناسه>
-- اول tools/apps_migration/Import-MobileApplications.ps1 را فقط با -WhatIf اجرا کن و خلاصه را نشان بده.
-- ثبت واقعی را فقط بعد از تأیید من انجام بده. فایل CSV را دوباره نساز.
-```
-
-## ۴. ساخت پوشهٔ tenantها (انجام شد، 2026-12-26)
-
-`tools/apps_migration/new_student_tenants.py` از CSV و آیکون‌های `out/icon` ۱۳۶ پوشه ساخت. هر tenant با CSV و آیکونش تطبیق داده شد.
-اجرای دوباره tenantهای موجود را تغییر نمی‌دهد. همهٔ آیکون‌ها واقعی‌اند.
-
-## ۵. آدرس پورتال از سرور (انجام شد، 2026-12-26)
-
-تصمیم کاربر: آدرس پورتال داخل اپ ثابت نباشد، چون مشتری‌ها دامنه را عوض می‌کنند.
-
-- `studentpanel`: `GET api/v1/mobile-application/portal-url?customerId=`، عمومی. آدرس را مستقیم از `customer` می‌خواند. `data: null` یعنی مشتری پورتال Next ندارد.
-- Flutter: `lib/core/portal/`. رفتار در `CLAUDE.md` آمده است.
-- ترتیب انتشار: اول deploy شدن `studentpanel`، بعد تعریف `API_BASE_URL` در GitHub، بعد انتشار اپ. بدون این متغیر، build اپ اختصاصی خطا می‌دهد (از جمله build پیش‌فرض CI برای afaqdemo).
-- آدرس‌ها (بررسی 2026-12-26): stage برابر `https://api.novin-stage.com/student` و production برابر `https://api.novin-system.com/student`. چک نسخه فقط روی stage جواب می‌دهد؛ `portal-url` هنوز روی هیچ‌کدام deploy نشده است.
-- پیش از انتشار هر اپ، `NextPortalUrl` آن مشتری در `customer` باید پر باشد؛ وگرنه اپ باز نمی‌شود.
-- تست روی دستگاه: شروع عادی، تغییر آدرس در `customer` و شروع دوباره، اجرای اول بدون اینترنت، سرور قطع با آدرس ذخیره‌شده، «تلاش مجدد» روی دامنهٔ از کار افتاده.

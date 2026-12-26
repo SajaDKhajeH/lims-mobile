@@ -45,6 +45,10 @@ const token = await window.flutter_inappwebview.callHandler('push.getToken') // 
 
 - نمایش اعلان وقتی اپ باز است، و باز کردن `callbackUrl` بعد از کلیک: خود اپ انجام می‌دهد.
 
+## اصلاح تنظیمات (مربوط به مرورگر)
+
+مقدار `VITE_FIREBASE_MESSAGING_SENDER_ID` در نسخهٔ منتشرشدهٔ stage با پروژه نمی‌خواند. باید همان عددی باشد که در `VITE_FIREBASE_APP_ID` بین دو `:` اول آمده است (`1:<sender id>:web:...`). بقیهٔ مقدارهایی که بررسی شد (`projectId` و `storageBucket`) درست‌اند.
+
 ## تست پذیرش
 
 - [ ] اپ: بعد از ورود، یک درخواست `notification/devices` با `platform: "Android"` فرستاده می‌شود.

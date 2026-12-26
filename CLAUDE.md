@@ -48,9 +48,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 
 ## Version check / forced update
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
-  Flutter work. `NEXT_SESSION.md` has the prompt for each remaining step. `services/customer` and
-  `services/studentpanel` are done and merged to `stage`. The Flutter part is on this repo's branch
-  `feat/mobile-application-version-check`.
+  Flutter work. `NEXT_SESSION.md` has the current status, open items and next steps of all app work. `services/customer`,
+  `services/studentpanel` and the Flutter part are done and merged (`stage` / `dev`).
 - Splash calls `GET {API_BASE_URL}/api/v1/mobile-application/version-check` (anonymous, 3 s budget, fail-open).
   Defines `APP_BUILD_NUMBER` and `API_BASE_URL` come from `build_tenant.py` (`--api-base-url` / `$API_BASE_URL`,
   CI variable `API_BASE_URL` of the GitHub environment `stage` or `production`, see `.github/CICD.md`); without both no request is sent. A run opened by a payment deep link is
@@ -60,6 +59,14 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - An application is identified by package **and** platform. Compare the base CI build number
   (`--dart-define=APP_BUILD_NUMBER`), never the installed versionCode: split APKs add 1000/2000 to it.
 - The Next code must not depend on the legacy system or the LimsUpdater database.
+
+## Environment traps (this machine)
+- `flutter build` hangs on `Resolving dependencies...` when `pubspec.yaml` is newer than `pubspec.lock` (a branch switch is
+  enough) and the mirror `pub.flutter-io.cn` is down. Run `flutter pub get --offline`, then
+  `touch pubspec.lock .dart_tool/package_config.json`. Use `--no-pub` for `analyze` and `test`.
+- Do not run `flutter upgrade`: the project needs 3.44.8.
+- Emulator `pixel_7_-_api_36` (Play Store image, SDK in `C:/Android/sdk`): start it with `-no-snapshot`. Its snapshot has an old
+  clock, so every TLS call fails with `HandshakeException`.
 
 ## Tech stack
 Flutter 3.44.8 / Dart 3.12 · AGP 9.0.1 · Gradle 9.1.0 · Kotlin 2.3.20 · JDK 17 · NDK 28.2.13676358

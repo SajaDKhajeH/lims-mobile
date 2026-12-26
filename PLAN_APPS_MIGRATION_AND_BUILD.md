@@ -111,7 +111,7 @@ python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifa
 
 ## ۴. کارهای لازم پیش از اولین انتشار
 
-- [ ] **Firebase:** secret با نام `FIREBASE_OPTIONS_JSON` در GitHub ثبت شود. الان وجود ندارد و build از کد فعلی `dev` بدون آن شکست می‌خورد.
+- [ ] **Firebase:** secret با نام `FIREBASE_OPTIONS_JSON` در GitHub با محتوای `firebase.local.json` ثبت شود (پروژهٔ درست، 2026-12-26). الان وجود ندارد و build از کد فعلی `dev` بدون آن شکست می‌خورد.
 - [ ] **کلید امضا:** همان کلید اپ‌های قبلی باشد، وگرنه آپدیت روی اپ نصب‌شده نصب نمی‌شود.
 - [ ] **`VERSION_CODE_OFFSET`** برابر `1000` شود.
 - [x] **بقیهٔ tenantها:** ۱۳۶ پوشه با `tools/apps_migration/new_student_tenants.py` و آیکون واقعی ساخته شد (2026-12-26).
