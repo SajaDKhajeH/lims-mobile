@@ -11,7 +11,7 @@
 | آدرس پورتال از سرور | فلاتر در `dev` است. **`studentpanel` منتظر merge و deploy:** `feat/mobile-application-portal-url` (`c6ed115`). تا آن موقع اپ اختصاصی باز نمی‌شود. بررسی 2026-12-26 ساعت 21:30: `portal-url` روی stage هنوز `404` است. `git fetch` از `git.novin-tools.com` ممکن نشد، پس وضعیت merge از نسخهٔ محلی (ساعت 10:53) است |
 | اصلاح جابه‌جایی آدرس‌ها در `studentpanel` | **منتظر merge:** `fix/customer-portal-url-upsert` (`b4f01b1`). رکوردهای قدیمی اشتباه را درست نمی‌کند |
 | نوتیفیکیشن | فلاتر در `dev` است. **منتظر پورتال:** `docs/frontend-requests/02-push-notifications.md` |
-| لینک کلاس، لینک بیرونی و برگشت پرداخت | سه ایراد اصلاح و روی emulator تست شد. branch محلی `fix/external-links-and-payment-replay`، **منتظر تأیید کاربر برای merge و push** |
+| لینک کلاس، لینک بیرونی و برگشت پرداخت | در `dev` است. سه ایراد اصلاح و روی emulator تست شد |
 | برگشت پرداخت ثبت‌نام و لیمسا | به اپ برنمی‌گردد؛ بک‌اند و پورتال باید تغییر کنند: `docs/frontend-requests/04-start-limsa-payment-return.md` (هنوز فرستاده نشده) |
 | ورود از داخل اپ | منتظر پورتال: `docs/frontend-requests/01-app-login.md` |
 | آپلود، دوربین و ضبط صدا | در `dev` است و روی emulator تست شد. مهلت مجوز میکروفن در چت: `docs/frontend-requests/03-chat-microphone.md` (هنوز فرستاده نشده) |
@@ -28,7 +28,7 @@
 - [x] secret با نام `FIREBASE_OPTIONS_JSON` در GitHub ساخته شد (2026-12-26). build آزمایشی afaqdemo با آن موفق بود (run 7).
 - [x] فرستادن درخواست‌های `docs/frontend-requests/` برای توسعه‌دهندهٔ پورتال (2026-12-26). منتظر انجام و زمان انتشار روی stage.
 - [ ] فرستادن `docs/frontend-requests/03-chat-microphone.md` برای توسعه‌دهندهٔ بستهٔ `chat`.
-- [ ] تأیید merge و push برای `fix/external-links-and-payment-replay`.
+- [x] تأیید merge و push برای `fix/external-links-and-payment-replay` (2026-12-26).
 - [ ] تصمیم دربارهٔ `docs/frontend-requests/04-start-limsa-payment-return.md`: تغییر `studentpanel` و `finance`، راه رساندن `AppPackage` در ثبت‌نام، راه گرفتن `QuizUrl`، و فرستادن آن.
 - [ ] نشان دادن `docs/PLAN_ACADEMY_CARRY_OVER.md` به CTO و تأیید تغییر `customer` و `studentpanel`. جستجو با کد ملی و تأیید QR هم endpoint لازم دارند.
 - [ ] تأیید build آزمایشی `ir.nscom.lims.student` در CI (از `dev`، stage، APK release؛ `versionCode` بعدی 1008) و تست آپدیت روی یک گوشی واقعی که نسخهٔ کافه‌بازار دارد. اطلاعات اپ قدیمی آن گوشی پاک می‌شود.
