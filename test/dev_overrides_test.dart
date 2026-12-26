@@ -1,15 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:student_shell/core/dev/dev_overrides.dart';
-import 'package:student_shell/core/tenant/tenant_config.dart';
-
-TenantConfig _dedicated() => TenantConfig.fromJson({
-      'tenantId': 'ir.nscom.afaqdemo.student',
-      'applicationId': 'ir.nscom.afaqdemo.student',
-      'appName': 'لیمس(دمو)',
-      'appType': 'student',
-      'academyCode': '1327',
-      'web': {'baseUrl': 'https://my.afaqdemo.nscom.ir/'},
-    });
 
 void main() {
   group('acceptsUntrustedCertificate', () {
@@ -38,7 +28,7 @@ void main() {
     });
   });
 
-  group('portalUrl / apply', () {
+  group('portalUrl', () {
     test('ignored in release builds and when unset', () {
       expect(DevOverrides.portalUrl(debug: false, raw: 'https://192.168.65.1:5173/'), isNull);
       expect(DevOverrides.portalUrl(debug: true, raw: ''), isNull);
@@ -49,21 +39,6 @@ void main() {
       expect(DevOverrides.portalUrl(debug: true, raw: 'not a url'), isNull);
       expect(DevOverrides.portalUrl(debug: true, raw: 'https://192.168.65.1:5173/'),
           Uri.parse('https://192.168.65.1:5173/'));
-    });
-
-    test('replaces only the dedicated portal; tenant identity and academy are kept', () {
-      final tenant = DevOverrides.apply(_dedicated(), portalUrl: Uri.parse('https://192.168.65.1:5173/'));
-      final target = tenant.dedicatedTarget!;
-
-      expect(target.baseUri, Uri.parse('https://192.168.65.1:5173/'));
-      expect(target.isAllowedHost(Uri.parse('https://192.168.65.1:5173/login')), isTrue);
-      expect(target.academyCode, '1327');
-      expect(tenant.applicationId, 'ir.nscom.afaqdemo.student');
-    });
-
-    test('no override leaves the tenant unchanged', () {
-      final original = _dedicated();
-      expect(identical(DevOverrides.apply(original, portalUrl: null), original), isTrue);
     });
   });
 }

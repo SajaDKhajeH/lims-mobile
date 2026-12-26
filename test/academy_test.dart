@@ -3,6 +3,7 @@ import 'package:student_shell/core/academy/academy.dart';
 import 'package:student_shell/core/academy/academy_lookup_service.dart';
 import 'package:student_shell/core/academy/academy_qr_parser.dart';
 import 'package:student_shell/core/academy/national_code.dart';
+import 'package:student_shell/core/portal/portal_resolver.dart';
 import 'package:student_shell/core/startup/app_startup.dart';
 import 'package:student_shell/core/tenant/tenant_config.dart';
 
@@ -18,14 +19,14 @@ final _publicTenant = TenantConfig(
   publicConfig: _public,
 );
 
-final _dedicatedTenant = TenantConfig(
+const _dedicatedTenant = TenantConfig(
   tenantId: 'ir.nscom.afaqdemo.student',
   applicationId: 'ir.nscom.afaqdemo.student',
   appName: 'آفاق',
   appType: TenantAppType.student,
   appMode: AppMode.dedicated,
   tokenStorageKey: 'access_token',
-  dedicatedTarget: PortalTarget(baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'), academyCode: '1327'),
+  academyCode: '1327',
 );
 
 final _academy = Academy(id: '1327', name: 'آفاق', baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'));
@@ -112,25 +113,32 @@ void main() {
   });
 
   group('resolveStartupRoute', () {
-    test('dedicated → portal from config', () {
-      final route = resolveStartupRoute(_dedicatedTenant, null);
-      expect(route, isA<OpenPortal>());
-      expect((route as OpenPortal).target.academyCode, '1327');
+    test('dedicated + portal address → portal', () {
+      final target = PortalTarget(baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'), academyCode: '1327');
+      final route = resolveStartupRoute(_dedicatedTenant, portal: PortalFound(target));
+      expect((route as OpenPortal).target, same(target));
+    });
+
+    test('dedicated without a portal address → unavailable, with the reason', () {
+      for (final reason in PortalNotFoundReason.values) {
+        final route = resolveStartupRoute(_dedicatedTenant, portal: PortalNotFound(reason));
+        expect((route as PortalUnavailable).reason, reason);
+      }
     });
 
     test('public + cached academy → portal for that academy', () {
-      final route = resolveStartupRoute(_publicTenant, _academy);
+      final route = resolveStartupRoute(_publicTenant, cachedAcademy: _academy);
       expect(route, isA<OpenPortal>());
       expect((route as OpenPortal).target.baseUri, _academy.baseUri);
     });
 
     test('public + no cached academy → discovery', () {
-      expect(resolveStartupRoute(_publicTenant, null), isA<OpenDiscovery>());
+      expect(resolveStartupRoute(_publicTenant), isA<OpenDiscovery>());
     });
 
     test('public + cached academy no longer on an allowed domain → discovery', () {
       final stale = Academy(id: 'x', name: 'x', baseUri: Uri.parse('https://old-host.example.com/'));
-      expect(resolveStartupRoute(_publicTenant, stale), isA<OpenDiscovery>());
+      expect(resolveStartupRoute(_publicTenant, cachedAcademy: stale), isA<OpenDiscovery>());
     });
   });
 

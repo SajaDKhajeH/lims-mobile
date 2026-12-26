@@ -12,7 +12,6 @@ Map<String, dynamic> _dedicated() => {
       'appType': 'student',
       'academyCode': '1327',
       'web': {
-        'baseUrl': 'https://my.afaqdemo.nscom.ir/',
         'allowedHosts': ['CDN.example.ir'],
       },
     };
@@ -31,42 +30,49 @@ Map<String, dynamic> _public() => {
 
 void main() {
   group('dedicated', () {
-    test('parses with defaults and a portal target', () {
+    test('parses with defaults and the academy, without any portal address', () {
       final config = TenantManager.parse(jsonEncode(_dedicated()));
 
       expect(config.appMode, AppMode.dedicated);
       expect(config.isPublic, isFalse);
       expect(config.tokenStorageKey, 'access_token');
       expect(config.publicConfig, isNull);
-      expect(config.dedicatedTarget!.academyCode, '1327');
-      expect(config.dedicatedTarget!.allowedHosts, {'my.afaqdemo.nscom.ir', 'cdn.example.ir'});
+      expect(config.academyCode, '1327');
+      expect(config.extraHosts, {'CDN.example.ir'});
     });
 
     test('target host allow-list requires https and a listed host', () {
-      final target = TenantManager.parse(jsonEncode(_dedicated())).dedicatedTarget!;
+      final target = PortalTarget(
+        baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'),
+        academyCode: '1327',
+        extraHosts: {'CDN.example.ir'},
+      );
 
       expect(target.isAllowedHost(Uri.parse('https://my.afaqdemo.nscom.ir/x')), isTrue);
       expect(target.isAllowedHost(Uri.parse('http://my.afaqdemo.nscom.ir/x')), isFalse);
+      expect(target.isAllowedHost(Uri.parse('https://cdn.example.ir/a.js')), isTrue);
       expect(target.isAllowedHost(Uri.parse('https://evil.example.com')), isFalse);
     });
 
-    test('rejects non-https baseUrl', () {
-      final json = _dedicated()..['web'] = {'baseUrl': 'http://my.afaqdemo.nscom.ir'};
-      expect(() => TenantManager.parse(jsonEncode(json)), throwsA(isA<TenantConfigException>()));
+    test('web is optional', () {
+      final json = _dedicated()..remove('web');
+      expect(TenantManager.parse(jsonEncode(json)).extraHosts, isEmpty);
     });
 
-    test('requires academyCode', () {
-      final json = _dedicated()..remove('academyCode');
-      expect(() => TenantManager.parse(jsonEncode(json)), throwsA(isA<TenantConfigException>()));
+    test('requires a numeric academyCode', () {
+      for (final code in [null, '', '0', 'TODO', '13 27', '-1']) {
+        final json = _dedicated()..['academyCode'] = code;
+        expect(() => TenantManager.parse(jsonEncode(json)), throwsA(isA<TenantConfigException>()), reason: '$code');
+      }
     });
   });
 
   group('public', () {
-    test('parses public section, no dedicated target', () {
+    test('parses public section, no academy', () {
       final config = TenantManager.parse(jsonEncode(_public()));
 
       expect(config.isPublic, isTrue);
-      expect(config.dedicatedTarget, isNull);
+      expect(config.academyCode, isNull);
       expect(config.publicConfig!.lookupUri, Uri.parse('https://api.nscom.ir/academies/lookup'));
     });
 

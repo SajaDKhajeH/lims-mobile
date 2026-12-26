@@ -42,34 +42,26 @@
         "public"
       ],
       "default": "dedicated",
-      "description": "MIGRATION_SPEC.md §1. dedicated: one academy per binary (needs academyCode + web). public: user picks an academy (needs public)."
+      "description": "MIGRATION_SPEC.md §1. dedicated: one academy per binary (needs academyCode). public: user picks an academy (needs public)."
     },
     "academyCode": {
       "type": "string",
-      "minLength": 1,
-      "description": "Dedicated only. Legacy AcademyId.ToCodeNumber() value."
+      "pattern": "^[1-9][0-9]*$",
+      "description": "Dedicated only. The Next CustomerId, e.g. 1327. The app sends it to studentpanel to get the current portal address, so the address itself is never in this file."
     },
     "web": {
       "type": "object",
-      "required": [
-        "baseUrl"
-      ],
       "additionalProperties": false,
       "properties": {
-        "baseUrl": {
-          "type": "string",
-          "pattern": "^https://",
-          "description": "Portal entry URL."
-        },
         "allowedHosts": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Extra hosts allowed inside the WebView and on the JS bridge (baseUrl host is always allowed)."
+          "description": "Extra hosts allowed inside the WebView and on the JS bridge (the portal's own host is always allowed)."
         }
       },
-      "description": "Dedicated only."
+      "description": "Dedicated only, optional."
     },
     "public": {
       "type": "object",
@@ -146,8 +138,7 @@
       },
       "else": {
         "required": [
-          "academyCode",
-          "web"
+          "academyCode"
         ]
       }
     }

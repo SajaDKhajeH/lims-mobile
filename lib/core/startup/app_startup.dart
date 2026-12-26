@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../networking/connectivity_service.dart';
 import '../academy/academy.dart';
 import '../academy/academy_store.dart';
-import '../dev/dev_overrides.dart';
+import '../portal/portal_resolver.dart';
 import '../push/push_service.dart';
 import '../tenant/tenant_config.dart';
 import '../tenant/tenant_manager.dart';
@@ -17,7 +17,7 @@ sealed class StartupRoute {
   const StartupRoute();
 }
 
-/// Open the portal: dedicated tenant, or public tenant with a saved academy.
+/// Open the portal: dedicated tenant with a known address, or public tenant with a saved academy.
 class OpenPortal extends StartupRoute {
   const OpenPortal(this.target, {this.academy});
   final PortalTarget target;
@@ -29,12 +29,24 @@ class OpenDiscovery extends StartupRoute {
   const OpenDiscovery();
 }
 
+/// Dedicated tenant whose portal address is not known; the user can retry.
+class PortalUnavailable extends StartupRoute {
+  const PortalUnavailable(this.reason);
+  final PortalNotFoundReason reason;
+}
+
 /// MIGRATION_SPEC.md §1 routing rules, kept pure so they are unit-tested:
-///   Dedicated                      → WebView
+///   Dedicated + portal address     → WebView
+///   Dedicated + no portal address  → error with retry
 ///   Public + cached academy        → WebView (cached academy)
 ///   Public + no cached academy     → Academy Discovery
-StartupRoute resolveStartupRoute(TenantConfig tenant, Academy? cachedAcademy) {
-  if (!tenant.isPublic) return OpenPortal(tenant.dedicatedTarget!);
+StartupRoute resolveStartupRoute(TenantConfig tenant, {Academy? cachedAcademy, PortalResolution? portal}) {
+  if (!tenant.isPublic) {
+    return switch (portal!) {
+      PortalFound(:final target) => OpenPortal(target),
+      PortalNotFound(:final reason) => PortalUnavailable(reason),
+    };
+  }
   if (cachedAcademy != null && tenant.publicConfig!.isAllowedAcademyUri(cachedAcademy.baseUri)) {
     return OpenPortal(cachedAcademy.toTarget(), academy: cachedAcademy);
   }
@@ -69,12 +81,14 @@ class AppStartup {
     required this.connectivity,
     required this.academyStore,
     required this.pushService,
+    required this.portalResolver,
     this.versionCheckFor,
   });
 
   final ConnectivityService connectivity;
   final AcademyStore academyStore;
   final PushService pushService;
+  final PortalResolver portalResolver;
 
   /// Builds the version check for the loaded tenant; null (or a null result)
   /// means no check, e.g. a build without APP_BUILD_NUMBER / API_BASE_URL.
@@ -96,22 +110,27 @@ class AppStartup {
     final minimum = Future<void>.delayed(minimumSplash);
 
     // 1. Load + validate tenant_config.json (throws TenantConfigException).
-    //    Debug builds may point a dedicated tenant at a local portal (DEV_PORTAL_URL).
-    final tenant = DevOverrides.apply((await TenantManager.load()).config);
+    final tenant = (await TenantManager.load()).config;
     onTenantLoaded?.call(tenant);
 
-    // 2-5 in parallel: FCM, cached academy (public only), connectivity, version check.
+    // 2-6 in parallel: FCM, cached academy (public only), connectivity, version check,
+    // portal address (dedicated only).
     final results = await Future.wait<Object?>([
       pushService.initialize().timeout(pushWaitBudget, onTimeout: () {}),
       tenant.isPublic ? academyStore.load() : Future<Academy?>.value(),
       connectivity.start(),
       checkForUpdate(versionCheckFor?.call(tenant)),
+      tenant.isPublic ? Future<PortalResolution?>.value() : portalResolver.resolve(tenant),
     ]);
     await minimum;
 
     return StartupResult(
       tenant: tenant,
-      route: resolveStartupRoute(tenant, results[1] as Academy?),
+      route: resolveStartupRoute(
+        tenant,
+        cachedAcademy: results[1] as Academy?,
+        portal: results[4] as PortalResolution?,
+      ),
       update: results[3] as AppUpdate?,
     );
   }

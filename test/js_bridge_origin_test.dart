@@ -11,14 +11,14 @@ import 'package:student_shell/core/tenant/tenant_config.dart';
 void main() {
   JsBridge bridgeFor(String baseUrl) {
     final target = PortalTarget(baseUri: Uri.parse(baseUrl), academyCode: '1327');
-    final tenant = TenantConfig(
+    const tenant = TenantConfig(
       tenantId: 'ir.nscom.afaqdemo.student',
       applicationId: 'ir.nscom.afaqdemo.student',
       appName: 'لیمس(دمو)',
       appType: TenantAppType.student,
       appMode: AppMode.dedicated,
       tokenStorageKey: 'access_token',
-      dedicatedTarget: target,
+      academyCode: '1327',
     );
     return JsBridge(
       tenant: tenant,

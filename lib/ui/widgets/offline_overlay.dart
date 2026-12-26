@@ -9,6 +9,8 @@ class OfflineOverlay extends StatelessWidget {
     super.key,
     required this.isDeviceOffline,
     required this.onRetry,
+    this.isRetrying = false,
+    this.serverMessage,
     this.onSwitchAcademy,
   });
 
@@ -16,6 +18,12 @@ class OfflineOverlay extends StatelessWidget {
   /// up but the page failed to load (server down, DNS, timeout).
   final bool isDeviceOffline;
   final VoidCallback onRetry;
+
+  /// Disables the button and shows progress while a retry is running.
+  final bool isRetrying;
+
+  /// Replaces the default text while the device is online.
+  final String? serverMessage;
 
   /// Public mode: lets the user leave an academy whose portal is unreachable.
   final VoidCallback? onSwitchAcademy;
@@ -27,7 +35,7 @@ class OfflineOverlay extends StatelessWidget {
     final title = isDeviceOffline ? 'اتصال اینترنت برقرار نیست' : 'دسترسی به سرور ممکن نیست';
     final message = isDeviceOffline
         ? 'لطفاً اتصال اینترنت دستگاه را بررسی کنید و دوباره تلاش کنید.'
-        : 'در بارگذاری صفحه مشکلی پیش آمد. چند لحظه بعد دوباره تلاش کنید.';
+        : serverMessage ?? 'در بارگذاری صفحه مشکلی پیش آمد. چند لحظه بعد دوباره تلاش کنید.';
 
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
@@ -63,7 +71,15 @@ class OfflineOverlay extends StatelessWidget {
                   const SizedBox(height: AppSpacing.lg),
                   SizedBox(
                     width: double.infinity,
-                    child: FilledButton(onPressed: onRetry, child: const Text('تلاش مجدد')),
+                    child: FilledButton(
+                      onPressed: isRetrying ? null : onRetry,
+                      child: isRetrying
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                            )
+                          : const Text('تلاش مجدد'),
+                    ),
                   ),
                   if (onSwitchAcademy != null) ...[
                     const SizedBox(height: AppSpacing.sm),

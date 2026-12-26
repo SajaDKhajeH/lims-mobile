@@ -12,6 +12,9 @@ from unittest import mock
 from build_system import build_tenant as builder
 
 
+API = ("--api-base-url", "https://api.unit.invalid")
+
+
 class ProjectTestCase(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -27,7 +30,6 @@ class ProjectTestCase(unittest.TestCase):
             "appType": "student",
             "appMode": "dedicated",
             "academyCode": "123",
-            "web": {"baseUrl": "https://unit.invalid"},
         }
         (self.tenant_dir / "tenant_config.json").write_text(json.dumps(self.config), encoding="utf-8")
         for density in builder.ICON_DENSITIES:
@@ -223,13 +225,14 @@ class TenantPipelineTests(ProjectTestCase):
                 produced.parent.mkdir(parents=True, exist_ok=True)
                 produced.write_bytes(b"unit-artifact")
                 with mock.patch.object(builder, "run_flutter", return_value=0) as flutter:
-                    self.assertEqual(builder.main(self.main_args("--artifact", kind, "--firebase-config", str(override))), 0)
+                    self.assertEqual(builder.main(self.main_args(
+                        "--artifact", kind, "--firebase-config", str(override), *API)), 0)
                 command = flutter.call_args.args[0]
                 self.assertEqual(command[:3], ["build", kind, "--debug"])
                 self.assertIn(f"--dart-define-from-file={override}", command)
                 self.assertIn("--dart-define=APP_VERSION=3.0.0", command)
                 self.assertIn("--dart-define=APP_BUILD_NUMBER=1", command)
-                self.assertFalse(any(a.startswith("--dart-define=API_BASE_URL") for a in command))
+                self.assertIn("--dart-define=API_BASE_URL=https://api.unit.invalid", command)
                 self.assert_no_option_values(" ".join(command))
                 final = builder.OUT_DIR / self.tenant_id / f"{self.tenant_id}-3.0.0-debug{produced.suffix}"
                 self.assertEqual(final.read_bytes(), b"unit-artifact")
@@ -242,7 +245,7 @@ class TenantPipelineTests(ProjectTestCase):
             with self.subTest(path=path):
                 self.write_options(path=path)
                 with mock.patch.object(builder, "run_flutter", return_value=0) as flutter:
-                    self.assertEqual(builder.main(self.main_args("--run", *arguments)), 0)
+                    self.assertEqual(builder.main(self.main_args("--run", *API, *arguments)), 0)
                 command = flutter.call_args.args[0]
                 self.assertEqual(command[:2], ["run", "--debug"])
                 self.assertIn(f"--dart-define-from-file={path}", command)
@@ -283,6 +286,8 @@ class VersionCheckDefineTests(ProjectTestCase):
 
     def flutter_command(self, *extra):
         self.write_options()
+        if "API_BASE_URL" not in os.environ:
+            extra = (*API, *extra)
         with mock.patch.object(builder, "run_flutter", return_value=0) as flutter:
             self.assertEqual(builder.main(self.main_args("--run", *extra)), 0)
         return flutter.call_args.args[0]
@@ -336,6 +341,45 @@ class VersionCheckDefineTests(ProjectTestCase):
         self.assertEqual(builder.main(self.main_args("--validate-only")), 0)
         self.flutter_command()
         self.assertNotIn("API_BASE_URL is empty", self.output.getvalue())
+
+
+class PortalAddressTests(ProjectTestCase):
+    """Dedicated apps ask the server for their portal address; it is never in the config."""
+
+    def write_config(self, **changes):
+        config = {k: v for k, v in {**self.config, **changes}.items() if v is not None}
+        (self.tenant_dir / "tenant_config.json").write_text(json.dumps(config), encoding="utf-8")
+
+    def errors(self, **changes):
+        self.write_config(**changes)
+        return builder.validate_tenant(builder.load_tenant(self.tenant_id), require_signing=False)
+
+    def test_config_has_no_portal_address(self):
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.errors(web={"allowedHosts": []}), [])
+        self.assertTrue(any("web.baseUrl" in e for e in self.errors(web={"baseUrl": "https://unit.invalid"})))
+
+    def test_academy_code_must_be_a_customer_id(self):
+        for value in ("abc", "0", "12 3", "TODO"):
+            with self.subTest(value=value):
+                self.assertTrue(any("academyCode" in e for e in self.errors(academyCode=value)))
+
+    def test_dedicated_build_and_run_need_the_api(self):
+        self.write_options()
+        for extra in (("--artifact", "apk"), ("--run",)):
+            with self.subTest(extra=extra), mock.patch.object(builder, "run_flutter", return_value=0) as flutter:
+                self.assertEqual(builder.main(self.main_args(*extra)), 1)
+                flutter.assert_not_called()
+        self.assertIn("a dedicated app could not find its portal", self.output.getvalue())
+        # DEV_PORTAL_URL runs stage first and then call flutter directly (Deploy-Local.md).
+        self.assertEqual(builder.main(self.main_args("--stage-only")), 0)
+        self.assertEqual(builder.main(self.main_args("--validate-only")), 0)
+
+    def test_public_run_works_without_the_api(self):
+        self.write_options()
+        self.write_config(appMode="public", academyCode=None, public={"allowedDomains": ["unit.invalid"]})
+        with mock.patch.object(builder, "run_flutter", return_value=0):
+            self.assertEqual(builder.main(self.main_args("--run")), 0)
 
 
 if __name__ == "__main__":

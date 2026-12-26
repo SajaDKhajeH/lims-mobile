@@ -6,6 +6,7 @@ import 'core/academy/academy.dart';
 import 'core/academy/academy_lookup_service.dart';
 import 'core/academy/academy_store.dart';
 import 'core/payment/payment_link_service.dart';
+import 'core/portal/portal_resolver.dart';
 import 'core/push/push_service.dart';
 import 'core/startup/app_startup.dart';
 import 'core/storage/session_store.dart';
@@ -16,6 +17,7 @@ import 'core/update/update_prompt_store.dart';
 import 'core/update/version_check_service.dart';
 import 'networking/connectivity_service.dart';
 import 'ui/discovery/academy_discovery_screen.dart';
+import 'ui/shell/portal_unavailable_screen.dart';
 import 'ui/shell/web_shell_screen.dart';
 import 'ui/splash/splash_screen.dart';
 import 'ui/theme/app_theme.dart';
@@ -25,7 +27,8 @@ import 'ui/update/optional_update_dialog.dart';
 
 /// Root widget and navigation (MIGRATION_SPEC.md §1):
 ///
-///   Splash ─┬─ dedicated                     → WebView
+///   Splash ─┬─ dedicated + portal address    → WebView
+///           ├─ dedicated + no portal address → PortalUnavailable → (retry) WebView
 ///           ├─ public + cached academy       → WebView
 ///           └─ public + no cached academy    → AcademyDiscovery → WebView
 ///
@@ -43,6 +46,7 @@ class StudentShellApp extends StatefulWidget {
     required this.academyStore,
     required this.connectivity,
     required this.pushService,
+    required this.portalResolver,
     required this.paymentLinks,
     required this.appVersion,
     required this.updatePromptStore,
@@ -54,6 +58,7 @@ class StudentShellApp extends StatefulWidget {
   final AcademyStore academyStore;
   final ConnectivityService connectivity;
   final PushService pushService;
+  final PortalResolver portalResolver;
   final PaymentLinkService paymentLinks;
   final String appVersion;
   final UpdatePromptStore updatePromptStore;
@@ -73,6 +78,7 @@ class _StudentShellAppState extends State<StudentShellApp> {
     connectivity: widget.connectivity,
     academyStore: widget.academyStore,
     pushService: widget.pushService,
+    portalResolver: widget.portalResolver,
     versionCheckFor: widget.versionCheckFor,
   );
 
@@ -106,7 +112,27 @@ class _StudentShellAppState extends State<StudentShellApp> {
         _openPortal(result.tenant, target);
       case OpenDiscovery():
         _openDiscovery(result.tenant);
+      case PortalUnavailable(:final reason):
+        _openPortalUnavailable(result.tenant, reason);
     }
+  }
+
+  void _openPortalUnavailable(TenantConfig tenant, PortalNotFoundReason reason) {
+    _replaceWith(PortalUnavailableScreen(
+      reason: reason,
+      connectivity: widget.connectivity,
+      resolve: () => widget.portalResolver.resolve(tenant),
+      onFound: (target) => _openPortal(tenant, target),
+    ));
+  }
+
+  /// The page of a dedicated app failed to load: the academy may have moved.
+  /// Returns true when the portal was reopened at a new address.
+  Future<bool> _reopenIfPortalMoved(TenantConfig tenant, PortalTarget current) async {
+    final resolution = await widget.portalResolver.resolve(tenant);
+    if (!mounted || resolution is! PortalFound || resolution.target.baseUri == current.baseUri) return false;
+    _openPortal(tenant, resolution.target);
+    return true;
   }
 
   void _openForceUpdate(StartupResult result, AppUpdate update) {
@@ -152,6 +178,7 @@ class _StudentShellAppState extends State<StudentShellApp> {
       paymentLinks: widget.paymentLinks,
       appVersion: widget.appVersion,
       onSwitchAcademy: tenant.isPublic ? () => _confirmSwitchAcademy(tenant) : null,
+      reopenIfPortalMoved: tenant.isPublic ? null : () => _reopenIfPortalMoved(tenant, target),
     ));
   }
 

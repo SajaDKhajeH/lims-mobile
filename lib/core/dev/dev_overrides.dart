@@ -2,13 +2,11 @@ import 'dart:io' show InternetAddress, InternetAddressType;
 
 import 'package:flutter/foundation.dart';
 
-import '../tenant/tenant_config.dart';
-
 /// Local-development overrides. **Inert in release and profile builds** (`kDebugMode` is
 /// a compile-time constant there), so none of this can weaken a shipped app.
 ///
-/// Point a dedicated tenant at a portal running on your machine without editing the tenant
-/// registry, tests or production code:
+/// Point a dedicated tenant at a portal running on your machine, without asking the server
+/// for the academy's address (PortalResolver.overrideUri):
 ///
 ///   flutter run --dart-define=DEV_PORTAL_URL=https://192.168.65.1:5173/
 ///
@@ -20,23 +18,12 @@ abstract final class DevOverrides {
   static Uri? portalUrl({bool debug = kDebugMode, String raw = _portalUrl}) {
     if (!debug || raw.isEmpty) return null;
     final uri = Uri.tryParse(raw);
-    // Same rule as TenantConfig: the shell only loads https (bridge, cookies, mixed content).
+    // A port and path are fine here; the shell only loads https (bridge, cookies, mixed content).
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       debugPrint('DevOverrides: ignoring DEV_PORTAL_URL "$raw" (must be an absolute https URL)');
       return null;
     }
     return uri;
-  }
-
-  /// Applies [portalUrl] to a dedicated tenant. Public tenants are returned unchanged.
-  static TenantConfig apply(TenantConfig tenant, {Uri? portalUrl}) {
-    final url = portalUrl ?? DevOverrides.portalUrl();
-    final target = tenant.dedicatedTarget;
-    if (url == null || target == null) return tenant;
-    debugPrint('DevOverrides: dedicated portal -> $url (debug build only)');
-    return tenant.withDedicatedTarget(
-      PortalTarget(baseUri: url, academyCode: target.academyCode, extraHosts: target.allowedHosts),
-    );
   }
 
   /// Whether a TLS certificate the device does not trust may be accepted for [host].

@@ -59,7 +59,7 @@ Repository **variables** (Variables tab):
 
 | Variable | Value |
 |---|---|
-| `API_BASE_URL` | Public studentpanel root, https, without `/api/v1`. Not a secret. Empty: the app never checks for updates (release builds log a warning) |
+| `API_BASE_URL` | Public studentpanel root, https, without `/api/v1`, on a domain Novin owns. Not a secret. **Required for dedicated tenants** (the app gets its portal address from it; the build fails when empty). Public tenants without it never check for updates |
 | `VERSION_CODE_OFFSET` | Optional, default 0 |
 
 ### Shared Firebase options

@@ -19,11 +19,10 @@ void main() {
       'appName': 'لیمس(دمو)',
       'appType': 'student',
       'academyCode': '1327',
-      'web': {'baseUrl': 'https://192.168.65.1:5173/'},
     });
     final bridge = JsBridge(
       tenant: tenant,
-      target: tenant.dedicatedTarget!,
+      target: PortalTarget(baseUri: Uri.parse('https://192.168.65.1:5173/'), academyCode: tenant.academyCode!),
       sessionStore: SessionStore(),
       pushService: PushService(),
       paymentLinks: PaymentLinkService(const Stream<Uri>.empty()),

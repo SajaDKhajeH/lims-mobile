@@ -6,10 +6,6 @@
   "appType": "student",
   "appMode": "dedicated",
   "academyCode": "1327",
-  "web": {
-    "baseUrl": "https://my.afaqdemo.nscom.ir/",
-    "allowedHosts": []
-  },
   "bridge": {
     "tokenStorageKey": "access_token"
   },

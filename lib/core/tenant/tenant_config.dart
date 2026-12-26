@@ -14,7 +14,7 @@ enum TenantAppType {
 
 /// MIGRATION_SPEC.md §1 tenant modes.
 enum AppMode {
-  /// One academy per binary; the portal URL is fixed in the config.
+  /// One academy per binary; its portal URL is looked up at startup (PortalResolver).
   dedicated,
 
   /// The general app (ir.nscom.lims.student): the user picks an academy via
@@ -28,7 +28,7 @@ enum AppMode {
       };
 }
 
-/// What the WebView loads and which hosts it trusts. Comes from the config in
+/// What the WebView loads and which hosts it trusts. Comes from the server in
 /// dedicated mode and from the selected academy in public mode.
 class PortalTarget {
   PortalTarget({
@@ -79,7 +79,8 @@ class TenantConfig {
     required this.appType,
     required this.appMode,
     required this.tokenStorageKey,
-    this.dedicatedTarget,
+    this.academyCode,
+    this.extraHosts = const {},
     this.publicConfig,
     this.primaryColorOverride,
   });
@@ -99,8 +100,12 @@ class TenantConfig {
   /// localStorage key the web app reads its session token from.
   final String tokenStorageKey;
 
-  /// Non-null exactly when [appMode] is [AppMode.dedicated].
-  final PortalTarget? dedicatedTarget;
+  /// The Next CustomerId of the academy, which never changes when the academy
+  /// moves its portal. Non-null exactly when [appMode] is [AppMode.dedicated].
+  final String? academyCode;
+
+  /// Dedicated only: hosts trusted besides the portal's own host.
+  final Set<String> extraHosts;
 
   /// Non-null exactly when [appMode] is [AppMode.public].
   final PublicConfig? publicConfig;
@@ -110,25 +115,12 @@ class TenantConfig {
 
   bool get isPublic => appMode == AppMode.public;
 
-  /// Copy with a different dedicated portal (used by debug-only DevOverrides).
-  TenantConfig withDedicatedTarget(PortalTarget target) => TenantConfig(
-        tenantId: tenantId,
-        applicationId: applicationId,
-        appName: appName,
-        appType: appType,
-        appMode: appMode,
-        tokenStorageKey: tokenStorageKey,
-        dedicatedTarget: target,
-        publicConfig: publicConfig,
-        primaryColorOverride: primaryColorOverride,
-      );
-
   /// Parses and validates the raw JSON. Throws [TenantConfigException] with a
   /// field-specific message so a broken tenant fails loudly at startup (and in
   /// CI, where the build script runs the same checks).
   factory TenantConfig.fromJson(Map<String, dynamic> json) {
-    String requireString(String key, [Map<String, dynamic>? source]) {
-      final value = (source ?? json)[key];
+    String requireString(String key) {
+      final value = json[key];
       if (value is! String || value.trim().isEmpty) {
         throw TenantConfigException('Missing or empty "$key"');
       }
@@ -139,23 +131,17 @@ class TenantConfig {
     final bridge = json['bridge'] as Map<String, dynamic>? ?? const {};
     final branding = json['branding'] as Map<String, dynamic>? ?? const {};
 
-    PortalTarget? dedicatedTarget;
+    String? academyCode;
+    var extraHosts = const <String>{};
     PublicConfig? publicConfig;
 
     if (appMode == AppMode.dedicated) {
-      final web = json['web'];
-      if (web is! Map<String, dynamic>) {
-        throw const TenantConfigException('Dedicated tenants need a "web" section');
+      academyCode = requireString('academyCode');
+      if (!RegExp(r'^[1-9][0-9]*$').hasMatch(academyCode)) {
+        throw TenantConfigException('"academyCode" must be the numeric CustomerId, got "$academyCode"');
       }
-      final baseUri = Uri.tryParse(requireString('baseUrl', web));
-      if (baseUri == null || baseUri.scheme != 'https' || baseUri.host.isEmpty) {
-        throw const TenantConfigException('"web.baseUrl" must be an absolute https URL');
-      }
-      dedicatedTarget = PortalTarget(
-        baseUri: baseUri,
-        academyCode: requireString('academyCode'),
-        extraHosts: (web['allowedHosts'] as List<dynamic>? ?? const []).whereType<String>().toSet(),
-      );
+      final web = json['web'] as Map<String, dynamic>? ?? const {};
+      extraHosts = (web['allowedHosts'] as List<dynamic>? ?? const []).whereType<String>().toSet();
     } else {
       final public = json['public'];
       if (public is! Map<String, dynamic>) {
@@ -186,7 +172,8 @@ class TenantConfig {
       tokenStorageKey: (bridge['tokenStorageKey'] as String?)?.trim().isNotEmpty == true
           ? (bridge['tokenStorageKey'] as String).trim()
           : 'access_token',
-      dedicatedTarget: dedicatedTarget,
+      academyCode: academyCode,
+      extraHosts: extraHosts,
       publicConfig: publicConfig,
       primaryColorOverride: _parseHexColor(branding['primaryColor'] as String?),
     );

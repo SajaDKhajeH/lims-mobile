@@ -18,7 +18,8 @@ tenants/
 
 The folder name equals the `applicationId`, which is also how the legacy
 `Icon/mipmap-*/<package>.png` files are named, so migration is a rename.
-Tenant config and schema stay unchanged; no Firebase values belong in either.
+No Firebase values and no portal address belong in the tenant config.
+`tools/apps_migration/new_student_tenants.py` created the migrated student tenants from the apps CSV.
 
 ## What gets injected per tenant
 
@@ -29,7 +30,7 @@ Tenant config and schema stay unchanged; no Firebase values belong in either.
 | `android/app/tenant_generated/res/mipmap-*` (ignored) | Launcher icons (build-type res overlay) |
 | `assets/branding/` (ignored except `.gitkeep`) | In-app branding |
 
-## Version check defines
+## Shared defines (portal address and version check)
 
 Every `flutter build` and `flutter run` started by the builder also gets (PLAN_VERSION_CHECK.md §2.5, §2.6):
 
@@ -40,9 +41,12 @@ Every `flutter build` and `flutter run` started by the builder also gets (PLAN_V
 | `API_BASE_URL` | `--api-base-url` / `$API_BASE_URL` | Public studentpanel root, https, without `/api/v1` (same value as the portal's `VITE_STUDENT_BASE_URL`) |
 
 The app compares `N`, never its installed versionCode: per-ABI APKs get `1000+N` / `2000+N`.
-`API_BASE_URL` is one value for all tenants. Without it (or without `APP_BUILD_NUMBER`, e.g. a plain
-`flutter run`) the app sends no request. An invalid value stops the builder; an empty value in a release
-build only prints a warning.
+`API_BASE_URL` is one value for all tenants and must be a domain Novin owns. An invalid value stops the builder.
+
+- **Dedicated tenants cannot be built or run without it**: the app asks this service for the current portal
+  address of its `academyCode` (CustomerId). `--validate-only` and `--stage-only` work without it.
+- Without it, or without `APP_BUILD_NUMBER` (e.g. a plain `flutter run`), there is no version check. A release
+  build of a public tenant only prints a warning.
 
 ## Shared Firebase options
 
@@ -167,7 +171,7 @@ defines, and applies the Maven mirror that a plain `flutter run` lacks. The priv
 
 ```bash
 # Dedicated (one academy, opens its portal directly)
-python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --api-base-url https://<studentpanel>
 
 # Public (academy discovery: national code / QR)
 python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug

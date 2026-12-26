@@ -32,6 +32,7 @@ class WebShellScreen extends StatefulWidget {
     required this.paymentLinks,
     required this.appVersion,
     this.onSwitchAcademy,
+    this.reopenIfPortalMoved,
   });
 
   final TenantConfig tenant;
@@ -44,6 +45,10 @@ class WebShellScreen extends StatefulWidget {
 
   /// Public mode only: leave the current academy and return to discovery.
   final Future<void> Function()? onSwitchAcademy;
+
+  /// Dedicated mode only: asks the server for the portal address again and
+  /// replaces this screen when it changed (then returns true).
+  final Future<bool> Function()? reopenIfPortalMoved;
 
   @override
   State<WebShellScreen> createState() => _WebShellScreenState();
@@ -84,6 +89,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
   InAppWebViewController? _controller;
   double _progress = 0;
   bool _mainFrameFailed = false;
+  bool _retrying = false;
   DateTime? _lastBackPress;
 
   /// The back history is cleared once the next navigation has finished (see
@@ -116,7 +122,15 @@ class _WebShellScreenState extends State<WebShellScreen> {
   }
 
   Future<void> _retry() async {
-    setState(() => _mainFrameFailed = false);
+    if (_retrying) return;
+    setState(() => _retrying = true);
+    // The overlay stays until this is done, over the WebView's error page.
+    final reopened = await widget.reopenIfPortalMoved?.call() ?? false;
+    if (reopened || !mounted) return;
+    setState(() {
+      _retrying = false;
+      _mainFrameFailed = false;
+    });
     final controller = _controller;
     if (controller == null) return;
     final current = await controller.getUrl();
@@ -256,6 +270,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
                     Positioned.fill(
                       child: OfflineOverlay(
                         isDeviceOffline: !widget.connectivity.isOnline,
+                        isRetrying: _retrying,
                         onRetry: _retry,
                         onSwitchAcademy: widget.onSwitchAcademy,
                       ),

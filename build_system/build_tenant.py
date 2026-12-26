@@ -11,10 +11,11 @@ Builds one signed artifact per requested tenant from a single codebase.
         --tenants ir.nscom.lims.student,ir.mehreghlid.student \
         --version-name 3.0.0 --version-code 300
 
-    # Stage a tenant and flutter run it locally
+    # Stage a tenant and flutter run it locally (dedicated tenants also need API_BASE_URL)
     python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug
 
-    # Version check (PLAN_VERSION_CHECK.md): the public studentpanel root, shared by all tenants
+    # The public studentpanel root, shared by all tenants: portal address lookup (required for
+    # dedicated tenants) and version check (PLAN_VERSION_CHECK.md)
     API_BASE_URL=https://<studentpanel host> python build_system/build_tenant.py --tenants all
 
     # Unsigned test build (no keystore needed)
@@ -227,9 +228,10 @@ def validate_tenant(tenant: Tenant, *, require_signing: bool) -> list[str]:
     if app_mode == "dedicated":
         if str(c.get("academyCode", "")).startswith("TODO"):
             errors.append('"academyCode" is still a TODO placeholder')
-        base_url = c.get("web", {}).get("baseUrl", "")
-        if not isinstance(base_url, str) or not base_url.startswith("https://"):
-            errors.append('"web.baseUrl" must be an https URL')
+        elif c.get("academyCode") and not re.fullmatch(r"[1-9][0-9]*", str(c["academyCode"])):
+            errors.append('"academyCode" must be the numeric CustomerId')
+        if "baseUrl" in c.get("web", {}):
+            errors.append('"web.baseUrl" is not supported: the app gets the portal address from the server')
     elif app_mode == "public":
         public = c.get("public")
         if not isinstance(public, dict):
@@ -469,8 +471,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--version-name", default=os.environ.get("VERSION_NAME", "3.0.0"))
     p.add_argument("--version-code", type=int, default=int(os.environ.get("VERSION_CODE", "1")))
     p.add_argument("--api-base-url", default=os.environ.get("API_BASE_URL", ""),
-                   help="Public studentpanel root for the version check, e.g. https://host (no /api/v1). "
-                        "Defaults to $API_BASE_URL. Empty: the app does not check for updates.")
+                   help="Public studentpanel root, e.g. https://host (no /api/v1). Defaults to $API_BASE_URL. "
+                        "Required to build or run dedicated tenants, which ask it for their portal address. "
+                        "Empty: the app does not check for updates.")
     p.add_argument("--artifact", choices=("apk", "appbundle"), default="appbundle")
     p.add_argument("--mode", choices=("release", "debug"), default="release",
                    help="Build mode. Release requires SIGNING_<PROFILE>_* env vars; debug does not.")
@@ -533,6 +536,10 @@ def main(argv: list[str]) -> int:
         try:
             tenant = load_tenant(tenant_id)
             errors = validate_tenant(tenant, require_signing=require_signing)
+            if (building or args.run) and tenant.config.get("appMode", "dedicated") == "dedicated" \
+                    and not args.api_base_url:
+                errors.append("API_BASE_URL is empty: a dedicated app could not find its portal "
+                              "(set it, or pass --api-base-url)")
             if errors:
                 result.status, result.errors = "invalid", errors
             elif args.validate_only:

@@ -5,8 +5,12 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'core/academy/academy_store.dart';
 import 'core/config/app_environment.dart';
+import 'core/dev/dev_overrides.dart';
 import 'core/firebase/firebase_bootstrap.dart';
 import 'core/payment/payment_link_service.dart';
+import 'core/portal/portal_resolver.dart';
+import 'core/portal/portal_url_service.dart';
+import 'core/portal/portal_url_store.dart';
 import 'core/push/push_service.dart';
 import 'core/storage/session_store.dart';
 import 'core/update/update_launcher.dart';
@@ -31,7 +35,8 @@ Future<void> main() async {
   await FirebaseBootstrap.initialize();
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-  // APP_BUILD_NUMBER / API_BASE_URL; without both the version check is off.
+  // APP_BUILD_NUMBER / API_BASE_URL. The version check needs both; a dedicated
+  // app needs API_BASE_URL to find its portal.
   final environment = AppEnvironment.fromDefines();
 
   runApp(
@@ -40,6 +45,12 @@ Future<void> main() async {
       academyStore: AcademyStore(),
       connectivity: ConnectivityService(),
       pushService: PushService(),
+      portalResolver: PortalResolver(
+        service: PortalUrlService.forEnvironment(environment),
+        store: SecurePortalUrlStore(),
+        // Debug builds may use a local portal (DEV_PORTAL_URL).
+        overrideUri: DevOverrides.portalUrl(),
+      ),
       paymentLinks: paymentLinks,
       appVersion: _appVersion,
       updatePromptStore: SecureUpdatePromptStore(),
