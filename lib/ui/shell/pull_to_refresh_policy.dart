@@ -7,10 +7,8 @@ import '../../core/tenant/tenant_config.dart';
 /// repeat a payment step. A new portal page has none until it is added here.
 const _refreshablePages = {
   'dashboard',
-  'my-class',
   'transaction',
   'wallet',
-  'academic-report',
   'notification',
   'quiz',
   'educational-file',
@@ -18,10 +16,14 @@ const _refreshablePages = {
   'about',
 };
 
-/// Whether pulling down on the page at [url] may reload it. Pages below a
-/// listed one count too (`/my-class/12/session/3`).
+/// The same, including the pages below them (`/my-class/12/session/3`).
+const _refreshableSections = {'my-class', 'academic-report'};
+
+/// Whether pulling down on the page at [url] may reload it.
 bool isRefreshablePage(Uri? url, PortalTarget target) {
   if (url == null || !target.isAllowedHost(url)) return false;
-  final segments = url.pathSegments.where((segment) => segment.isNotEmpty);
-  return segments.isNotEmpty && _refreshablePages.contains(segments.first);
+  final segments = url.pathSegments.where((segment) => segment.isNotEmpty).toList();
+  if (segments.isEmpty) return false;
+  return _refreshableSections.contains(segments.first) ||
+      (segments.length == 1 && _refreshablePages.contains(segments.first));
 }

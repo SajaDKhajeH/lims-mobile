@@ -29,6 +29,7 @@ void main() {
       'payment-gateway/recipt',
       'l/some-key',
       'dashboard-new',
+      'quiz/123',
     ]) {
       expect(refreshable('https://my.academy.ir/$path'), isFalse, reason: path);
     }
