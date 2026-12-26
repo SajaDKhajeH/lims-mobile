@@ -11,6 +11,14 @@ class MainActivity : FlutterActivity() {
         super.startActivityForResult(it, CameraChooser.PLUGIN_REQUEST, null)
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Android restores the activity with the intent that first started it. If that was a payment
+        // link, it was handled long ago; without this the student sees the old payment result again.
+        // A new link comes through onNewIntent. Before super: the plugins read the intent there.
+        if (savedInstanceState != null) intent?.data = null
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         downloads = DownloadsChannel(this, flutterEngine.dartExecutor.binaryMessenger)

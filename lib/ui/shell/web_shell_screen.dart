@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:permission_handler/permission_handler.dart';
 
@@ -24,6 +23,7 @@ import '../../core/tenant/tenant_config.dart';
 import '../../networking/connectivity_service.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/offline_overlay.dart';
+import 'external_links.dart';
 import 'pull_to_refresh_policy.dart';
 
 /// The hybrid shell (MIGRATION_SPEC.md §3.3): one full-screen InAppWebView
@@ -192,8 +192,12 @@ class _WebShellScreenState extends State<WebShellScreen> {
     if (widget.target.isAllowedHost(uri)) {
       await _controller?.loadUrl(urlRequest: URLRequest(url: WebUri.uri(uri)));
     } else {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      await _openInOtherApp(uri);
     }
+  }
+
+  Future<void> _openInOtherApp(Uri uri) async {
+    if (!await openExternally(uri)) _showMessage('برنامه‌ای برای باز کردن این لینک پیدا نشد.');
   }
 
   /// Android shows no notification while the app is open, so the shell does.
@@ -278,7 +282,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     if (mounted) setState(() => _progress = 1);
     final uri = request.url;
     final isWeb = uri.scheme == 'https' || uri.scheme == 'http';
-    if (!isWeb || !await launchUrl(uri, mode: LaunchMode.externalApplication)) _showDownloadFailed();
+    if (!isWeb || !await openExternally(uri)) _showDownloadFailed();
   }
 
   void _showSavedDownload(SavedDownload download) => _showMessage(
@@ -397,7 +401,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
 
     // tel:, mailto:, intent links, bank gateways, external sites: hand off to
     // the OS so they never run inside the trusted shell.
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await _openInOtherApp(uri);
     return NavigationActionPolicy.CANCEL;
   }
 
@@ -448,6 +452,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
       ]),
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: true,
+        // The portal calls window.open after a server answer (online class, quiz).
+        // Without this, Android ignores it once the tap is older than about 5 s.
+        // No supportMultipleWindows: the link must reach shouldOverrideUrlLoading.
+        javaScriptCanOpenWindowsAutomatically: true,
         domStorageEnabled: true,
         databaseEnabled: true,
         useShouldOverrideUrlLoading: true,
