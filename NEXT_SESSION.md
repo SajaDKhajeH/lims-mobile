@@ -92,9 +92,9 @@
 
 **ب. ثبت برنامه‌ها در `customer`** (بخش ۱ از `PLAN_APPS_MIGRATION_AND_BUILD.md`): اول فقط `Import-MobileApplications.ps1 -WhatIf`؛ ثبت واقعی بعد از تأیید کاربر. CSV دوباره ساخته نشود.
 
-**ج. بدون وابستگی به دیگران** (`TASKLIST.md`): نوار وضعیت و موارد UI، یک build آزمایشی در CI برای afaqdemo (با تأیید کاربر)، پاک‌سازی دادهٔ Xamarin.
+**ج. بدون وابستگی به دیگران** (`TASKLIST.md`): بقیهٔ موارد UI و پاک‌سازی دادهٔ Xamarin. build آزمایشی CI برای afaqdemo انجام شد (run 7، 2026-12-26): فایربیس و امضا درست بود. نوار وضعیت و pull-to-refresh روی branch `feat/status-bar-pull-to-refresh` است.
 
-**پیش از انتشار:** `NextPortalUrl` هر مشتری در `customer` پر باشد، deploy روی production، کلید امضای اپ‌های قبلی، `VERSION_CODE_OFFSET=1000`. تا آن موقع tag نوع `v*` زده نشود؛ برای هر ۱۳۸ tenant خروجی می‌سازد.
+**پیش از انتشار:** `NextPortalUrl` هر مشتری در `customer` پر باشد، deploy روی production، `VERSION_CODE_OFFSET=1000`. کلید امضای CI با اپ `ir.nscom.lims.student` در کافه‌بازار (نسخهٔ 2.8.7، `versionCode` 109) یکی است (2026-12-26). تا آن موقع tag نوع `v*` زده نشود؛ برای هر ۱۳۸ tenant خروجی می‌سازد.
 
 ## پرامپت
 
