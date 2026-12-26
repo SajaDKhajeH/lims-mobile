@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -242,15 +243,16 @@ class _StudentShellAppState extends State<StudentShellApp> {
       title: _tenant?.appName ?? '',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(primaryOverride: primary),
-      darkTheme: AppTheme.dark(primaryOverride: primary),
-      themeMode: ThemeMode.system,
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [Locale('fa', 'IR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // Enforce RTL for the entire tree regardless of device locale.
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemBars,
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       home: SplashScreen(
         startup: _startup,

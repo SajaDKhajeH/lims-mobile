@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 
 /// Design tokens for the native screens (Splash, Academy Discovery, Offline).
 ///
-/// Light palette mirrors the React portal (design-system-summary.md §1). The
-/// portal is light-only, so the dark values below are local derivations.
+/// The palette mirrors the React portal (design-system-summary.md §1), which is
+/// light-only.
 abstract final class AppColors {
   /// Brand primary (portal primary scale 600).
   static const primary = Color(0xFF00909B);
@@ -11,10 +11,8 @@ abstract final class AppColors {
   /// Portal primary scale 500.
   static const accent = Color(0xFF009EAA);
 
-  static const backgroundLight = Color(0xFFFFFFFF);
-  static const backgroundDark = Color(0xFF0F172A);
-  static const surfaceLight = Color(0xFFFFFFFF);
-  static const surfaceDark = Color(0xFF1E293B);
+  static const background = Color(0xFFFFFFFF);
+  static const surface = Color(0xFFFFFFFF);
 
   static const textPrimary = Color(0xFF181D27);
   static const textSecondary = Color(0xFF535862);
@@ -25,10 +23,6 @@ abstract final class AppColors {
   static const success = Color(0xFF38CB89);
   static const warning = Color(0xFFFFC107);
   static const info = Color(0xFF00A0D0);
-
-  /// Derived (not in the portal): text on dark surfaces.
-  static const textPrimaryOnDark = Color(0xFFF8FAFC);
-  static const borderDark = Color(0xFF334155);
 }
 
 /// MIGRATION_SPEC.md §2: one 12px radius for cards, inputs and buttons.

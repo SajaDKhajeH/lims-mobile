@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Portal page background (light). Matches the Flutter SplashScreen. -->
+    <!-- Portal page background. Matches the Flutter SplashScreen. The app is light-only, so there is no values-night. -->
     <color name="splash_background">#FFFFFF</color>
 </resources>

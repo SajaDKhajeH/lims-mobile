@@ -77,7 +77,7 @@
 - [~] فونت: SRS «IranYekan با FaNum» می‌گوید، کد و `MIGRATION_SPEC` از **Vazirmatn** استفاده می‌کنند. SRS اصلاح شود.
 - [ ] اولویت اول Back: بستن مودال، باتم‌شیت یا دیالوگ نیتیو قبل از تاریخچه WebView
 - [ ] Pull-to-refresh (در `MIGRATION_SPEC` §3.3 هست؛ در کد پیدا نشد)
-- [ ] رنگ `StatusBar` و `SystemNavigationBar` (سفید با آیکون تیره، SRS §6؛ `SystemChrome` در کد نیست)
+- [x] رنگ `StatusBar` و `SystemNavigationBar` (سفید با آیکون تیره، SRS §6): `AppTheme.systemBars`. روی Android 16 تست شد، با گوشی در حالت تاریک هم (2026-12-26). Android 14 و پایین‌تر تست نشده است
 - [ ] شعاع 20 برای دیالوگ و کارت و 32 برای باتم‌شیت (SRS §6) در `app_theme.dart` تطبیق داده شود (بررسی نشد)
 
 ## ۵. JS Bridge (SRS §4.1، §4.2)

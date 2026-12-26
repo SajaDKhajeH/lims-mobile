@@ -23,8 +23,8 @@ The native Flutter screens (Splash, Academy Discovery, Offline Screen) MUST stri
 - **Brand Colors**:
   - Primary: `#00909B` (Teal, portal primary scale 600)
   - Secondary/Accent: `#009EAA`
-  - Background: `#FFFFFF` (Light) / `#0F172A` (Dark, derived; the portal is light-only)
-  - Surface: `#FFFFFF` / `#1E293B`
+  - Background: `#FFFFFF` (light only, like the portal; system bars are white with dark icons)
+  - Surface: `#FFFFFF`
   - Text Primary: `#181D27`
   - Text Secondary: `#535862` / Tertiary: `#A4A7AE`
   - Border: `#E9EAEB`

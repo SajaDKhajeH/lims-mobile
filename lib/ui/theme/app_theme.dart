@@ -1,38 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_tokens.dart';
 
 abstract final class AppTheme {
-  static ThemeData light({Color? primaryOverride}) => _build(
-        brightness: Brightness.light,
-        primary: primaryOverride ?? AppColors.primary,
-        background: AppColors.backgroundLight,
-        surface: AppColors.surfaceLight,
-        onSurface: AppColors.textPrimary,
-        onSurfaceVariant: AppColors.textSecondary,
-        border: AppColors.border,
-      );
+  /// White bars with dark icons (SRS §6). Android 15+ ignores the colors and
+  /// shows what the app draws behind the bars, which is white too.
+  static const systemBars = SystemUiOverlayStyle(
+    statusBarColor: AppColors.background,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.background,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+  );
 
-  static ThemeData dark({Color? primaryOverride}) => _build(
-        brightness: Brightness.dark,
-        primary: primaryOverride ?? AppColors.primary,
-        background: AppColors.backgroundDark,
-        surface: AppColors.surfaceDark,
-        onSurface: AppColors.textPrimaryOnDark,
-        onSurfaceVariant: AppColors.textSecondary,
-        border: AppColors.borderDark,
-      );
+  /// The only theme: the portal has no dark mode, so the shell has none.
+  static ThemeData light({Color? primaryOverride}) {
+    final primary = primaryOverride ?? AppColors.primary;
+    const background = AppColors.background;
+    const surface = AppColors.surface;
+    const onSurface = AppColors.textPrimary;
+    const onSurfaceVariant = AppColors.textSecondary;
+    const border = AppColors.border;
 
-  static ThemeData _build({
-    required Brightness brightness,
-    required Color primary,
-    required Color background,
-    required Color surface,
-    required Color onSurface,
-    required Color onSurfaceVariant,
-    required Color border,
-  }) {
-    final scheme = ColorScheme.fromSeed(seedColor: primary, brightness: brightness).copyWith(
+    final scheme = ColorScheme.fromSeed(seedColor: primary).copyWith(
       primary: primary,
       onPrimary: Colors.white,
       secondary: AppColors.accent,
@@ -50,7 +42,6 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      brightness: brightness,
       colorScheme: scheme,
       fontFamily: AppTypography.fontFamily,
       scaffoldBackgroundColor: background,
@@ -59,6 +50,7 @@ abstract final class AppTheme {
         foregroundColor: onSurface,
         elevation: 0,
         centerTitle: true,
+        systemOverlayStyle: systemBars,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
