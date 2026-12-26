@@ -55,6 +55,14 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - The script reads the blob with `fetch`, so a Content-Security-Policy on the portal must allow `blob:` in `connect-src`
   (`my.afaqdemo.nscom.ir` sends no policy, checked 2026-12-26).
 
+## File uploads
+- The portal uploads with `<input type="file">`: profile photo (`image/*`), chat media (`image/*,video/*`) and any chat file.
+  The WebView plugin opens the chooser; `MainActivity` passes it through `CameraChooser.kt`, which asks for the camera
+  permission and adds "take a photo / video". Without the permission the chooser opens without the camera.
+- An input that takes any file gets no camera: with it, Android no longer opens the file browser directly.
+- `CameraChooser` depends on two internals of flutter_inappwebview 6.1.5 (request code 1 and the shape of the chooser
+  intent). Test a camera photo again after every update of the plugin.
+
 ## Pull-to-refresh
 - Only on the portal pages listed in `lib/ui/shell/pull_to_refresh_policy.dart`: pages that only show data. A reload elsewhere
   would lose typed or selected data or repeat a payment step. A new portal page must be added to that list.

@@ -55,6 +55,16 @@
                 <data android:scheme="lims" android:host="${deepLinkHost}" android:path="/payment/" />
             </intent-filter>
         </activity>
+        <!-- Lets the camera app save a photo or video for an upload (CameraChooser). -->
+        <provider
+            android:name=".CaptureFileProvider"
+            android:authorities="${applicationId}.captures"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/capture_paths" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

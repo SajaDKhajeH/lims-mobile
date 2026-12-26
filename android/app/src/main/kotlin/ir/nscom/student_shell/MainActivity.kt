@@ -1,10 +1,15 @@
 package ir.nscom.student_shell
 
+import android.content.Intent
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
     private var downloads: DownloadsChannel? = null
+    private val cameraChooser = CameraChooser(this) {
+        super.startActivityForResult(it, CameraChooser.PLUGIN_REQUEST, null)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -15,5 +20,23 @@ class MainActivity : FlutterActivity() {
         downloads?.dispose()
         downloads = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (cameraChooser.handles(intent, requestCode)) {
+            cameraChooser.open(intent)
+        } else {
+            super.startActivityForResult(intent, requestCode, options)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        if (!cameraChooser.onPermissionResult(requestCode, grantResults)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, cameraChooser.resultFor(requestCode, resultCode, data))
     }
 }
