@@ -135,6 +135,9 @@ class _WebShellScreenState extends State<WebShellScreen> {
   /// Between onLoadStart and onLoadStop of a main-frame load.
   bool _pageLoading = false;
 
+  /// The current page began to load without network, see [_reloadIfLoadedOffline].
+  bool _loadStartedOffline = false;
+
   /// The page is reloading after a pull; the spinner replaces the progress bar.
   bool _refreshing = false;
   Timer? _refreshTimer;
@@ -313,13 +316,25 @@ class _WebShellScreenState extends State<WebShellScreen> {
 
   void _onPageLoadStarted() {
     _pageLoading = true;
+    _loadStartedOffline = !widget.connectivity.isOnline;
     // The page that was sending a file is gone.
     unawaited(_downloads.cancelAll());
   }
 
   Future<void> _onPageLoadStopped() async {
     _pageLoading = false;
+    _reloadIfLoadedOffline();
     await _resetHistoryIfPending();
+  }
+
+  /// Without network the portal's page still loads, from the WebView's cache, but
+  /// its requests fail and it stays without data. So it counts as a failed load:
+  /// it is loaded again when the network is back.
+  void _reloadIfLoadedOffline() {
+    final isOnline = widget.connectivity.isOnline;
+    if (!mounted || (isOnline && !_loadStartedOffline)) return;
+    setState(() => _mainFrameFailed = true);
+    if (isOnline) _retry();
   }
 
   /// Also fires for SPA navigations (history.pushState), which have no load
