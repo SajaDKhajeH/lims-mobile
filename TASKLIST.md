@@ -157,7 +157,8 @@ SRS ۷ وب‌سرویس تعریف کرده. در `next/services` هیچ‌کد
 - [x] تست‌های واحد: academy، dev_overrides، firebase_bootstrap، js_bridge (contract و origin)، payment_deep_link، tenant_manager، web_media_permissions
 - [x] تست‌های پایتون برای build system
 - [x] اجرای همه تست‌ها و `flutter analyze` (2026-12-26، Flutter 3.44.8: ۱۴۳ تست Flutter سبز؛ ۳۰ تست پایتون پیش از دانلود فایل سبز بود)
-- [ ] تست برای `app_startup`، `session_store`، `academy_qr_parser`، `web_shell_screen`
+- [x] تست برای `app_startup` و `web_shell_screen` (با `test/support/fake_web_view.dart`)
+- [ ] تست برای `session_store` و `academy_qr_parser`
 - [ ] تست روی دستگاه واقعی (چند نسخه اندروید، دستگاه بدون GMS)
 - [ ] مهاجرت از Xamarin: آزمایش آپدیت روی گوشی که نسخه Xamarin دارد
 - [ ] iOS: پروژه فقط Android است (SRS هم فقط Android و کافه بازار را می‌گوید؛ تأیید شود که iOS لازم نیست)

@@ -10,8 +10,9 @@ import 'package:student_shell/core/portal/portal_resolver.dart';
 import 'package:student_shell/core/portal/portal_url_service.dart';
 import 'package:student_shell/core/portal/portal_url_store.dart';
 import 'package:student_shell/core/tenant/tenant_config.dart';
-import 'package:student_shell/networking/connectivity_service.dart';
 import 'package:student_shell/ui/shell/portal_unavailable_screen.dart';
+
+import 'support/fakes.dart';
 
 const _tenant = TenantConfig(
   tenantId: 'ir.unit.student',
@@ -48,27 +49,6 @@ class _FakeService implements PortalUrlService {
     calls++;
     expect(academyCode, '1327');
     return _fetch();
-  }
-}
-
-class _FakeStore implements PortalUrlStore {
-  _FakeStore([this.value]);
-  Uri? value;
-  @override
-  Future<Uri?> load() async => value;
-  @override
-  Future<void> save(Uri uri) async => value = uri;
-  @override
-  Future<void> clear() async => value = null;
-}
-
-class _FakeConnectivity extends ConnectivityService {
-  bool online = true;
-  @override
-  bool get isOnline => online;
-  void set(bool value) {
-    online = value;
-    notifyListeners();
   }
 }
 
@@ -147,7 +127,7 @@ void main() {
         );
 
     test('a changed address is used at once and saved', () async {
-      final store = _FakeStore(_old);
+      final store = FakePortalUrlStore(_old);
       final result = await resolver(_FakeService(() async => _new), store).resolve(_tenant);
 
       final target = (result as PortalFound).target;
@@ -158,14 +138,14 @@ void main() {
     });
 
     test('server failure → saved address', () async {
-      final store = _FakeStore(_old);
+      final store = FakePortalUrlStore(_old);
       final service = _FakeService(() async => throw const PortalUrlException('down'));
       expect(_uriOf(await resolver(service, store).resolve(_tenant)), _old);
       expect(store.value, _old);
     });
 
     test('slow server → saved address now, late answer saved for the next start', () async {
-      final store = _FakeStore(_old);
+      final store = FakePortalUrlStore(_old);
       final answer = Completer<Uri?>();
       expect(_uriOf(await resolver(_FakeService(() => answer.future), store).resolve(_tenant)), _old);
       answer.complete(_new);
@@ -175,17 +155,17 @@ void main() {
 
     test('first start waits longer, because nothing is saved', () async {
       final service = _FakeService(() => Future.delayed(const Duration(milliseconds: 60), () => _new));
-      expect(_uriOf(await resolver(service, _FakeStore()).resolve(_tenant)), _new);
+      expect(_uriOf(await resolver(service, FakePortalUrlStore()).resolve(_tenant)), _new);
     });
 
     test('first start without an answer → unreachable', () async {
       final service = _FakeService(() async => throw const PortalUrlException('down'));
-      expect(_reasonOf(await resolver(service, _FakeStore()).resolve(_tenant)), PortalNotFoundReason.unreachable);
-      expect(_reasonOf(await resolver(null, _FakeStore()).resolve(_tenant)), PortalNotFoundReason.unreachable);
+      expect(_reasonOf(await resolver(service, FakePortalUrlStore()).resolve(_tenant)), PortalNotFoundReason.unreachable);
+      expect(_reasonOf(await resolver(null, FakePortalUrlStore()).resolve(_tenant)), PortalNotFoundReason.unreachable);
     });
 
     test('server says there is no portal → not configured, and the saved address is forgotten', () async {
-      final store = _FakeStore(_old);
+      final store = FakePortalUrlStore(_old);
       final result = await resolver(_FakeService(() async => null), store).resolve(_tenant);
       expect(_reasonOf(result), PortalNotFoundReason.notConfigured);
       expect(store.value, isNull);
@@ -193,7 +173,7 @@ void main() {
 
     test('debug override skips the server and the store', () async {
       final dev = Uri.parse('https://192.168.65.1:5173/');
-      final store = _FakeStore(_old);
+      final store = FakePortalUrlStore(_old);
       final service = _FakeService(() async => _new);
       expect(_uriOf(await resolver(service, store, overrideUri: dev).resolve(_tenant)), dev);
       expect(service.calls, 0);
@@ -202,7 +182,7 @@ void main() {
   });
 
   group('PortalUnavailableScreen', () {
-    Future<List<PortalTarget>> pump(WidgetTester tester, _FakeConnectivity connectivity,
+    Future<List<PortalTarget>> pump(WidgetTester tester, FakeConnectivity connectivity,
         Future<PortalResolution> Function() resolve,
         {PortalNotFoundReason reason = PortalNotFoundReason.unreachable}) async {
       final opened = <PortalTarget>[];
@@ -224,7 +204,7 @@ void main() {
 
     testWidgets('retry opens the portal once the address is known', (tester) async {
       final answer = Completer<PortalResolution>();
-      final opened = await pump(tester, _FakeConnectivity(), () => answer.future);
+      final opened = await pump(tester, FakeConnectivity(), () => answer.future);
 
       await tester.tap(find.text('تلاش مجدد'));
       await tester.pump();
@@ -237,7 +217,7 @@ void main() {
     });
 
     testWidgets('a failed retry can be repeated and updates the message', (tester) async {
-      final opened = await pump(tester, _FakeConnectivity(),
+      final opened = await pump(tester, FakeConnectivity(),
           () async => const PortalNotFound(PortalNotFoundReason.notConfigured));
       expect(find.textContaining('با آموزشگاه تماس بگیرید'), findsNothing);
 
@@ -250,7 +230,7 @@ void main() {
     });
 
     testWidgets('retries by itself when the network comes back', (tester) async {
-      final connectivity = _FakeConnectivity()..online = false;
+      final connectivity = FakeConnectivity()..online = false;
       final opened = await pump(tester, connectivity, () async => found);
       expect(find.text('اتصال اینترنت برقرار نیست'), findsOneWidget);
 

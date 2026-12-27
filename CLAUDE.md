@@ -110,6 +110,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - The Next code must not depend on the legacy system or the LimsUpdater database.
 
 ## Environment traps (this machine)
+- `test/web_shell_screen_test.dart` and `test/app_startup_test.dart` run the shell and the whole start with a fake WebView
+  (`test/support/fake_web_view.dart`). They check the app's logic, not how Android's WebView behaves.
 - To test WebView behavior without the portal or a server (uploads, links, payment return): `docs/LOCAL_WEBVIEW_TEST.md`.
   Use a temporary AVD; `pixel_7_-_api_36` holds the user's own logged-in old app.
 - `flutter build` hangs on `Resolving dependencies...` when `pubspec.yaml` is newer than `pubspec.lock` (a branch switch is

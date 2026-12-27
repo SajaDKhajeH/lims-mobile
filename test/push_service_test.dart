@@ -1,70 +1,11 @@
 import 'dart:async';
 
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:student_shell/bridge/js_bridge.dart';
-import 'package:student_shell/core/push/push_messaging.dart';
 import 'package:student_shell/core/push/push_notice.dart';
 import 'package:student_shell/core/push/push_service.dart';
 
-/// Like FCM: the token stays the same until it is deleted.
-class FakeMessaging implements PushMessaging {
-  int generation = 1;
-  int deletes = 0;
-  bool online = true;
-  Completer<void>? tokenGate;
-  Completer<void>? permissionGate;
-  RemoteMessage? initial;
-
-  final refresh = StreamController<String>.broadcast(sync: true);
-  final opened = StreamController<RemoteMessage>.broadcast(sync: true);
-  final messages = StreamController<RemoteMessage>.broadcast(sync: true);
-
-  @override
-  Future<String> requestPermission() async {
-    await permissionGate?.future;
-    return 'authorized';
-  }
-
-  @override
-  Future<String?> getToken() async {
-    final value = 'token-$generation';
-    await tokenGate?.future;
-    if (!online) throw Exception('SERVICE_NOT_AVAILABLE');
-    return value;
-  }
-
-  @override
-  Future<void> deleteToken() async {
-    if (!online) throw Exception('SERVICE_NOT_AVAILABLE');
-    deletes++;
-    generation++;
-  }
-
-  @override
-  Future<RemoteMessage?> getInitialMessage() async => initial;
-
-  @override
-  Stream<String> get onTokenRefresh => refresh.stream;
-  @override
-  Stream<RemoteMessage> get onMessageOpenedApp => opened.stream;
-  @override
-  Stream<RemoteMessage> get onMessage => messages.stream;
-}
-
-class FakeRotationStore implements PushRotationStore {
-  bool pending = false;
-
-  @override
-  Future<bool> isPending() async => pending;
-  @override
-  Future<void> setPending(bool value) async => pending = value;
-}
-
-RemoteMessage message({String? url, String? title, String? body}) => RemoteMessage(
-      data: {'callbackUrl': ?url},
-      notification: title == null && body == null ? null : RemoteNotification(title: title, body: body),
-    );
+import 'support/fakes.dart';
 
 void main() {
   late FakeMessaging messaging;
