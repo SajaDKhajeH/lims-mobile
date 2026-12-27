@@ -58,6 +58,12 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `MainActivity.onCreate` drops the link of a restored activity. Otherwise an old payment result is delivered again.
 - Only the `/pre-payment` payment returns to the app; registration and Limsa payments do not yet (`docs/frontend-requests/04-*`).
 
+## Back button
+- Order: open portal dialog, WebView history, double press to exit. The portal does not put dialogs in the history, so
+  `lib/ui/shell/web_dialogs.dart` finds the top one by the class names and `data-state` of the portal's UI libraries and closes
+  it. If the portal gets a new dialog component, add it there; until then back leaves the page, as before.
+- Do not send Escape to the page without need: in the chat it closes the open conversation.
+
 ## File downloads
 - `<a download href="blob:...">` (the portal's chat): a WebView cannot save it, so `lib/bridge/blob_download_script.dart`
   catches the click and sends the file in parts to `BlobDownloadReceiver` (`lib/core/download/`). `DownloadsChannel.kt`

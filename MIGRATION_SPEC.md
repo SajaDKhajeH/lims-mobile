@@ -72,7 +72,7 @@ Provides two user journeys:
 - Uses `flutter_inappwebview`.
 - Implements:
   - **Pull-to-refresh**.
-  - **Hardware Back Button Handling**: History back (`webViewController.canGoBack()`) before app exit.
+  - **Hardware Back Button Handling**: Close an open portal dialog, then history back (`webViewController.canGoBack()`), before app exit.
   - **JS Bridge (`FlutterBridge`)**:
     - Sync Auth Tokens & Cookies (`token.webp` session handling).
     - Handle native file upload / camera permissions seamlessly.

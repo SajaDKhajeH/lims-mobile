@@ -25,6 +25,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/offline_overlay.dart';
 import 'external_links.dart';
 import 'pull_to_refresh_policy.dart';
+import 'web_dialogs.dart';
 
 /// The hybrid shell (MIGRATION_SPEC.md §3.3): one full-screen InAppWebView
 /// pointed at [target], plus native back handling and an offline overlay.
@@ -127,6 +128,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
   bool _mainFrameFailed = false;
   bool _retrying = false;
   DateTime? _lastBackPress;
+  bool _closingDialog = false;
 
   /// The back history is cleared once the next navigation has finished (see
   /// [_resetHistoryAfterNavigation]).
@@ -362,12 +364,23 @@ class _WebShellScreenState extends State<WebShellScreen> {
     }
   }
 
-  /// Hardware back: WebView history first, then double-press to exit.
+  /// Hardware back: an open portal dialog first, then the WebView history, then
+  /// double-press to exit.
   Future<void> _handleBack() async {
+    // A second press while a dialog is closing must not also leave the page.
+    if (_closingDialog) return;
     final controller = _controller;
-    if (!_showOverlay && controller != null && await controller.canGoBack()) {
-      await controller.goBack();
-      return;
+    if (!_showOverlay && controller != null) {
+      _closingDialog = true;
+      final closed = await closeTopDialog(
+        (script) async => (await controller.callAsyncJavaScript(functionBody: script))?.value,
+      );
+      _closingDialog = false;
+      if (closed || !mounted) return;
+      if (await controller.canGoBack()) {
+        await controller.goBack();
+        return;
+      }
     }
 
     final now = DateTime.now();
