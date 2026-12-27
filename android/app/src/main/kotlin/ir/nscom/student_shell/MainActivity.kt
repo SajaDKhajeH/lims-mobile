@@ -2,6 +2,7 @@ package ir.nscom.student_shell
 
 import android.content.Intent
 import android.os.Bundle
+import android.webkit.CookieManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -17,6 +18,13 @@ class MainActivity : FlutterActivity() {
         // A new link comes through onNewIntent. Before super: the plugins read the intent there.
         if (savedInstanceState != null) intent?.data = null
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // The WebView writes cookies to disk only every 30 seconds or so. A refresh token works once,
+        // so losing a renewed one when the app is closed right after signs the student out.
+        CookieManager.getInstance().flush()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

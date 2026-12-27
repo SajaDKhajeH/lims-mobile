@@ -36,6 +36,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   ("no portal") → the saved address is forgotten. Only `https://<host>` is accepted, because that host gets the token.
 - Without network the portal page still loads from the WebView cache, but without data. `WebShellScreen` treats a page loaded
   offline as failed and loads it again when the network is back.
+- The portal keeps the login in cookies and an app refresh token works once. `MainActivity.onPause` flushes the cookies,
+  otherwise a token renewed just before the app is closed is lost and the student is signed out.
 - `API_BASE_URL` is required to build or run a dedicated tenant and must be a domain Novin owns, not an academy's.
   `DEV_PORTAL_URL` (debug) skips the server; use `--stage-only` and then `flutter run` (`Deploy-Local.md` §6).
 
