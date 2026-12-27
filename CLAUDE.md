@@ -34,6 +34,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   (anonymous) on the splash and on every retry of the offline overlay.
 - Address → used and saved. No answer → last saved address, else `PortalUnavailableScreen`. Explicit `data: null`
   ("no portal") → the saved address is forgotten. Only `https://<host>` is accepted, because that host gets the token.
+- Without network the portal page still loads from the WebView cache, but without data. `WebShellScreen` treats a page loaded
+  offline as failed and loads it again when the network is back.
 - `API_BASE_URL` is required to build or run a dedicated tenant and must be a domain Novin owns, not an academy's.
   `DEV_PORTAL_URL` (debug) skips the server; use `--stage-only` and then `flutter run` (`Deploy-Local.md` §6).
 
