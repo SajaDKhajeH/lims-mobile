@@ -9,7 +9,7 @@
 | چک نسخه و آپدیت اجباری | در `dev` است. `customer` و `studentpanel` در `stage` merge و روی محیط stage deploy شده‌اند؛ روی production نه |
 | ۱۳۸ tenant دانش‌آموزی اندروید | در `dev` است |
 | آدرس پورتال از سرور | فلاتر در `dev` است. `studentpanel` در `stage` merge و deploy شد (2026-12-27)؛ `portal-url` برای `1327` آدرس درست می‌دهد. روی production نه |
-| شروع اپ بدون اینترنت | پورتال از cache باز می‌شد و بعد از وصل شدن اینترنت بدون داده می‌ماند. اصلاح و روی emulator تست شد. branch محلی `fix/reload-after-offline-start`، **منتظر تأیید کاربر برای merge و push** |
+| شروع اپ بدون اینترنت | پورتال از cache باز می‌شد و بعد از وصل شدن اینترنت بدون داده می‌ماند. در `dev` است. اصلاح و روی emulator تست شد |
 | اصلاح جابه‌جایی آدرس‌ها در `studentpanel` | در `stage` merge شد (2026-12-27). رکوردهای قدیمی اشتباه را درست نمی‌کند |
 | نوتیفیکیشن | فلاتر در `dev` است. **منتظر پورتال:** `docs/frontend-requests/02-push-notifications.md` |
 | لینک کلاس، لینک بیرونی و برگشت پرداخت | در `dev` است. سه ایراد اصلاح و روی emulator تست شد |
@@ -26,7 +26,8 @@
 ## کارهای کاربر
 
 - [x] merge و deploy دو branch `studentpanel` روی stage (2026-12-27).
-- [ ] تأیید merge و push برای `fix/reload-after-offline-start`.
+- [x] تأیید merge و push برای `fix/reload-after-offline-start` (2026-12-27).
+- [ ] اجازهٔ دانلود image سیستم Android 9 و 14 (2026-12-27: فعلاً نه).
 - [ ] پیگیری درخواست‌های 01 (ورود اپ) و 02 (اعلان) از توسعه‌دهندهٔ پورتال. 2026-12-27: هنوز در `origin/stage` پورتال نیستند و ورود از داخل اپ کار نمی‌کند (مسیر قدیمی `404` می‌دهد). **الان مانع اصلی همین است.**
 - [x] secret با نام `FIREBASE_OPTIONS_JSON` در GitHub ساخته شد (2026-12-26). build آزمایشی afaqdemo با آن موفق بود (run 7).
 - [x] فرستادن درخواست‌های `docs/frontend-requests/` برای توسعه‌دهندهٔ پورتال (2026-12-26). منتظر انجام و زمان انتشار روی stage.
