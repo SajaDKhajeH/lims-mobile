@@ -284,6 +284,8 @@ class _WebShellScreenState extends State<WebShellScreen> {
   Future<void> _onDownloadStart(DownloadStartRequest request) async {
     // The navigation became a download: the page stays and no onLoadStop comes.
     _pageLoading = false;
+    // Otherwise a payment result would wait for a page load that never comes.
+    unawaited(_payments.onPageLoaded());
     if (mounted) setState(() => _progress = 1);
     final uri = request.url;
     final isWeb = uri.scheme == 'https' || uri.scheme == 'http';

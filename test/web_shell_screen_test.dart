@@ -410,6 +410,20 @@ void main() {
       expect(delivered(), hasLength(1));
     });
 
+    testWidgets('is delivered after a link that became a download', (tester) async {
+      await pumpShell(tester);
+      web().load();
+      // An old WebView (69) reports the start of this navigation, but never its end.
+      web().startLoad();
+      links.add(Uri.parse(_paymentLink));
+      await tester.pump();
+      expect(delivered(), isEmpty);
+
+      web().startDownload('$_portal/file.pdf');
+      await tester.pump();
+      expect(delivered().single, contains('TRX-1'));
+    });
+
     testWidgets('never reaches a page of another site', (tester) async {
       await pumpShell(tester);
       web().load('https://evil.test/');

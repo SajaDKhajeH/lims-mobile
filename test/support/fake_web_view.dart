@@ -151,6 +151,10 @@ class FakeWebView extends PlatformInAppWebViewController {
     finishLoad();
   }
 
+  /// The navigation became a download, so no `onLoadStop` follows.
+  void startDownload(String of) =>
+      _params.onDownloadStartRequest!(_controller, DownloadStartRequest(url: WebUri(of), contentLength: 1));
+
   /// A navigation inside the single-page app, without load events.
   void navigateInPage(String to) {
     url = WebUri(to);
