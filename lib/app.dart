@@ -62,6 +62,7 @@ class StudentShellApp extends StatefulWidget {
     required this.updateLauncher,
     required this.webViewSupport,
     required this.qrAcademyResolver,
+    required this.academyLookup,
     this.versionCheckFor,
   });
 
@@ -76,6 +77,7 @@ class StudentShellApp extends StatefulWidget {
   final UpdateLauncher updateLauncher;
   final WebViewSupport webViewSupport;
   final QrAcademyResolver qrAcademyResolver;
+  final AcademyLookupService academyLookup;
 
   /// The version check for the loaded tenant; null when this build cannot check.
   final VersionCheckService? Function(TenantConfig tenant)? versionCheckFor;
@@ -256,7 +258,7 @@ class _StudentShellAppState extends State<StudentShellApp> {
   void _openDiscovery(TenantConfig tenant) {
     _replaceWith(AcademyDiscoveryScreen(
       tenant: tenant,
-      lookupService: AcademyLookupService.forConfig(tenant.publicConfig!),
+      lookupService: widget.academyLookup,
       qrResolver: widget.qrAcademyResolver,
       onAcademySelected: (academy) => _selectAcademy(tenant, academy),
     ));
@@ -360,7 +362,7 @@ class _SwitchAcademySheet extends StatelessWidget {
           children: [
             Text(
               'تغییر آموزشگاه',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -372,7 +374,6 @@ class _SwitchAcademySheet extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('تغییر آموزشگاه'),
             ),
-            const SizedBox(height: AppSpacing.sm),
             OutlinedButton(
               onPressed: () => Navigator.of(context).pop(false),
               child: const Text('انصراف'),

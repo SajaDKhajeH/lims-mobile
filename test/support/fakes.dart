@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:student_shell/core/portal/portal_url_store.dart';
 import 'package:student_shell/core/push/push_messaging.dart';
 import 'package:student_shell/networking/connectivity_service.dart';
@@ -85,4 +86,12 @@ class FakeConnectivity extends ConnectivityService {
     online = value;
     notifyListeners();
   }
+}
+
+/// Sets the phone to reduced motion for this test. The loading animation never
+/// ends otherwise, so `pumpAndSettle` would wait forever.
+void reduceMotion() {
+  final dispatcher = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher
+    ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
 }

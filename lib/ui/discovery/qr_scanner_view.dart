@@ -100,7 +100,7 @@ class _QrScannerViewState extends State<QrScannerView> {
         AspectRatio(
           aspectRatio: 1,
           child: ClipRRect(
-            borderRadius: AppRadii.all,
+            borderRadius: AppRadii.field,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -116,7 +116,7 @@ class _QrScannerViewState extends State<QrScannerView> {
                       heightFactor: 0.65,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: AppRadii.all,
+                          borderRadius: AppRadii.field,
                           border: Border.all(color: Colors.white, width: 3),
                         ),
                       ),

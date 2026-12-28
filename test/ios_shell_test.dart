@@ -9,7 +9,9 @@ import 'package:student_shell/core/payment/payment_link_service.dart';
 import 'package:student_shell/core/push/push_service.dart';
 import 'package:student_shell/core/storage/session_store.dart';
 import 'package:student_shell/core/tenant/tenant_config.dart';
+import 'package:student_shell/ui/shell/page_content_watcher.dart';
 import 'package:student_shell/ui/shell/web_shell_screen.dart';
+import 'package:student_shell/ui/widgets/lims_loading.dart';
 
 import 'support/fake_web_view.dart';
 import 'support/fakes.dart';
@@ -44,6 +46,7 @@ void main() {
     platform = FakeWebViewPlatform.install();
     push = PushService(messaging: FakeMessaging(), rotationStore: FakeRotationStore());
     launched = [];
+    reduceMotion();
     final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_launcher, (call) async {
       launched.add((call.arguments as Map)['url'] as String);
@@ -155,6 +158,29 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await tester.pump();
       expect(platform.webViews, hasLength(2));
+    }, variant: _onIos);
+
+    testWidgets('the new WebView is covered until it shows the login page', (tester) async {
+      await pumpShell(tester);
+      web().load('$_portal/more');
+      await tester.pump(PageContentWatcher.interval);
+      await tester.pumpAndSettle();
+      expect(find.byType(LimsLoading), findsNothing);
+
+      await web().callBridge('auth.clearToken');
+      web().load('$_portal/login');
+      await tester.pumpAndSettle();
+      expect(platform.webViews, hasLength(2));
+      expect(find.byType(LimsLoading), findsOneWidget);
+      // The old page's own time limit must not uncover the new, empty one.
+      await tester.pump(PageContentWatcher.limitAfterLoad);
+      await tester.pumpAndSettle();
+      expect(find.byType(LimsLoading), findsOneWidget);
+
+      web().load('$_portal/login');
+      await tester.pump(PageContentWatcher.interval);
+      await tester.pumpAndSettle();
+      expect(find.byType(LimsLoading), findsNothing);
     }, variant: _onIos);
 
     testWidgets('a login keeps the WebView', (tester) async {

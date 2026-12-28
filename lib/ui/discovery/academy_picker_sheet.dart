@@ -22,7 +22,7 @@ Future<Academy?> showAcademyPicker(BuildContext context, List<Academy> academies
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Text(
                   'آموزشگاه خود را انتخاب کنید',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -73,7 +73,7 @@ class _AcademyCard extends StatelessWidget {
                   children: [
                     Text(
                       academy.name,
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleSmall,
                     ),
                     if (academy.branchCode != null) ...[
                       const SizedBox(height: AppSpacing.xs),
@@ -107,13 +107,13 @@ class _AcademyLogo extends StatelessWidget {
     final placeholder = Container(
       width: _size,
       height: _size,
-      color: scheme.primary.withValues(alpha: 0.1),
+      color: scheme.primaryContainer,
       alignment: Alignment.center,
       child: Icon(Icons.school_outlined, color: scheme.primary),
     );
     final logo = url;
     return ClipRRect(
-      borderRadius: AppRadii.all,
+      borderRadius: AppRadii.button,
       child: logo == null || logo.scheme != 'https'
           ? placeholder
           : Image.network(

@@ -7,30 +7,26 @@ import '../theme/app_tokens.dart';
 /// build_system/build_tenant.py stages that file per tenant: from
 /// `tenants/<id>/branding/logo.png` when present, otherwise from the tenant's
 /// xxxhdpi launcher icon. Dev builds without it show a neutral placeholder.
+/// It stands on the same tile as the logo on the portal's login page.
 class TenantLogo extends StatelessWidget {
-  const TenantLogo({super.key, this.size = 96});
+  const TenantLogo({super.key});
 
   static const assetPath = 'assets/branding/logo.png';
 
-  final double size;
+  static const double _size = 80;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: AppRadii.all,
+    return Container(
+      width: _size,
+      height: _size,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: AppRadii.logo),
       child: Image.asset(
         assetPath,
-        width: size,
-        height: size,
         fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => Container(
-          width: size,
-          height: size,
-          color: scheme.primary,
-          alignment: Alignment.center,
-          child: Icon(Icons.school_rounded, color: scheme.onPrimary, size: size * 0.55),
-        ),
+        errorBuilder: (_, _, _) => Icon(Icons.school_rounded, color: scheme.primary, size: _size * 0.6),
       ),
     );
   }

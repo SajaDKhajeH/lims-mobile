@@ -47,13 +47,23 @@ class OptionalUpdateDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(OptionalUpdateChoice.later),
-          child: const Text('بعداً'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(OptionalUpdateChoice.update),
-          child: const Text('به‌روزرسانی'),
+        // Two buttons of the same width, as in the portal's dialogs.
+        Row(
+          spacing: AppSpacing.md,
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(OptionalUpdateChoice.later),
+                child: const Text('بعداً'),
+              ),
+            ),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(OptionalUpdateChoice.update),
+                child: const Text('به‌روزرسانی'),
+              ),
+            ),
+          ],
         ),
       ],
     );

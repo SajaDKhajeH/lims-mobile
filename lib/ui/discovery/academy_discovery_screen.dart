@@ -8,6 +8,8 @@ import '../../core/academy/national_code.dart';
 import '../../core/academy/qr_academy_resolver.dart';
 import '../../core/tenant/tenant_config.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/busy_button.dart';
+import '../widgets/lims_loading.dart';
 import '../widgets/tenant_logo.dart';
 import 'academy_picker_sheet.dart';
 import 'qr_scanner_view.dart';
@@ -38,9 +40,16 @@ class AcademyDiscoveryScreen extends StatefulWidget {
   State<AcademyDiscoveryScreen> createState() => _AcademyDiscoveryScreenState();
 }
 
-class _AcademyDiscoveryScreenState extends State<AcademyDiscoveryScreen> {
+class _AcademyDiscoveryScreenState extends State<AcademyDiscoveryScreen> with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: _DiscoveryMode.values.length, vsync: this);
   _DiscoveryMode _mode = _DiscoveryMode.nationalCode;
   bool _selecting = false;
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   Future<void> _select(Academy academy) async {
     if (_selecting) return;
@@ -64,15 +73,12 @@ class _AcademyDiscoveryScreenState extends State<AcademyDiscoveryScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xl, AppSpacing.lg, AppSpacing.lg),
             children: [
-              const Center(child: TenantLogo(size: 72)),
+              const Center(child: TenantLogo()),
               const SizedBox(height: AppSpacing.md),
               Text(
                 'انتخاب آموزشگاه',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -81,22 +87,13 @@ class _AcademyDiscoveryScreenState extends State<AcademyDiscoveryScreen> {
                 style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: AppSpacing.lg),
-              SegmentedButton<_DiscoveryMode>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: _DiscoveryMode.nationalCode,
-                    icon: Icon(Icons.badge_outlined),
-                    label: Text('ورود با کدملی'),
-                  ),
-                  ButtonSegment(
-                    value: _DiscoveryMode.qr,
-                    icon: Icon(Icons.qr_code_scanner_rounded),
-                    label: Text('اسکن کیوآر کد'),
-                  ),
+              TabBar(
+                controller: _tabs,
+                onTap: (index) => setState(() => _mode = _DiscoveryMode.values[index]),
+                tabs: const [
+                  _ModeTab(icon: Icons.badge_outlined, label: 'ورود با کدملی'),
+                  _ModeTab(icon: Icons.qr_code_scanner_rounded, label: 'اسکن کیوآر کد'),
                 ],
-                selected: {_mode},
-                onSelectionChanged: (s) => setState(() => _mode = s.first),
               ),
               const SizedBox(height: AppSpacing.lg),
               // The scanner widget is only built while its tab is active, so
@@ -112,9 +109,10 @@ class _AcademyDiscoveryScreenState extends State<AcademyDiscoveryScreen> {
                     onAcademy: _select,
                   ),
               },
-              if (_selecting) ...[
+              // The button of the national code form shows its own progress.
+              if (_selecting && _mode == _DiscoveryMode.qr) ...[
                 const SizedBox(height: AppSpacing.lg),
-                const Center(child: CircularProgressIndicator()),
+                const Center(child: LimsLoading()),
               ],
             ],
           ),
@@ -122,6 +120,23 @@ class _AcademyDiscoveryScreenState extends State<AcademyDiscoveryScreen> {
       ),
     );
   }
+}
+
+class _ModeTab extends StatelessWidget {
+  const _ModeTab({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Tab(
+        height: 54,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: AppSpacing.sm,
+          children: [Icon(icon, size: 20), Flexible(child: Text(label, overflow: TextOverflow.ellipsis))],
+        ),
+      );
 }
 
 class _NationalCodeForm extends StatefulWidget {
@@ -161,7 +176,7 @@ class _NationalCodeFormState extends State<_NationalCodeForm> {
       if (!mounted) return;
       switch (academies) {
         case []:
-          setState(() => _error = 'آموزشگاهی با این کد ملی یافت نشد.');
+          setState(() => _error = 'آموزشگاهی با این کد ملی یافت نشد. کیوآر کد آموزشگاه را اسکن کنید.');
         case [final only]:
           await widget.onSelected(only);
         default:
@@ -192,12 +207,12 @@ class _NationalCodeFormState extends State<_NationalCodeForm> {
             textInputAction: TextInputAction.done,
             // Digits read left-to-right even inside the RTL layout.
             textDirection: TextDirection.ltr,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(letterSpacing: 2),
+            textAlign: TextAlign.right,
+            style: theme.textTheme.bodyMedium,
             inputFormatters: const [_NationalCodeInputFormatter()],
             decoration: const InputDecoration(
-              labelText: 'کد ملی',
-              hintText: '۱۰ رقم بدون خط تیره',
+              hintText: 'کد ملی خود را وارد کنید',
+              hintTextDirection: TextDirection.rtl,
               prefixIcon: Icon(Icons.badge_outlined),
             ),
             validator: NationalCode.validate,
@@ -212,15 +227,7 @@ class _NationalCodeFormState extends State<_NationalCodeForm> {
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          FilledButton(
-            onPressed: _loading ? null : _submit,
-            child: _loading
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                  )
-                : const Text('ورود'),
-          ),
+          BusyButton(label: 'ورود', isBusy: _loading, onPressed: _submit),
         ],
       ),
     );

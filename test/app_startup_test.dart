@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:student_shell/app.dart';
 import 'package:student_shell/core/academy/academy.dart';
+import 'package:student_shell/core/academy/academy_lookup_service.dart';
 import 'package:student_shell/core/academy/academy_store.dart';
 import 'package:student_shell/core/academy/qr_academy_resolver.dart';
 import 'package:student_shell/core/payment/payment_link_service.dart';
@@ -71,6 +72,17 @@ class _PortalServer implements PortalUrlService {
   }
 }
 
+class _AcademyLookup implements AcademyLookupService {
+  List<Academy> answer = const [];
+  final asked = <String>[];
+
+  @override
+  Future<List<Academy>> lookup(String nationalCode) async {
+    asked.add(nationalCode);
+    return answer;
+  }
+}
+
 class _VersionCheck implements VersionCheckService {
   _VersionCheck(this._check);
   final Future<AppUpdate?> Function() _check;
@@ -90,6 +102,7 @@ void main() {
   late StreamController<Uri> links;
   late PaymentLinkService payments;
   late List<Uri> storeLinks;
+  late _AcademyLookup academies;
   VersionCheckService? versionCheck;
   late Future<String> Function() userAgent;
 
@@ -105,6 +118,7 @@ void main() {
     links = StreamController<Uri>.broadcast(sync: true);
     payments = PaymentLinkService(links.stream)..start();
     storeLinks = [];
+    academies = _AcademyLookup();
     versionCheck = null;
     userAgent = () async => _userAgent(138);
 
@@ -220,6 +234,7 @@ void main() {
         }),
         webViewSupport: webViewSupport(),
         qrAcademyResolver: QrAcademyResolver(server),
+        academyLookup: academies,
         versionCheckFor: (_) => versionCheck,
       ));
       expect(find.byType(SplashScreen), findsOneWidget);
@@ -465,6 +480,37 @@ void main() {
       config = _public;
       await pumpApp(tester);
       expect(find.byType(AcademyDiscoveryScreen), findsOneWidget);
+      expect(platform.webViews, isEmpty);
+    });
+
+    testWidgets('a national code of two academies: the chosen portal opens, also at the next start', (tester) async {
+      config = _public;
+      final own = Uri.parse('https://my.academy.com/');
+      academies.answer = [_academy, Academy(id: '42', name: 'زبان نو', baseUri: own, isVerified: true)];
+      await pumpApp(tester);
+      await tester.enterText(find.byType(TextFormField), '۰۰۱۲۳۴۵۶۷۹');
+      await tester.tap(find.widgetWithText(FilledButton, 'ورود'));
+      await settle(tester);
+      expect(academies.asked, ['0012345679']);
+
+      await tester.tap(find.text('زبان نو'));
+      await settle(tester);
+      await settle(tester);
+      expect(platform.webView.initialUrl, own);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(tester);
+      expect(platform.webView.initialUrl, own);
+      expect(academies.asked, hasLength(1));
+    });
+
+    testWidgets('an unknown national code leads to the QR code', (tester) async {
+      config = _public;
+      await pumpApp(tester);
+      await tester.enterText(find.byType(TextFormField), '0012345679');
+      await tester.tap(find.widgetWithText(FilledButton, 'ورود'));
+      await settle(tester);
+      expect(find.textContaining('کیوآر کد آموزشگاه را اسکن کنید'), findsWidgets);
       expect(platform.webViews, isEmpty);
     });
 

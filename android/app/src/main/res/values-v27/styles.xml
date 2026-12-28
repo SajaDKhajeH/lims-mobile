@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- White system bars from the start, so they do not change from black to white with the first Flutter
+         frame. Older versions have no dark navigation buttons for a white bar. -->
+    <style name="ShellTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <!-- The window background now reaches behind the navigation bar, the Flutter view does not.
+         windowSplashscreenContent leaves the bars out, so the wordmark does not jump. -->
+    <style name="LaunchTheme" parent="ShellTheme">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowSplashscreenContent">@drawable/launch_content</item>
+    </style>
+</resources>

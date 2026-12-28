@@ -49,6 +49,12 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   and may be outside `public.allowedDomains`; an address from the code itself may not.
 - Codes printed before 2026-12-28 hold only the old code. This app cannot read them.
 
+## National code (public app)
+- `HttpAcademyLookupService` posts the code to `{API_BASE_URL}/api/v1/mobile-application/academies-by-national-code`. studentpanel
+  gets the customers from identity and the portal addresses from customer. The code alone is enough, as in the old app (user
+  decision, 2026-12-28). It must stay in the body, never in an address or a log.
+- Only students that exist in identity with a national code are found. Others scan the QR code.
+
 ## Push notifications
 - Messaging sends FCM; the app never calls it. The **portal** registers the device through studentpanel
   (`POST /api/v1/notification/devices`), because only the portal has the student's access token. It gets the FCM token with
@@ -108,6 +114,16 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - An input that takes any file gets no camera: with it, Android no longer opens the file browser directly.
 - `CameraChooser` depends on two internals of flutter_inappwebview 6.1.5 (request code 1 and the shape of the chooser
   intent). Test a camera photo again after every update of the plugin.
+
+## Portal look
+- Native screens copy the portal's `@ui-kit/components` (its login page). Values and their source: `design-system-summary.md`;
+  code: `lib/ui/theme/`. The new `/auth/*` pages of the portal use another library (`@uikit/core`) with other sizes.
+- `LimsLoading` is the portal's loading animation. The same picture is Android's start screen (`drawable/lims_splash.xml`), so
+  the wordmark must stay in the middle of the screen from the start to the portal. Android 8.1 to 11 has its own offset
+  (`drawable/launch_content.xml`). After a change, record a cold start on Android 9 and on 12 or newer.
+- The portal's `index.html` is empty until its scripts have run (2 to 5 s). `PageContentWatcher` asks the page, and the shell
+  shows `LimsLoading` over the WebView until text is visible. `onLoadStop` is no use for this: it comes seconds later.
+- In a widget test the animation never ends: call `reduceMotion()` (`test/support/fakes.dart`) before `pumpAndSettle`.
 
 ## Pull-to-refresh
 - Only on the portal pages listed in `lib/ui/shell/pull_to_refresh_policy.dart`: pages that only show data. A reload elsewhere

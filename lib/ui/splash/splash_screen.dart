@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/startup/app_startup.dart';
 import '../../core/tenant/tenant_config.dart';
 import '../theme/app_tokens.dart';
-import '../widgets/tenant_logo.dart';
+import '../widgets/lims_loading.dart';
 
-/// Native splash (MIGRATION_SPEC.md §3.1): tenant logo, app title, loading
-/// indicator and version while [AppStartup] runs. Reports the result through
+/// Native splash (MIGRATION_SPEC.md §3.1): the portal's LIMS animation, app
+/// title and version while [AppStartup] runs. Reports the result through
 /// [onReady]; shows a retryable error if the tenant config is invalid.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -54,57 +54,51 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final padding = MediaQuery.paddingOf(context);
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const TenantLogo(size: 112),
-                      const SizedBox(height: AppSpacing.lg),
-                      AnimatedOpacity(
-                        opacity: _title == null ? 0 : 1,
-                        duration: const Duration(milliseconds: 250),
-                        child: Text(
-                          _title ?? ' ',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: scheme.onSurface,
-                            fontWeight: FontWeight.w700,
+      // No SafeArea: the wordmark stays in the middle of the screen, where
+      // Android's start screen and the portal's loading page show it too.
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Spacer(),
+          Center(child: LimsLoading(animate: _error == null)),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, padding.bottom + AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          AnimatedOpacity(
+                            opacity: _title == null ? 0 : 1,
+                            duration: const Duration(milliseconds: 250),
+                            child: Text(_title ?? ' ', textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
                           ),
-                        ),
+                          if (_error != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            _ErrorPanel(message: _error!, onRetry: _run),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: AppSpacing.xl),
-                      if (_error == null)
-                        SizedBox.square(
-                          dimension: 28,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: scheme.primary),
-                        )
-                      else
-                        _ErrorPanel(message: _error!, onRetry: _run),
-                    ],
+                    ),
                   ),
-                ),
+                  // Not "v3.0.0": with Vazirmatn's Persian digits, Latin "v" next to
+                  // "۳" reads as the Persian digit seven ("۷۳.۰.۰").
+                  Text(
+                    'نسخه ${widget.appVersion}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              // Not "v3.0.0": with Vazirmatn's Persian digits, Latin "v" next to
-              // "۳" reads as the Persian digit seven ("۷۳.۰.۰").
-              child: Text(
-                'نسخه ${widget.appVersion}',
-                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

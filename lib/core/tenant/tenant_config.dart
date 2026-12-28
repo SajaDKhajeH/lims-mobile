@@ -51,14 +51,11 @@ class PortalTarget {
 
 /// Public-mode settings.
 class PublicConfig {
-  const PublicConfig({required this.allowedDomains, this.lookupUri});
+  const PublicConfig({required this.allowedDomains});
 
-  /// National Code Lookup API. Null means the lookup is not configured; the
-  /// app then falls back to a mock in debug builds only.
-  final Uri? lookupUri;
-
-  /// Registrable domains academies may live under (e.g. `nscom.ir`). Scanned
-  /// QR codes and lookup results outside these are rejected.
+  /// Registrable domains academies may live under (e.g. `nscom.ir`). An address
+  /// from a scanned QR code outside these is rejected; one from Novin's server
+  /// needs no check.
   final List<String> allowedDomains;
 
   bool isAllowedAcademyUri(Uri uri) {
@@ -166,12 +163,7 @@ class TenantConfig {
       if (domains.isEmpty) {
         throw const TenantConfigException('"public.allowedDomains" must list at least one domain');
       }
-      final lookupRaw = public['lookupUrl'] as String?;
-      final lookupUri = lookupRaw == null ? null : Uri.tryParse(lookupRaw);
-      if (lookupRaw != null && (lookupUri == null || lookupUri.scheme != 'https')) {
-        throw const TenantConfigException('"public.lookupUrl" must be an https URL');
-      }
-      publicConfig = PublicConfig(allowedDomains: domains, lookupUri: lookupUri);
+      publicConfig = PublicConfig(allowedDomains: domains);
     }
 
     return TenantConfig(

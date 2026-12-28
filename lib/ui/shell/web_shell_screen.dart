@@ -22,9 +22,12 @@ import '../../core/storage/session_store.dart';
 import '../../core/tenant/tenant_config.dart';
 import '../../networking/connectivity_service.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_message.dart';
+import '../widgets/lims_loading.dart';
 import '../widgets/offline_overlay.dart';
 import 'external_links.dart';
 import 'ios_web_view.dart';
+import 'page_content_watcher.dart';
 import 'pull_to_refresh_policy.dart';
 import 'web_dialogs.dart';
 
@@ -156,6 +159,12 @@ class _WebShellScreenState extends State<WebShellScreen> {
   bool _refreshing = false;
   Timer? _refreshTimer;
 
+  /// The portal's page is empty until its scripts have run. The student sees the
+  /// loading animation until then instead of a white screen.
+  late final PageContentWatcher _content = PageContentWatcher(
+    (script) async => _controller?.evaluateJavascript(source: script),
+  );
+
   bool get _showOverlay => !widget.connectivity.isOnline || _mainFrameFailed;
 
   @override
@@ -181,6 +190,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     unawaited(_downloads.cancelAll());
     _refreshTimer?.cancel();
     _replaceTimer?.cancel();
+    _content.dispose();
     _pullToRefresh.dispose();
     super.dispose();
   }
@@ -222,18 +232,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
   void _showNotice(PushNotice notice) {
     if (!mounted) return;
     final uri = notice.openUri;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(
-          [notice.title, notice.body].where((text) => text.isNotEmpty).join('\n'),
-          maxLines: 4,
-          overflow: TextOverflow.ellipsis,
-        ),
-        duration: const Duration(seconds: 6),
-        persist: false,
-        action: uri == null ? null : SnackBarAction(label: 'مشاهده', onPressed: () => _openLink(uri)),
-      ));
+    _showMessage(
+      [notice.title, notice.body].where((text) => text.isNotEmpty).join('\n'),
+      action: uri == null ? null : (label: 'مشاهده', onPressed: () => _openLink(uri)),
+    );
   }
 
   Future<void> _retry() async {
@@ -246,6 +248,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
       _retrying = false;
       _mainFrameFailed = false;
     });
+    _content.expectNewPage();
     final controller = _controller;
     if (controller == null) return;
     final current = await controller.getUrl();
@@ -306,6 +309,8 @@ class _WebShellScreenState extends State<WebShellScreen> {
       _webViewNumber++;
       _pullToRefresh = _createPullToRefresh();
     });
+    // The new WebView is empty until the login page has loaded in it.
+    _content.expectNewPage();
     WidgetsBinding.instance.addPostFrameCallback((_) => oldPullToRefresh.dispose());
   }
 
@@ -322,6 +327,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
   Future<void> _onDownloadStart(DownloadStartRequest request) async {
     // The navigation became a download: the page stays and no onLoadStop comes.
     _pageLoading = false;
+    _content.onNoNewPage();
     // Otherwise a payment result would wait for a page load that never comes.
     unawaited(_payments.onPageLoaded());
     if (mounted) setState(() => _progress = 1);
@@ -334,9 +340,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
         isIosWebView
             ? 'فایل «${download.name}» در برنامهٔ Files، پوشهٔ «${widget.tenant.appName}» ذخیره شد.'
             : 'فایل «${download.name}» در پوشهٔ Download ذخیره شد.',
+        kind: MessageKind.success,
         action: download.uri == null
             ? null
-            : SnackBarAction(
+            : (
                 label: 'باز کردن',
                 onPressed: () async {
                   if (!await _downloadSaver.open(download)) _showMessage('برنامه‌ای برای باز کردن این فایل پیدا نشد.');
@@ -344,22 +351,19 @@ class _WebShellScreenState extends State<WebShellScreen> {
               ),
       );
 
-  void _showDownloadFailed() => _showMessage('دانلود فایل انجام نشد. دوباره تلاش کنید.');
+  void _showDownloadFailed() => _showMessage('دانلود فایل انجام نشد. دوباره تلاش کنید.', kind: MessageKind.error);
 
-  void _showMessage(String text, {SnackBarAction? action}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(text, maxLines: 4, overflow: TextOverflow.ellipsis),
-        duration: const Duration(seconds: 6),
-        persist: false,
-        action: action,
-      ));
+  void _showMessage(
+    String text, {
+    MessageKind kind = MessageKind.info,
+    ({String label, VoidCallback onPressed})? action,
+  }) {
+    if (mounted) showAppMessage(context, text, kind: kind, action: action);
   }
 
   void _onPageLoadStarted() {
     _pageLoading = true;
+    _content.onLoadStarted();
     _loadStartedOffline = !widget.connectivity.isOnline;
     // The page that was sending a file is gone.
     unawaited(_downloads.cancelAll());
@@ -367,6 +371,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
 
   Future<void> _onPageLoadStopped() async {
     _pageLoading = false;
+    _content.onLoadStopped();
     _reloadIfLoadedOffline();
     await _resetHistoryIfPending();
   }
@@ -434,12 +439,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     }
     _lastBackPress = now;
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('برای خروج دوباره دکمه بازگشت را بزنید'),
-        duration: _exitWindow,
-      ));
+    showAppMessage(context, 'برای خروج دوباره دکمه بازگشت را بزنید', duration: _exitWindow);
   }
 
   /// Android no longer prompts once a permission is permanently denied; the
@@ -451,13 +451,10 @@ class _WebShellScreenState extends State<WebShellScreen> {
         : permissions.contains(Permission.microphone)
             ? 'میکروفون'
             : 'دوربین';
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('دسترسی به $what غیرفعال است. آن را از تنظیمات برنامه فعال کنید.'),
-        duration: const Duration(seconds: 6),
-        action: SnackBarAction(label: 'تنظیمات', onPressed: openAppSettings),
-      ));
+    _showMessage(
+      'دسترسی به $what غیرفعال است. آن را از تنظیمات برنامه فعال کنید.',
+      action: (label: 'تنظیمات', onPressed: openAppSettings),
+    );
   }
 
   Future<NavigationActionPolicy> _shouldOverrideUrlLoading(
@@ -489,32 +486,52 @@ class _WebShellScreenState extends State<WebShellScreen> {
         if (!didPop) _handleBack();
       },
       child: Scaffold(
-        body: SafeArea(
-          child: FutureBuilder<String?>(
-            future: _initialToken,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              return Stack(
-                children: [
-                  _buildWebView(snapshot.data),
-                  if (_progress < 1 && !_showOverlay && !_refreshing)
-                    LinearProgressIndicator(value: _progress, minHeight: 2),
-                  if (_showOverlay)
-                    Positioned.fill(
-                      child: OfflineOverlay(
-                        isDeviceOffline: !widget.connectivity.isOnline,
-                        isRetrying: _retrying,
-                        onRetry: _retry,
-                        onSwitchAcademy: widget.onSwitchAcademy,
-                      ),
-                    ),
-                ],
-              );
-            },
+        body: FutureBuilder<String?>(
+          future: _initialToken,
+          builder: (context, snapshot) => Stack(
+            fit: StackFit.expand,
+            children: [
+              if (snapshot.connectionState == ConnectionState.done)
+                SafeArea(child: _buildWebView(snapshot.data))
+              else
+                const SizedBox.expand(),
+              _buildLoadingCover(),
+              if (_progress < 1 && !_showOverlay && !_refreshing)
+                SafeArea(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: LinearProgressIndicator(value: _progress, minHeight: 2),
+                  ),
+                ),
+              if (_showOverlay)
+                SafeArea(
+                  child: OfflineOverlay(
+                    isDeviceOffline: !widget.connectivity.isOnline,
+                    isRetrying: _retrying,
+                    onRetry: _retry,
+                    onSwitchAcademy: widget.onSwitchAcademy,
+                  ),
+                ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// In the middle of the whole screen, as on the splash before it. During a
+  /// pull-to-refresh the spinner is enough.
+  Widget _buildLoadingCover() {
+    return ValueListenableBuilder(
+      valueListenable: _content.isBlank,
+      builder: (context, isBlank, _) => AnimatedSwitcher(
+        // Comes at once, or the WebView's error page shines through; only leaves softly.
+        duration: Duration.zero,
+        reverseDuration: const Duration(milliseconds: 200),
+        layoutBuilder: (child, previous) => Stack(fit: StackFit.expand, children: [...previous, ?child]),
+        child: isBlank && !_showOverlay && !_refreshing
+            ? const ColoredBox(color: AppColors.background, child: Center(child: LimsLoading()))
+            : const IgnorePointer(child: SizedBox.expand()),
       ),
     );
   }

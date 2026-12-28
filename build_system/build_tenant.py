@@ -285,11 +285,6 @@ def validate_tenant(tenant: Tenant, *, require_signing: bool, platform: str = "a
             domains = [d for d in public.get("allowedDomains", []) if isinstance(d, str) and d.strip()]
             if not domains:
                 errors.append('"public.allowedDomains" must list at least one domain')
-            lookup = public.get("lookupUrl")
-            if lookup is not None and (not isinstance(lookup, str) or not lookup.startswith("https://")):
-                errors.append('"public.lookupUrl" must be an https URL')
-            elif lookup is None:
-                print("    ! no public.lookupUrl: national-code lookup is disabled in release builds")
     else:
         errors.append(f'"appMode" must be "dedicated" or "public", got {app_mode!r}')
 
