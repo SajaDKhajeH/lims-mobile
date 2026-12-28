@@ -64,6 +64,12 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   it. If the portal gets a new dialog component, add it there; until then back leaves the page, as before.
 - Do not send Escape to the page without need: in the chat it closes the open conversation.
 
+## Old WebView
+- The portal's build needs Chromium 80 (`WebViewSupport.minimumVersion`). `AppStartup` reads the version from the user agent;
+  an older one opens `OutdatedWebViewScreen` instead of a white page. An unknown version never blocks. If the portal raises its
+  build target, raise this number too.
+- On an old WebView the bootstrap script can run after the page's own scripts (seen on 69, not on 113), so `window.NativeShell` may be late.
+
 ## File downloads
 - `<a download href="blob:...">` (the portal's chat): a WebView cannot save it, so `lib/bridge/blob_download_script.dart`
   catches the click and sends the file in parts to `BlobDownloadReceiver` (`lib/core/download/`). `DownloadsChannel.kt`

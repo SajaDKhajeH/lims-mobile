@@ -28,4 +28,8 @@
 - با جواب ساختگی نتیجه را زود قطعی نکنید: درخواست بدون توکن باید `401` بگیرد، وگرنه پورتال به صفحهٔ ورود نمی‌رود و مثل ایراد به نظر می‌رسد.
 - `adb install` را بلافاصله بعد از روشن شدن emulator چک کنید؛ ممکن است شکست بخورد.
 - برای تست Back، صفحه‌ها را با `input tap` باز کنید. Chromium صفحه‌ای را که بدون لمس واقعی باز شده با Back رد می‌کند و مثل ایراد به نظر می‌رسد.
+- image سیستم Android 9 و 14 (`android-28` و `android-34`، `google_apis`، با root) نصب است. اگر `dl.google.com` خطای ۴۰۴ داد، `sdkmanager` بسته‌های جدید را نمی‌بیند؛ همان فایل‌ها با checksum در `https://redirector.gvt1.com/edgedl/android/repository/sys-img/` هست.
+- Android 9 را با `-gpu host` اجرا کنید. با `swiftshader_indirect` بخش‌هایی از WebView سیاه می‌شود که ایراد اپ نیست.
+- WebView کارخانه‌ای Android 9 نسخهٔ 69 است و اپ صفحهٔ «مرورگر گوشی قدیمی است» را نشان می‌دهد. برای تست بقیهٔ اپ، `minimumVersion` را فقط در build موقت پایین بیاورید.
+- دوربین Android 14 در emulator موقع پایان ضبط ویدئو crash می‌کند (`VideoModule.saveVideo`)؛ ایراد اپ نیست.
 - `avdmanager` پوشهٔ `cmdline-tools/7.0` پروفایل `pixel_7` ندارد؛ از `12.0` استفاده کنید.
