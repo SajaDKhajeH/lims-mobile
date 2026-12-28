@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Starts an iPhone simulator of the newest installed iOS and prints its id.
+set -euo pipefail
+udid="$(xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+found = []
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    match = re.search(r"iOS-(\d+)-(\d+)", runtime)
+    if match:
+        version = (int(match[1]), int(match[2]))
+        found += [(version, d["name"], d["udid"]) for d in devices if re.fullmatch(r"iPhone \d+", d["name"])]
+if not found:
+    sys.exit("no iPhone simulator is installed")
+version, name, udid = max(found)
+print("Simulator: %s, iOS %d.%d" % (name, *version), file=sys.stderr)
+print(udid)
+')"
+xcrun simctl boot "$udid" 1>&2 || true
+xcrun simctl bootstatus "$udid" -b 1>&2
+echo "$udid"

@@ -1,0 +1,5 @@
+// Values of a build without a staged tenant, such as opening the project in Xcode.
+// build_system/build_tenant.py writes the tenant's own values to Tenant.xcconfig (not in git).
+TENANT_BUNDLE_ID = ir.nscom.studentshell.dev
+TENANT_APP_NAME = Student Shell
+TENANT_APP_ICON = AppIcon

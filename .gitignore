@@ -11,6 +11,9 @@ cicd.rar
 *.keystore
 *.jks
 *.p12
+*.p8
+*.cer
+*.mobileprovision
 *.pem
 *.keyInfo
 key.properties
@@ -62,7 +65,7 @@ app.*.map.json
 *.dex
 
 # -----------------------------------------------------------------------------
-# iOS / macOS (not targeted yet; kept for when a platform is added)
+# iOS / macOS (see also ios/.gitignore)
 # -----------------------------------------------------------------------------
 **/ios/Flutter/.last_build_id
 **/ios/Pods/
@@ -87,6 +90,9 @@ build_system/.gradle-home/
 !/assets/branding/.gitkeep
 # Shared Firebase compile-time options are local only; commit the example, not values.
 /firebase.local.json
+/firebase.ios.local.json
+# The old app's Firebase file; this app gets its options at build time.
+GoogleService-Info.plist
 
 # Python
 __pycache__/

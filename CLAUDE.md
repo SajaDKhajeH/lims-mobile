@@ -1,6 +1,6 @@
 # LIMS Student Mobile — Flutter multi-tenant WebView shell
 
-Replaces 400+ Xamarin apps. One codebase; each APK = one tenant staged at build time.
+Replaces 400+ Xamarin apps. One codebase; each APK (or iOS app) = one tenant staged at build time.
 Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/CICD.md`.
 
 ## Architecture
@@ -57,6 +57,19 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   belongs to the student who left, so `PushService.rotateToken` replaces it on logout and academy switch. Never hand out a token while a rotation is pending.
 - A tap opens `data.callbackUrl` (https only; portal hosts in the WebView, others in the browser).
 - The Firebase options must belong to the **same Firebase project** as the Messaging service account.
+
+## iOS
+- Status, open decisions and what was only read, not tested: `docs/PLAN_IOS.md`. iOS builds need a Mac: `.github/workflows/build-ios.yml`.
+- `ios.bundleId` of the tenant config is the app id on iOS (`TenantConfig.applicationId` returns it there): version check, payment
+  link and `NativeShell.applicationId` use it. Never guess one: an update of an old app needs its old id. No hyphen, the portal refuses it.
+- `ios/Flutter/Tenant.xcconfig` and `TenantIcon.appiconset` are staged per tenant and ignored by git; `TenantDefaults.xcconfig` is the fallback.
+- WKWebView differs from Android (`lib/ui/shell/ios_web_view.dart`): it asks the app about **every** TLS certificate (answer null, never
+  CANCEL), reports a cancelled load as an error, sends `window.open` without a target frame, and cannot clear its history, so
+  `_replaceWebView` builds a new WebView after a logout.
+- Firebase is optional on iOS: without `firebase.ios.local.json` the app runs with `NoPushMessaging`. On Android it stays required.
+- iOS cannot route `lims://` by host. The app also accepts `<bundleId>://payment?...`; the portal must send it (`docs/frontend-requests/05-*`).
+- `StartupCleanup.swift` deletes the old app's data (password as plain text) and, on a new installation, the session the keychain kept.
+- `tools/ios_ci/probe.dart` runs the real shell on a simulator with a local page. Extend it when WebView behavior changes.
 
 ## Links that leave the portal
 - Links to other hosts open in another app through `openExternally` (`lib/ui/shell/external_links.dart`), never a bare `launchUrl`:
@@ -155,4 +168,5 @@ python build_system/build_tenant.py --tenants all --validate-only
 python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --api-base-url https://<studentpanel>   # dedicated
 python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug      # public
 python build_system/build_tenant.py --tenants <id> --artifact apk --mode debug --api-base-url https://<studentpanel>             # → out/<id>/
+python build_system/build_tenant.py --tenants <id> --artifact ios-simulator --mode debug --api-base-url https://<studentpanel>   # Mac only
 git checkout -- assets/tenant/tenant_config.json     # staging overwrites this tracked dev default
