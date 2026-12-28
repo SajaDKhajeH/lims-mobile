@@ -11,6 +11,7 @@ import '../tenant/tenant_config.dart';
 import '../tenant/tenant_manager.dart';
 import '../update/app_update.dart';
 import '../update/version_check_service.dart';
+import '../webview/webview_support.dart';
 
 /// Where the app goes after the splash.
 sealed class StartupRoute {
@@ -54,13 +55,16 @@ StartupRoute resolveStartupRoute(TenantConfig tenant, {Academy? cachedAcademy, P
 }
 
 class StartupResult {
-  const StartupResult({required this.tenant, required this.route, this.update});
+  const StartupResult({required this.tenant, required this.route, this.update, this.outdatedWebView});
   final TenantConfig tenant;
   final StartupRoute route;
 
   /// A newer published release, or null (up to date, not configured, or the
   /// check failed: fail-open, PLAN_VERSION_CHECK.md §10).
   final AppUpdate? update;
+
+  /// Set when the phone's WebView cannot run the portal.
+  final OutdatedWebView? outdatedWebView;
 }
 
 /// Runs [service] within [budget]. Any failure or timeout means "no update",
@@ -82,6 +86,7 @@ class AppStartup {
     required this.academyStore,
     required this.pushService,
     required this.portalResolver,
+    required this.webViewSupport,
     this.versionCheckFor,
   });
 
@@ -89,6 +94,7 @@ class AppStartup {
   final AcademyStore academyStore;
   final PushService pushService;
   final PortalResolver portalResolver;
+  final WebViewSupport webViewSupport;
 
   /// Builds the version check for the loaded tenant; null (or a null result)
   /// means no check, e.g. a build without APP_BUILD_NUMBER / API_BASE_URL.
@@ -104,6 +110,9 @@ class AppStartup {
   /// so the worst-case splash time does not grow.
   static const versionCheckBudget = Duration(seconds: 3);
 
+  /// Reading the WebView's version loads the WebView, which the portal needs anyway.
+  static const webViewCheckBudget = Duration(seconds: 3);
+
   /// [onTenantLoaded] fires as soon as the config is parsed, so the splash can
   /// show tenant branding (title) while the remaining tasks run.
   Future<StartupResult> run({void Function(TenantConfig tenant)? onTenantLoaded}) async {
@@ -114,13 +123,14 @@ class AppStartup {
     onTenantLoaded?.call(tenant);
 
     // 2-6 in parallel: FCM, cached academy (public only), connectivity, version check,
-    // portal address (dedicated only).
+    // portal address (dedicated only), WebView version.
     final results = await Future.wait<Object?>([
       pushService.initialize().timeout(pushWaitBudget, onTimeout: () {}),
       tenant.isPublic ? academyStore.load() : Future<Academy?>.value(),
       connectivity.start(),
       checkForUpdate(versionCheckFor?.call(tenant)),
       tenant.isPublic ? Future<PortalResolution?>.value() : portalResolver.resolve(tenant),
+      webViewSupport.findOutdated().timeout(webViewCheckBudget, onTimeout: () => null),
     ]);
     await minimum;
 
@@ -132,6 +142,7 @@ class AppStartup {
         portal: results[4] as PortalResolution?,
       ),
       update: results[3] as AppUpdate?,
+      outdatedWebView: results[5] as OutdatedWebView?,
     );
   }
 }

@@ -18,8 +18,10 @@ import 'core/update/app_update.dart';
 import 'core/update/update_launcher.dart';
 import 'core/update/update_prompt_store.dart';
 import 'core/update/version_check_service.dart';
+import 'core/webview/webview_support.dart';
 import 'networking/connectivity_service.dart';
 import 'ui/discovery/academy_discovery_screen.dart';
+import 'ui/shell/outdated_webview_screen.dart';
 import 'ui/shell/portal_unavailable_screen.dart';
 import 'ui/shell/web_shell_screen.dart';
 import 'ui/splash/splash_screen.dart';
@@ -37,6 +39,7 @@ import 'ui/update/optional_update_dialog.dart';
 ///
 ///   WebView (public) ── switch academy ──→ AcademyDiscovery
 ///
+///   Outdated WebView → OutdatedWebViewScreen instead of the routes above
 ///   Forced update  → ForceUpdateScreen instead of the routes above
 ///   Optional update → the routes above, then a "Later / Update" dialog
 ///   (neither after a payment deep link, PLAN_VERSION_CHECK.md §6)
@@ -54,6 +57,7 @@ class StudentShellApp extends StatefulWidget {
     required this.appVersion,
     required this.updatePromptStore,
     required this.updateLauncher,
+    required this.webViewSupport,
     this.versionCheckFor,
   });
 
@@ -66,6 +70,7 @@ class StudentShellApp extends StatefulWidget {
   final String appVersion;
   final UpdatePromptStore updatePromptStore;
   final UpdateLauncher updateLauncher;
+  final WebViewSupport webViewSupport;
 
   /// The version check for the loaded tenant; null when this build cannot check.
   final VersionCheckService? Function(TenantConfig tenant)? versionCheckFor;
@@ -82,6 +87,7 @@ class _StudentShellAppState extends State<StudentShellApp> {
     academyStore: widget.academyStore,
     pushService: widget.pushService,
     portalResolver: widget.portalResolver,
+    webViewSupport: widget.webViewSupport,
     versionCheckFor: widget.versionCheckFor,
   );
 
@@ -110,6 +116,18 @@ class _StudentShellAppState extends State<StudentShellApp> {
   }
 
   void _openStartupRoute(StartupResult result) {
+    if (result.outdatedWebView case final webView?) {
+      _replaceWith(OutdatedWebViewScreen(
+        webView: webView,
+        recheck: widget.webViewSupport.findOutdated,
+        onSupported: () => _openRoute(result),
+      ));
+    } else {
+      _openRoute(result);
+    }
+  }
+
+  void _openRoute(StartupResult result) {
     switch (result.route) {
       case OpenPortal(:final target):
         _openPortal(result.tenant, target);

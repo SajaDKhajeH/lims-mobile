@@ -16,6 +16,7 @@ import 'core/storage/session_store.dart';
 import 'core/update/update_launcher.dart';
 import 'core/update/update_prompt_store.dart';
 import 'core/update/version_check_service.dart';
+import 'core/webview/webview_support.dart';
 import 'networking/connectivity_service.dart';
 
 /// Injected by build_system/build_tenant.py via --dart-define.
@@ -55,6 +56,7 @@ Future<void> main() async {
       appVersion: _appVersion,
       updatePromptStore: SecureUpdatePromptStore(),
       updateLauncher: UpdateLauncher(),
+      webViewSupport: WebViewSupport(),
       versionCheckFor: (tenant) => VersionCheckService.forEnvironment(environment, appPackage: tenant.applicationId),
     ),
   );

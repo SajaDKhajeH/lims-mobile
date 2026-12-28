@@ -19,7 +19,9 @@ import 'package:student_shell/core/update/app_update.dart';
 import 'package:student_shell/core/update/update_launcher.dart';
 import 'package:student_shell/core/update/update_prompt_store.dart';
 import 'package:student_shell/core/update/version_check_service.dart';
+import 'package:student_shell/core/webview/webview_support.dart';
 import 'package:student_shell/ui/discovery/academy_discovery_screen.dart';
+import 'package:student_shell/ui/shell/outdated_webview_screen.dart';
 import 'package:student_shell/ui/shell/portal_unavailable_screen.dart';
 import 'package:student_shell/ui/shell/web_shell_screen.dart';
 import 'package:student_shell/ui/splash/splash_screen.dart';
@@ -53,6 +55,9 @@ final _academy = Academy(id: '7', name: 'آموزشگاه', baseUri: Uri.parse('
 const _forced = AppUpdate(latestVersion: '3.0.2', latestBuildNumber: 302, isForce: true);
 const _optional = AppUpdate(latestVersion: '3.0.3', latestBuildNumber: 303, isForce: false);
 
+String _userAgent(int chrome) =>
+    'Mozilla/5.0 (Linux; Android 9; wv) AppleWebKit/537.36 Version/4.0 Chrome/$chrome.0.3497.100 Mobile Safari/537.36';
+
 class _PortalServer implements PortalUrlService {
   Future<Uri?> Function() answer = () async => _old;
   int calls = 0;
@@ -84,6 +89,7 @@ void main() {
   late PaymentLinkService payments;
   late List<Uri> storeLinks;
   VersionCheckService? versionCheck;
+  late Future<String> Function() userAgent;
 
   setUp(() {
     config = _dedicated;
@@ -98,6 +104,7 @@ void main() {
     payments = PaymentLinkService(links.stream)..start();
     storeLinks = [];
     versionCheck = null;
+    userAgent = () async => _userAgent(138);
 
     // The tenant of this test instead of the one that is staged in assets/.
     rootBundle.clear();
@@ -114,11 +121,15 @@ void main() {
 
   PortalResolver resolver() => PortalResolver(service: server, store: store);
 
+  WebViewSupport webViewSupport() =>
+      WebViewSupport(userAgent: () => userAgent(), packageName: () async => 'com.android.chrome');
+
   AppStartup startup() => AppStartup(
         connectivity: connectivity,
         academyStore: AcademyStore(),
         pushService: push,
         portalResolver: resolver(),
+        webViewSupport: webViewSupport(),
         versionCheckFor: (_) => versionCheck,
       );
 
@@ -149,6 +160,7 @@ void main() {
       server.answer = () => Completer<Uri?>().future;
       messaging.permissionGate = Completer();
       versionCheck = _VersionCheck(() => Completer<AppUpdate?>().future);
+      userAgent = () => Completer<String>().future;
 
       final (result, elapsed) = await run(tester);
       expect((result.route as OpenPortal).target.baseUri, _old);
@@ -195,6 +207,7 @@ void main() {
           storeLinks.add(uri);
           return true;
         }),
+        webViewSupport: webViewSupport(),
         versionCheckFor: (_) => versionCheck,
       ));
       expect(find.byType(SplashScreen), findsOneWidget);
@@ -258,6 +271,19 @@ void main() {
       expect(platform.webViews, hasLength(1));
       expect(platform.webView.calls, ['reload']);
       expect(server.calls, 2);
+    });
+
+    testWidgets('a WebView that cannot run the portal: a message instead of a white page', (tester) async {
+      userAgent = () async => _userAgent(69);
+      await pumpApp(tester);
+      expect(find.byType(OutdatedWebViewScreen), findsOneWidget);
+      expect(platform.webViews, isEmpty);
+
+      userAgent = () async => _userAgent(138);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(platform.webView.initialUrl, _old);
     });
 
     testWidgets('a forced update locks the app until the server releases it', (tester) async {
