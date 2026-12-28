@@ -9,7 +9,7 @@ xcrun simctl uninstall "$udid" "$bundle_id" || true
 xcrun simctl install "$udid" "$app"
 xcrun simctl launch --terminate-running-process --stdout="$out/app.log" --stderr="$out/app-errors.log" "$udid" "$bundle_id"
 waited=0
-for second in 2 15 40; do
+for second in 2 15 40 75; do
   sleep $((second - waited))
   waited=$second
   xcrun simctl io "$udid" screenshot "$out/start-${second}s.png"

@@ -32,10 +32,7 @@ wait_for() { # <pattern> <seconds>, only in the current run (after the last --- 
 
 xcrun simctl launch "$udid" "$bundle_id"
 wait_for '^finished=' 90 # the new WebView after the logout
-xcrun simctl openurl "$udid" "$bundle_id://payment?status=success&tracking=PROBE-1" || true
-wait_for '^payment=.*PROBE-1' 15
-xcrun simctl openurl "$udid" "lims://$bundle_id/payment?status=failed&tracking=PROBE-2" || true
-wait_for '^payment=.*PROBE-2' 15
+wait_for '^payment=.*PROBE-2' 30
 xcrun simctl io "$udid" screenshot "$out/probe.png"
 
 # In the background, closed for good and opened again: which login data is still there?

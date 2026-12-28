@@ -13,6 +13,7 @@ import 'package:student_shell/core/tenant/tenant_config.dart';
 import 'package:student_shell/core/tenant/tenant_manager.dart';
 import 'package:student_shell/networking/connectivity_service.dart';
 import 'package:student_shell/ui/shell/web_shell_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Test app, never shipped: the real [WebShellScreen] with a small local page in
 /// place of the portal, to see how WKWebView behaves. `probe.sh` builds it, runs
@@ -26,11 +27,15 @@ const _site = 'https://localhost:$_port';
 void _report(String name, Object? value) =>
     File('$_folder/results.txt').writeAsStringSync('$name=$value\n', mode: FileMode.append, flush: true);
 
+/// The bundle id of this build.
+late final String _appId;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final links = PaymentLinkService(AppLinks().uriLinkStream)..start();
   final tenant = (await TenantManager.load()).config;
-  links.bindTenant(tenant.applicationId);
+  _appId = tenant.applicationId;
+  links.bindTenant(_appId);
   _report('permission.microphone', (await Permission.microphone.status).name);
   _report('permission.camera', (await Permission.camera.status).name);
 
@@ -71,7 +76,10 @@ Future<void> _answer(HttpRequest request) async {
   if (path == '/log') {
     final entry = jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>;
     _report(entry['name'] as String, entry['value']);
-    if (entry['name'] == 'blob.clicked') unawaited(_reportSavedFile());
+    if (entry['name'] == 'finished') unawaited(_openPaymentLinks());
+  } else if (path == '/saved') {
+    // The page waits for this answer before it goes on.
+    await _reportSavedFile();
   } else if (path == '/file.zip') {
     response.headers
       ..contentType = ContentType('application', 'zip')
@@ -86,7 +94,8 @@ Future<void> _answer(HttpRequest request) async {
 }
 
 Future<void> _reportSavedFile() async {
-  final documents = Directory('${Platform.environment['HOME']}/Documents');
+  // Dart has no environment variables on iOS; the temporary folder is next to it.
+  final documents = Directory('${Directory.systemTemp.parent.path}/Documents');
   for (var i = 0; i < 20; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     final names = documents.existsSync()
@@ -94,7 +103,16 @@ Future<void> _reportSavedFile() async {
         : const <String>[];
     if (names.isNotEmpty) return _report('blob.saved', names.first);
   }
-  _report('blob.saved', null);
+  _report('blob.saved', 'nothing in ${documents.path} (exists: ${documents.existsSync()})');
+}
+
+/// From the app itself: for a link from outside (`simctl openurl`) iOS first asks
+/// "Open in ...?", and nobody is there to answer.
+Future<void> _openPaymentLinks() async {
+  for (final link in ['$_appId://payment?status=success&tracking=PROBE-1', 'lims://$_appId/payment?status=failed&tracking=PROBE-2']) {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!await launchUrl(Uri.parse(link))) _report('payment', 'iOS refused $link');
+  }
 }
 
 /// Every step reports one line. `/` runs the steps; the other pages are targets.
@@ -134,7 +152,7 @@ async function first() {
   document.body.append(link);
   await log('blob.clicked', true);
   link.click();
-  await wait(4000);
+  await fetch('/saved');
 
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });

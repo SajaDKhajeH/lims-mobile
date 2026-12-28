@@ -117,9 +117,9 @@ jobs:
           set -euo pipefail
           cd ios
           xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination "id=$SIMULATOR" \
-            -only-testing:RunnerTests -derivedDataPath ../build/ios-tests > ../out/results/native-tests.log 2>&1 \
+            -only-testing:RunnerTests -parallel-testing-enabled NO -derivedDataPath ../build/ios-tests > ../out/results/native-tests.log 2>&1 \
             || { tail -n 80 ../out/results/native-tests.log; exit 1; }
-          grep -E "Executed [0-9]+ tests" ../out/results/native-tests.log | tail -n 1
+          grep -E "^Test [Cc]ase .* (passed|failed)" ../out/results/native-tests.log
 
       - name: Unsigned release build for iPhone
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
@@ -134,7 +134,7 @@ jobs:
           plutil -p "$(ls -d "out/$BUNDLE_ID/"*-ios-unsigned.app)/Info.plist" \
             | grep -E 'CFBundleIdentifier|CFBundleDisplayName|CFBundleShortVersionString|CFBundleVersion|MinimumOSVersion|CFBundleIconName'
 
-      # Created on the Mac by the first build; to be committed, so that every build uses the same versions.
+      # Differences from the committed versions. Commit them after a plugin update, which needs a Mac.
       - name: Keep the resolved iOS dependencies
         if: ${{ !cancelled() }}
         run: |
