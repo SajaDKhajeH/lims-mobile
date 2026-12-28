@@ -45,7 +45,9 @@
 - [x] تأیید merge و push برای `fix/external-links-and-payment-replay` (2026-12-26).
 - [ ] تصمیم دربارهٔ `docs/frontend-requests/04-start-limsa-payment-return.md`: تغییر `studentpanel` و `finance`، راه رساندن `AppPackage` در ثبت‌نام، راه گرفتن `QuizUrl`، و فرستادن آن.
 - [ ] نشان دادن `docs/PLAN_ACADEMY_CARRY_OVER.md` به CTO و تأیید تغییر `customer` و `studentpanel`. جستجو با کد ملی و تأیید QR هم endpoint لازم دارند.
-- [ ] تأیید build آزمایشی `ir.nscom.lims.student` در CI (از `dev`، stage، APK release؛ `versionCode` بعدی 1008) و تست آپدیت روی یک گوشی واقعی که نسخهٔ کافه‌بازار دارد. اطلاعات اپ قدیمی آن گوشی پاک می‌شود.
+- [x] build آزمایشی `ir.nscom.lims.student` در CI (2026-12-28، run 9، stage، release، build پایهٔ 1009) و ارسال به تلگرام.
+- [ ] تست run 9 روی گوشی: آپدیت از نسخهٔ کافه‌بازار (اطلاعات اپ قدیمی پاک می‌شود)، ورود به آموزشگاه با QR آدرس پورتال (`https://my.afaqdemo.nscom.ir/`؛ کد ملی کار نمی‌کند) و تغییر آموزشگاه (احتمال صفحهٔ سیاه).
+- [ ] تست APK اختصاصی afaqdemo روی گوشی (run 8، stage، release، build پایهٔ 1008): ماندن در حساب، دوربین و ویدئو، ضبط صدا، دانلود، Back، شروع بدون اینترنت.
 - [x] جواب چهار سؤال آقای غفار رسید (2026-12-28)؛ بخش «جواب‌های Messaging».
 - [ ] پیدا کردن سرویس‌هایی که برای دانش‌آموز اعلان می‌سازند و بررسی `callbackUrl` آن‌ها.
 - [ ] `UserId` برای ثبت بقیهٔ برنامه‌ها. آدرس stage گرفته شد (`https://api-customer.novin-stage.com`)؛ آدرس production نه. سرویس `0` را رد می‌کند؛ برای تست afaqdemo روی stage از `1` استفاده شد.
