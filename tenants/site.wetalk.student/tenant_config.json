@@ -11,5 +11,8 @@
   },
   "android": {
     "signingProfile": "nscom"
+  },
+  "ios": {
+    "bundleId": "site.wetalk.student.ios"
   }
 }

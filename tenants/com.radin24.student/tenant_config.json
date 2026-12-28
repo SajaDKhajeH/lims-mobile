@@ -11,5 +11,8 @@
   },
   "android": {
     "signingProfile": "nscom"
+  },
+  "ios": {
+    "bundleId": "com.radin24.student.ios"
   }
 }

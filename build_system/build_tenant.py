@@ -21,6 +21,10 @@ Builds one signed artifact per requested tenant from a single codebase.
     # Unsigned test build (no keystore needed)
     python build_system/build_tenant.py --tenants ir.nscom.lims.student --artifact apk --mode debug
 
+    # iOS, on a Mac only (see "iOS" in build_system/README.md)
+    python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifact ios-simulator --mode debug
+    python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifact ios-unsigned
+
 Every flutter command goes through run_flutter(), which applies the Maven
 mirror init script (build_system/gradle/maven-mirrors.init.gradle.kts) via a
 private GRADLE_USER_HOME. Do not call flutter build directly on networks where
@@ -30,7 +34,8 @@ Pipeline per tenant:
     1. validate   tenant schema, folder == applicationId, icons; shared Firebase
                   options are required only for staging, building or running
     2. stage      assets/tenant/tenant_config.json, android/tenant.properties,
-                  launcher icons, branding (no Firebase options in assets)
+                  launcher icons, branding (no Firebase options in assets);
+                  iOS instead of the Android files: ios/Flutter/Tenant.xcconfig, TenantIcon
     3. build      flutter build <apk|appbundle> --<release|debug>  (with Maven mirror)
     4. collect    out/<applicationId>/<applicationId>-<version>.<ext>
 
@@ -53,18 +58,24 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ios_icon import IconError, difference, make_ios_icon, png_size  # noqa: E402
+
 # --------------------------------------------------------------------------
 # Paths
 # --------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent
 TENANTS_DIR = ROOT / "tenants"
 DEFAULT_FIREBASE_CONFIG = ROOT / "firebase.local.json"
+DEFAULT_IOS_FIREBASE_CONFIG = ROOT / "firebase.ios.local.json"
 OUT_DIR = ROOT / "out"
 
 STAGED_TENANT_CONFIG = ROOT / "assets" / "tenant" / "tenant_config.json"
 STAGED_BRANDING_DIR = ROOT / "assets" / "branding"
 STAGED_TENANT_PROPERTIES = ROOT / "android" / "tenant.properties"
 STAGED_RES_DIR = ROOT / "android" / "app" / "tenant_generated" / "res"
+STAGED_IOS_XCCONFIG = ROOT / "ios" / "Flutter" / "Tenant.xcconfig"
+STAGED_IOS_ICON_DIR = ROOT / "ios" / "Runner" / "Assets.xcassets" / "TenantIcon.appiconset"
 
 # Maven mirror wiring. Google Maven (dl.google.com) is unreachable from our
 # network, so every flutter invocation runs Gradle with a private user home
@@ -79,7 +90,23 @@ SHARED_GRADLE_CACHE = Path.home() / ".gradle" / "caches"
 ICON_DENSITIES = ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
 ICON_FILENAME = "ic_launcher.png"
 
+# 512x512 icons of all student apps, named by Android package. The launcher icons
+# above are at most 192 pixels, too small for the 1024 pixels iOS needs. A few files
+# hold the logo of another academy, so an icon is used only when it looks like the
+# launcher icon. The same picture differs by 7 at most, another one by 19 or more
+# (measured on 135 tenants, 2026-12-28).
+ICON_LIBRARY_DIR = TENANTS_DIR / "ir.nscom.lims.student" / "icons"
+MAX_ICON_DIFFERENCE = 12
+IOS_ICON_FILENAME = "icon-1024.png"
+
+ANDROID_ARTIFACTS = ("apk", "appbundle")
+# ios-simulator: debug app for the simulator. ios-unsigned: release app for a real
+# iPhone, which proves that it builds; it cannot be installed without signing.
+IOS_ARTIFACTS = ("ios-simulator", "ios-unsigned")
+
 APPLICATION_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
+# No hyphen, although Apple allows it: the portal and Identity refuse such an app id.
+IOS_BUNDLE_ID_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+")
 HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 SIGNING_FIELDS = ("STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
 FIREBASE_FIELDS = (
@@ -91,6 +118,7 @@ FIREBASE_FIELDS = (
 )
 # This is the Firebase SDK app ID, NOT the tenant's Android applicationId.
 FIREBASE_ANDROID_APP_ID_RE = re.compile(r"1:[0-9]+:android:[0-9a-fA-F]+")
+FIREBASE_IOS_APP_ID_RE = re.compile(r"1:[0-9]+:ios:[0-9a-fA-F]+")
 FIREBASE_PLACEHOLDER_RE = re.compile(
     r"placeholder|replace|change[ _-]?me|todo|your[ _-]|example|<|>|\$\{|^x{3,}$",
     re.IGNORECASE,
@@ -109,6 +137,10 @@ class Tenant:
     @property
     def application_id(self) -> str:
         return self.config.get("applicationId", "")
+
+    @property
+    def ios_bundle_id(self) -> str:
+        return self.config.get("ios", {}).get("bundleId", "")
 
     @property
     def signing_profile(self) -> str:
@@ -157,7 +189,7 @@ def resolve_targets(raw: str | None) -> list[str]:
 # --------------------------------------------------------------------------
 # Firebase: one shared options file, passed to Flutter without logging values
 # --------------------------------------------------------------------------
-def validate_firebase_config(path: Path) -> None:
+def validate_firebase_config(path: Path, platform: str = "android") -> None:
     """Check compile-time options without exposing their contents in diagnostics."""
     if not path.is_file():
         raise TenantError(
@@ -182,7 +214,13 @@ def validate_firebase_config(path: Path) -> None:
             raise TenantError(f"Firebase option {key} must be a nonblank string.")
         if value != value.strip() or FIREBASE_PLACEHOLDER_RE.search(value):
             raise TenantError(f"Firebase option {key} contains a placeholder or surrounding whitespace.")
-    if not FIREBASE_ANDROID_APP_ID_RE.fullmatch(data["FIREBASE_APP_ID"]):
+    if platform == "ios":
+        if not FIREBASE_IOS_APP_ID_RE.fullmatch(data["FIREBASE_APP_ID"]):
+            raise TenantError(
+                "Firebase option FIREBASE_APP_ID must be an iOS Firebase SDK app ID "
+                "(1:<sender-id>:ios:<hex-id>), not a bundle ID or the Android one."
+            )
+    elif not FIREBASE_ANDROID_APP_ID_RE.fullmatch(data["FIREBASE_APP_ID"]):
         raise TenantError(
             "Firebase option FIREBASE_APP_ID must be an Android Firebase SDK app ID "
             "(1:<sender-id>:android:<hex-id>), not an Android package name."
@@ -204,7 +242,7 @@ def load_tenant(tenant_id: str) -> Tenant:
     return Tenant(tenant_id=tenant_id, path=path, config=config)
 
 
-def validate_tenant(tenant: Tenant, *, require_signing: bool) -> list[str]:
+def validate_tenant(tenant: Tenant, *, require_signing: bool, platform: str = "android") -> list[str]:
     """Returns every problem found (not just the first) so one CI run surfaces all fixes."""
     c = tenant.config
     errors: list[str] = []
@@ -221,6 +259,13 @@ def validate_tenant(tenant: Tenant, *, require_signing: bool) -> list[str]:
         errors.append(f'"tenantId" ({c["tenantId"]}) must equal folder name ({tenant.tenant_id})')
     if tenant.application_id and not APPLICATION_ID_RE.match(tenant.application_id):
         errors.append(f'"applicationId" is not a valid Android id: {tenant.application_id}')
+    if "ios" in c:
+        ios = c["ios"]
+        bundle_id = ios.get("bundleId") if isinstance(ios, dict) else None
+        if not isinstance(bundle_id, str) or not IOS_BUNDLE_ID_RE.fullmatch(bundle_id):
+            errors.append(f'"ios.bundleId" is not a valid bundle id: {bundle_id}')
+    elif platform == "ios":
+        errors.append('"ios.bundleId" is missing: this tenant has no iOS app yet')
     if c.get("appType") not in (None, "student", "parent"):
         errors.append('"appType" must be "student" or "parent"')
 
@@ -291,12 +336,50 @@ def write_properties(path: Path, values: dict[str, str]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def stage_tenant(tenant: Tenant) -> None:
-    # Runtime config consumed by TenantManager.
-    STAGED_TENANT_CONFIG.write_text(
-        json.dumps(tenant.config, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+def ios_icon_source(tenant: Tenant) -> Path:
+    """The tenant's own icons/ios/icon.png (best 1024x1024), else the library, else the launcher icon."""
+    own = tenant.path / "icons" / "ios" / "icon.png"
+    if own.is_file():
+        return own
+    launcher = tenant.path / "icons" / "mipmap-xxxhdpi" / ICON_FILENAME
+    library = ICON_LIBRARY_DIR / f"{tenant.application_id}.png"
+    try:
+        width, height = png_size(library)
+        if width == height and width >= 512:
+            if difference(library, launcher) <= MAX_ICON_DIFFERENCE:
+                return library
+            print(f"    ! {library.relative_to(ROOT).as_posix()} is another picture than the launcher icon: not used")
+    except (OSError, IconError):
+        pass
+    print("    ! no icon of 512 pixels or more: the iOS icon will be blurred (add icons/ios/icon.png)")
+    return launcher
 
+
+def stage_ios(tenant: Tenant) -> None:
+    name = tenant.config["appName"]
+    # In an xcconfig `//` starts a comment and `$(` a variable.
+    if "//" in name or "$" in name or "\n" in name:
+        raise TenantError(f'"appName" cannot be used on iOS: {name!r}')
+    STAGED_IOS_XCCONFIG.write_text(
+        "// Generated by build_system/build_tenant.py. Do not edit or commit.\n"
+        f"TENANT_BUNDLE_ID = {tenant.ios_bundle_id}\n"
+        f"TENANT_APP_NAME = {name}\n"
+        "TENANT_APP_ICON = TenantIcon\n",
+        encoding="utf-8",
+    )
+    reset_dir(STAGED_IOS_ICON_DIR)
+    source = ios_icon_source(tenant)
+    try:
+        make_ios_icon(source, STAGED_IOS_ICON_DIR / IOS_ICON_FILENAME)
+    except IconError as exc:
+        raise TenantError(f"{source.relative_to(ROOT)}: {exc}") from None
+    (STAGED_IOS_ICON_DIR / "Contents.json").write_text(json.dumps({
+        "images": [{"filename": IOS_ICON_FILENAME, "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+        "info": {"author": "xcode", "version": 1},
+    }, indent=2), encoding="utf-8")
+
+
+def stage_android(tenant: Tenant) -> None:
     # applicationId / label / signing profile for Gradle.
     write_properties(STAGED_TENANT_PROPERTIES, {
         "applicationId": tenant.application_id,
@@ -310,6 +393,17 @@ def stage_tenant(tenant: Tenant) -> None:
         dest = STAGED_RES_DIR / f"mipmap-{density}"
         dest.mkdir(parents=True)
         shutil.copy2(tenant.path / "icons" / f"mipmap-{density}" / ICON_FILENAME, dest / ICON_FILENAME)
+
+
+def stage_tenant(tenant: Tenant, platform: str = "android") -> None:
+    # Runtime config consumed by TenantManager.
+    STAGED_TENANT_CONFIG.write_text(
+        json.dumps(tenant.config, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    if platform == "ios":
+        stage_ios(tenant)
+    else:
+        stage_android(tenant)
 
     # Optional in-app branding (logo, splash art). Cleared so nothing leaks
     # from the previous tenant in the loop.
@@ -339,6 +433,11 @@ def normalize_api_base_url(raw: str | None) -> str:
         raise ValueError("API_BASE_URL must be an absolute https URL without query or fragment "
                          "(the studentpanel root, without /api/v1)")
     return value.rstrip("/")
+
+
+def firebase_defines(args: argparse.Namespace) -> list[str]:
+    """Empty for an iOS build without Firebase: the app then runs without notifications."""
+    return [f"--dart-define-from-file={args.firebase_config}"] if args.firebase_config else []
 
 
 def app_defines(args: argparse.Namespace) -> list[str]:
@@ -413,13 +512,45 @@ TARGET_PLATFORM_ABIS = {
 }
 
 
+def build_ios(tenant: Tenant, args: argparse.Namespace) -> list[Path]:
+    simulator = args.artifact == "ios-simulator"
+    flutter_args = [
+        "build", "ios", f"--{args.mode}",
+        *(["--simulator"] if simulator else ["--no-codesign"]),
+        f"--build-name={args.version_name}",
+        f"--build-number={args.version_code}",
+        *app_defines(args),
+        *firebase_defines(args),
+    ]
+    tenant_out = OUT_DIR / tenant.ios_bundle_id
+    if args.obfuscate and args.mode == "release":
+        flutter_args += ["--obfuscate", f"--split-debug-info={tenant_out / 'symbols'}"]
+
+    log_path = tenant_out / "build.log"
+    exit_code = run_flutter(flutter_args, log_path=log_path)
+    if exit_code != 0:
+        raise TenantError(f"flutter build failed (exit {exit_code}), see {log_path.relative_to(ROOT)}")
+
+    app = ROOT / "build" / "ios" / ("iphonesimulator" if simulator else "iphoneos") / "Runner.app"
+    if not app.is_dir():
+        raise TenantError(f"build succeeded but artifact not found at {app}")
+    final = tenant_out / f"{tenant.ios_bundle_id}-{args.version_name}-{args.artifact}.app"
+    if final.exists():
+        shutil.rmtree(final)
+    # Frameworks inside the app can hold symbolic links.
+    shutil.copytree(app, final, symlinks=True)
+    return [final]
+
+
 def build_tenant(tenant: Tenant, args: argparse.Namespace) -> list[Path]:
+    if args.platform == "ios":
+        return build_ios(tenant, args)
     flutter_args = [
         "build", args.artifact, f"--{args.mode}",
         f"--build-name={args.version_name}",
         f"--build-number={args.version_code}",
         *app_defines(args),
-        f"--dart-define-from-file={args.firebase_config}",
+        *firebase_defines(args),
     ]
     if args.target_platforms:
         flutter_args.append(f"--target-platform={args.target_platforms}")
@@ -474,11 +605,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                    help="Public studentpanel root, e.g. https://host (no /api/v1). Defaults to $API_BASE_URL. "
                         "Required to build or run dedicated tenants, which ask it for their portal address. "
                         "Empty: the app does not check for updates.")
-    p.add_argument("--artifact", choices=("apk", "appbundle"), default="appbundle")
+    p.add_argument("--artifact", choices=(*ANDROID_ARTIFACTS, *IOS_ARTIFACTS), default="appbundle")
+    p.add_argument("--platform", choices=("android", "ios"),
+                   help="Only needed with --stage-only, --run and --validate-only; a build takes it from --artifact.")
     p.add_argument("--mode", choices=("release", "debug"), default="release",
                    help="Build mode. Release requires SIGNING_<PROFILE>_* env vars; debug does not.")
-    p.add_argument("--firebase-config", type=Path, default=DEFAULT_FIREBASE_CONFIG,
-                   help="Shared Firebase options JSON. Defaults to root/firebase.local.json; "
+    p.add_argument("--firebase-config", type=Path,
+                   help="Shared Firebase options JSON. Defaults to root/firebase.local.json "
+                        "(iOS: root/firebase.ios.local.json, and without it an app without notifications); "
                         "not needed for --validate-only.")
     p.add_argument("--validate-only", action="store_true", help="Validate tenants, build nothing.")
     p.add_argument("--stage-only", action="store_true",
@@ -492,7 +626,20 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--target-platforms", default=os.environ.get("TARGET_PLATFORMS", ""),
                    help="Comma-separated: android-arm,android-arm64,android-x64. Default: all three.")
     args = p.parse_args(argv)
-    args.firebase_config = args.firebase_config.resolve()
+    artifact_platform = "ios" if args.artifact in IOS_ARTIFACTS else "android"
+    builds = not (args.validate_only or args.stage_only or args.run)
+    if args.platform is None:
+        args.platform = artifact_platform
+    elif builds and args.platform != artifact_platform:
+        p.error(f"--artifact {args.artifact} is not for --platform {args.platform}")
+    if args.artifact == "ios-simulator" and builds and args.mode != "debug":
+        p.error("--artifact ios-simulator needs --mode debug: Flutter has no release build for the simulator")
+    if args.firebase_config is not None:
+        args.firebase_config = args.firebase_config.resolve()
+    elif args.platform == "android":
+        args.firebase_config = DEFAULT_FIREBASE_CONFIG.resolve()
+    elif DEFAULT_IOS_FIREBASE_CONFIG.is_file():
+        args.firebase_config = DEFAULT_IOS_FIREBASE_CONFIG.resolve()
     if args.version_code < 1:
         p.error("--version-code must be a positive integer")
     try:
@@ -512,10 +659,12 @@ def main(argv: list[str]) -> int:
         raise SystemExit("--stage-only/--run need exactly one tenant")
 
     building = not (args.validate_only or args.stage_only or args.run)
-    require_signing = building and args.mode == "release"
-    if not args.validate_only:
+    require_signing = building and args.mode == "release" and args.platform == "android"
+    if not args.validate_only and args.firebase_config is None:
+        print("! firebase.ios.local.json is missing: this iOS app has no notifications")
+    elif not args.validate_only:
         try:
-            validate_firebase_config(args.firebase_config)
+            validate_firebase_config(args.firebase_config, args.platform)
         except TenantError as exc:
             raise SystemExit(str(exc)) from None
 
@@ -535,7 +684,7 @@ def main(argv: list[str]) -> int:
         print(f"[{i}/{len(targets)}] {tenant_id}")
         try:
             tenant = load_tenant(tenant_id)
-            errors = validate_tenant(tenant, require_signing=require_signing)
+            errors = validate_tenant(tenant, require_signing=require_signing, platform=args.platform)
             if (building or args.run) and tenant.config.get("appMode", "dedicated") == "dedicated" \
                     and not args.api_base_url:
                 errors.append("API_BASE_URL is empty: a dedicated app could not find its portal "
@@ -545,13 +694,13 @@ def main(argv: list[str]) -> int:
             elif args.validate_only:
                 result.status = "ok"
             else:
-                stage_tenant(tenant)
+                stage_tenant(tenant, args.platform)
                 if building:
                     result.artifact = ", ".join(
                         p.relative_to(ROOT).as_posix() for p in build_tenant(tenant, args))
                 elif args.run:
                     exit_code = run_flutter(["run", f"--{args.mode}", *app_defines(args),
-                                             f"--dart-define-from-file={args.firebase_config}"])
+                                             *firebase_defines(args)])
                     if exit_code != 0:
                         raise TenantError(f"flutter run exited with {exit_code}")
                 result.status = "ok"

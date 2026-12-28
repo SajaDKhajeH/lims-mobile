@@ -107,6 +107,21 @@
         }
       }
     },
+    "ios": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundleId"
+      ],
+      "properties": {
+        "bundleId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$",
+          "description": "Bundle id of the iOS app, often different from applicationId. An update of an old iOS app must keep the old id. No hyphen: the portal and Identity refuse such an app id."
+        }
+      },
+      "description": "Optional. Without it the tenant has no iOS app."
+    },
     "android": {
       "type": "object",
       "additionalProperties": false,

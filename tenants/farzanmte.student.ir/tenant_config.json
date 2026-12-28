@@ -11,5 +11,8 @@
   },
   "android": {
     "signingProfile": "nscom"
+  },
+  "ios": {
+    "bundleId": "farzanmte.student.ir.ios"
   }
 }
