@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/update/app_update.dart';
 import '../../core/update/update_launcher.dart';
@@ -8,8 +9,8 @@ import 'update_notes_list.dart';
 
 /// Forced update (PLAN_VERSION_CHECK.md §1): the portal does not open.
 ///
-/// There is no way into the app from here. Back leaves the app (this is the
-/// root route). When the user returns to the app (e.g. from the store), the
+/// There is no way into the app from here. Back leaves the app, also when the
+/// portal is open behind this screen. When the user returns to the app (e.g. from the store), the
 /// server is asked again: if it no longer forces an update, [onReleased]
 /// continues the normal startup with the new answer.
 class ForceUpdateScreen extends StatefulWidget {
@@ -91,54 +92,60 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> with WidgetsBindi
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: TenantLogo(size: 96)),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'به‌روزرسانی لازم است',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'برای ادامهٔ استفاده، برنامه را به نسخهٔ ${_update.latestVersion} به‌روز کنید.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                  if (_update.notes.isNotEmpty) ...[
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) SystemNavigator.pop();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: TenantLogo(size: 96)),
                     const SizedBox(height: AppSpacing.lg),
-                    UpdateNotesList(notes: _update.notes),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  FilledButton(
-                    onPressed: _checking ? null : _openStore,
-                    child: const Text('به‌روزرسانی'),
-                  ),
-                  if (_checking) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    const Center(
-                      child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
-                    ),
-                  ],
-                  if (_message != null) ...[
-                    const SizedBox(height: AppSpacing.md),
                     Text(
-                      _message!,
+                      'به‌روزرسانی لازم است',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.error),
+                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
                     ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'برای ادامهٔ استفاده، برنامه را به نسخهٔ ${_update.latestVersion} به‌روز کنید.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                    if (_update.notes.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      UpdateNotesList(notes: _update.notes),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    FilledButton(
+                      onPressed: _checking ? null : _openStore,
+                      child: const Text('به‌روزرسانی'),
+                    ),
+                    if (_checking) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      const Center(
+                        child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                      ),
+                    ],
+                    if (_message != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        _message!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.error),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

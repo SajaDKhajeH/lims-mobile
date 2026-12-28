@@ -43,6 +43,7 @@ import 'ui/update/optional_update_dialog.dart';
 ///   Forced update  → ForceUpdateScreen instead of the routes above
 ///   Optional update → the routes above, then a "Later / Update" dialog
 ///   (neither after a payment deep link, PLAN_VERSION_CHECK.md §6)
+///   A version answer that comes after the splash is applied to the open app.
 ///
 /// The decision itself is `resolveStartupRoute` (core/startup), unit-tested.
 class StudentShellApp extends StatefulWidget {
@@ -94,6 +95,12 @@ class _StudentShellAppState extends State<StudentShellApp> {
   /// Set once the splash has loaded the config; drives the brand color.
   TenantConfig? _tenant;
 
+  /// The forced update screen is open.
+  bool _locked = false;
+
+  /// The screen of the app itself, open or behind the lock.
+  Widget? _screen;
+
   NavigatorState get _nav => _navigatorKey.currentState!;
 
   void _onStartupReady(StartupResult result) {
@@ -103,8 +110,9 @@ class _StudentShellAppState extends State<StudentShellApp> {
 
     // The cold-start link is buffered before the splash ends, so a pending
     // result here means this run was opened by a payment deep link.
+    final openedByPayment = widget.paymentLinks.pending.value != null;
     final update = result.update;
-    switch (resolveUpdateGate(update, openedByPayment: widget.paymentLinks.pending.value != null)) {
+    switch (resolveUpdateGate(update, openedByPayment: openedByPayment)) {
       case UpdateGate.none:
         _openStartupRoute(result);
       case UpdateGate.force:
@@ -112,6 +120,22 @@ class _StudentShellAppState extends State<StudentShellApp> {
       case UpdateGate.optional:
         _openStartupRoute(result);
         _offerOptionalUpdate(result.tenant, update!);
+    }
+    if (!openedByPayment) _applyLateUpdate(result);
+  }
+
+  /// The version answer came after the splash: the student is already in the app.
+  Future<void> _applyLateUpdate(StartupResult result) async {
+    final update = await result.lateUpdate;
+    if (!mounted) return;
+    // A payment result that is on its way to the portal goes first here too.
+    switch (resolveUpdateGate(update, openedByPayment: widget.paymentLinks.pending.value != null)) {
+      case UpdateGate.none:
+        break;
+      case UpdateGate.force:
+        _openForceUpdate(result, update!);
+      case UpdateGate.optional:
+        await _offerOptionalUpdate(result.tenant, update!);
     }
   }
 
@@ -156,18 +180,40 @@ class _StudentShellAppState extends State<StudentShellApp> {
     return true;
   }
 
+  /// Locks the app. An app that is already open stays behind the lock, so the
+  /// student gets the same page back.
+  ///
+  /// The lock covers it but is not an opaque route: Flutter would stop painting
+  /// the WebView, which then stayed black after the lock (Android 14 emulator).
   void _openForceUpdate(StartupResult result, AppUpdate update) {
     final service = widget.versionCheckFor?.call(result.tenant);
-    _replaceWith(ForceUpdateScreen(
+    final behind = _screen;
+    _locked = true;
+    final lock = ForceUpdateScreen(
       update: update,
       applicationId: result.tenant.applicationId,
       launcher: widget.updateLauncher,
       recheck: service?.check ?? () async => null,
       onReleased: (newUpdate) {
-        _openStartupRoute(result);
+        _locked = false;
+        final screen = _screen;
+        if (screen == null) {
+          _openStartupRoute(result);
+        } else if (identical(screen, behind)) {
+          _nav.pop();
+        } else {
+          _show(screen);
+        }
         if (newUpdate != null) _offerOptionalUpdate(result.tenant, newUpdate);
       },
-    ));
+    );
+    if (behind == null) {
+      _show(lock);
+    } else {
+      // The student may be typing in the portal.
+      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      _nav.push(_route(lock, opaque: false));
+    }
   }
 
   Future<void> _offerOptionalUpdate(TenantConfig tenant, AppUpdate update) async {
@@ -242,16 +288,21 @@ class _StudentShellAppState extends State<StudentShellApp> {
     await WebStorageManager.instance().deleteAllData();
   }
 
+  /// Opens [screen], or keeps it for later while a forced update locks the app:
+  /// work that was running when the lock came must not open a way in.
   void _replaceWith(Widget screen) {
-    _nav.pushAndRemoveUntil(
-      PageRouteBuilder<void>(
+    _screen = screen;
+    if (!_locked) _show(screen);
+  }
+
+  void _show(Widget screen) => _nav.pushAndRemoveUntil(_route(screen), (_) => false);
+
+  Route<void> _route(Widget screen, {bool opaque = true}) => PageRouteBuilder<void>(
+        opaque: opaque,
         pageBuilder: (_, _, _) => screen,
         transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
         transitionDuration: const Duration(milliseconds: 250),
-      ),
-      (_) => false,
-    );
-  }
+      );
 
   @override
   Widget build(BuildContext context) {

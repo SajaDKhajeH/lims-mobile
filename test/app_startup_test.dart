@@ -165,8 +165,17 @@ void main() {
       final (result, elapsed) = await run(tester);
       expect((result.route as OpenPortal).target.baseUri, _old);
       expect(result.update, isNull);
+      expect(result.lateUpdate, isNotNull);
       // They wait side by side, not one after the other.
       expect(elapsed, lessThanOrEqualTo(const Duration(milliseconds: 3200)));
+    });
+
+    testWidgets('an answer that comes while the splash still waits for the portal counts', (tester) async {
+      server.answer = () => Future.delayed(const Duration(seconds: 6), () => _old);
+      versionCheck = _VersionCheck(() => Future.delayed(const Duration(seconds: 5), () => _forced));
+      final (result, _) = await run(tester);
+      expect(result.update, same(_forced));
+      expect(result.lateUpdate, isNull);
     });
 
     testWidgets('a failed version check opens the app', (tester) async {
@@ -326,6 +335,127 @@ void main() {
       await pumpApp(tester);
       await settle(tester);
       expect(find.text('بعداً'), findsNothing);
+    });
+
+    group('a version answer after the splash', () {
+      late Completer<AppUpdate?> answer;
+
+      Future<void> pumpLate(WidgetTester tester) async {
+        // Not in setUp: pump() does not run the callbacks of a completer made there.
+        answer = Completer();
+        versionCheck = _VersionCheck(() => answer.future);
+        await pumpApp(tester);
+        await tester.pump(const Duration(seconds: 1));
+        await settle(tester);
+        expect(find.byType(SplashScreen), findsNothing);
+      }
+
+      Future<void> comeBack(WidgetTester tester) async {
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await settle(tester);
+      }
+
+      testWidgets('forced: locks the open app', (tester) async {
+        await pumpLate(tester);
+        expect(find.byType(WebShellScreen), findsOneWidget);
+        answer.complete(_forced);
+        await settle(tester);
+        expect(find.byType(ForceUpdateScreen), findsOneWidget);
+        // Behind the lock, but still painted (see _openForceUpdate) and out of reach.
+        expect(find.byType(WebShellScreen), findsOneWidget);
+        expect(find.byType(WebShellScreen).hitTestable(), findsNothing);
+      });
+
+      testWidgets('forced: back leaves the app, not the lock', (tester) async {
+        final exits = <String>[];
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'SystemNavigator.pop') exits.add(call.method);
+          return null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+        await pumpLate(tester);
+        answer.complete(_forced);
+        await settle(tester);
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(exits, hasLength(1));
+        expect(find.byType(ForceUpdateScreen), findsOneWidget);
+      });
+
+      testWidgets('optional: offers the update over the portal', (tester) async {
+        await pumpLate(tester);
+        answer.complete(_optional);
+        await settle(tester);
+        expect(find.text('بعداً'), findsOneWidget);
+        expect(platform.webViews, hasLength(1));
+      });
+
+      testWidgets('none or a failure: nothing happens', (tester) async {
+        await pumpLate(tester);
+        answer.completeError(Exception('HTTP 500'));
+        await settle(tester);
+        expect(find.byType(WebShellScreen), findsOneWidget);
+        expect(platform.webViews, hasLength(1));
+      });
+
+      testWidgets('does not lock a run that a payment link started', (tester) async {
+        links.add(Uri.parse('lims://$_package/payment?status=success&tracking=TRX-1'));
+        await pumpLate(tester);
+        platform.webView.load();
+        await tester.pump();
+        expect(payments.pending.value, isNull, reason: 'the portal has the result');
+        answer.complete(_forced);
+        await settle(tester);
+        expect(find.byType(ForceUpdateScreen), findsNothing);
+      });
+
+      testWidgets('work that was running does not open a way past the lock', (tester) async {
+        await pumpLate(tester);
+        final portal = Completer<Uri?>();
+        server.answer = () => portal.future;
+        platform.webView
+          ..startLoad()
+          ..fail();
+        await tester.pump();
+        await tester.tap(find.text('تلاش مجدد'));
+        await tester.pump();
+
+        answer.complete(_forced);
+        await settle(tester);
+        expect(find.byType(ForceUpdateScreen), findsOneWidget);
+        portal.complete(_new);
+        await settle(tester);
+        expect(find.byType(ForceUpdateScreen), findsOneWidget);
+        expect(platform.webViews, hasLength(1));
+
+        answer = Completer()..complete(null);
+        await comeBack(tester);
+        expect(find.byType(ForceUpdateScreen), findsNothing);
+        expect(platform.webView.initialUrl, _new);
+      });
+
+      testWidgets('after the lock the app goes on where it was, not where it started', (tester) async {
+        await pumpLate(tester);
+        server.answer = () async => _new;
+        platform.webView
+          ..startLoad()
+          ..fail();
+        await tester.pump();
+        await tester.tap(find.text('تلاش مجدد'));
+        await settle(tester);
+        expect(platform.webView.initialUrl, _new);
+
+        answer.complete(_forced);
+        await settle(tester);
+        final opened = platform.webViews.length;
+        answer = Completer()..complete(null);
+        await comeBack(tester);
+        expect(find.byType(WebShellScreen), findsOneWidget);
+        expect(platform.webView.initialUrl, _new);
+        expect(platform.webViews, hasLength(opened), reason: 'the same page, not a new WebView');
+      });
     });
 
     testWidgets('the public app without an academy asks for one', (tester) async {

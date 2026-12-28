@@ -55,7 +55,13 @@ StartupRoute resolveStartupRoute(TenantConfig tenant, {Academy? cachedAcademy, P
 }
 
 class StartupResult {
-  const StartupResult({required this.tenant, required this.route, this.update, this.outdatedWebView});
+  const StartupResult({
+    required this.tenant,
+    required this.route,
+    this.update,
+    this.lateUpdate,
+    this.outdatedWebView,
+  });
   final TenantConfig tenant;
   final StartupRoute route;
 
@@ -63,16 +69,20 @@ class StartupResult {
   /// check failed: fail-open, PLAN_VERSION_CHECK.md §10).
   final AppUpdate? update;
 
+  /// Set when the version check was still running at the end of the splash. The
+  /// app opens without it; the answer is applied when it comes. Never fails.
+  final Future<AppUpdate?>? lateUpdate;
+
   /// Set when the phone's WebView cannot run the portal.
   final OutdatedWebView? outdatedWebView;
 }
 
-/// Runs [service] within [budget]. Any failure or timeout means "no update",
-/// so a slow or broken server never blocks or locks the app.
-Future<AppUpdate?> checkForUpdate(VersionCheckService? service, {Duration budget = AppStartup.versionCheckBudget}) async {
+/// Asks [service]. Any failure means "no update", so a broken server never
+/// locks the app. The service limits its own time.
+Future<AppUpdate?> checkForUpdate(VersionCheckService? service) async {
   if (service == null) return null;
   try {
-    return await service.check().timeout(budget);
+    return await service.check();
   } catch (e) {
     debugPrint('AppStartup: version check skipped: $e');
     return null;
@@ -106,8 +116,9 @@ class AppStartup {
   /// FCM is waited for at most this long; it continues in the background.
   static const pushWaitBudget = Duration(seconds: 3);
 
-  /// The version check runs in parallel with FCM and gets the same budget,
-  /// so the worst-case splash time does not grow.
+  /// The version check runs in parallel with FCM and holds the splash for the
+  /// same time, so the worst case does not grow. A later answer still counts,
+  /// see [StartupResult.lateUpdate].
   static const versionCheckBudget = Duration(seconds: 3);
 
   /// Reading the WebView's version loads the WebView, which the portal needs anyway.
@@ -122,13 +133,20 @@ class AppStartup {
     final tenant = (await TenantManager.load()).config;
     onTenantLoaded?.call(tenant);
 
+    AppUpdate? update;
+    var checked = false;
+    final versionCheck = checkForUpdate(versionCheckFor?.call(tenant)).then((answer) {
+      checked = true;
+      return update = answer;
+    });
+
     // 2-6 in parallel: FCM, cached academy (public only), connectivity, version check,
     // portal address (dedicated only), WebView version.
     final results = await Future.wait<Object?>([
       pushService.initialize().timeout(pushWaitBudget, onTimeout: () {}),
       tenant.isPublic ? academyStore.load() : Future<Academy?>.value(),
       connectivity.start(),
-      checkForUpdate(versionCheckFor?.call(tenant)),
+      versionCheck.timeout(versionCheckBudget, onTimeout: () => null),
       tenant.isPublic ? Future<PortalResolution?>.value() : portalResolver.resolve(tenant),
       webViewSupport.findOutdated().timeout(webViewCheckBudget, onTimeout: () => null),
     ]);
@@ -141,7 +159,8 @@ class AppStartup {
         cachedAcademy: results[1] as Academy?,
         portal: results[4] as PortalResolution?,
       ),
-      update: results[3] as AppUpdate?,
+      update: update,
+      lateUpdate: checked ? null : versionCheck,
       outdatedWebView: results[5] as OutdatedWebView?,
     );
   }

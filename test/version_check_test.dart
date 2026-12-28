@@ -211,10 +211,6 @@ void main() {
     test('is fail-open', () async {
       expect(await checkForUpdate(null), isNull);
       expect(await checkForUpdate(_FakeService(() async => throw const VersionCheckException('down'))), isNull);
-      expect(
-        await checkForUpdate(_FakeService(() => Completer<AppUpdate?>().future), budget: const Duration(milliseconds: 20)),
-        isNull,
-      );
       const update = AppUpdate(latestVersion: '3.0.1', latestBuildNumber: 2, isForce: true);
       expect(await checkForUpdate(_FakeService(() async => update)), same(update));
     });
