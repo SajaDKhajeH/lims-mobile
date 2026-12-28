@@ -351,7 +351,7 @@ class _SwitchAcademySheet extends StatelessWidget {
           children: [
             Text(
               'تغییر آموزشگاه',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -363,7 +363,6 @@ class _SwitchAcademySheet extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('تغییر آموزشگاه'),
             ),
-            const SizedBox(height: AppSpacing.sm),
             OutlinedButton(
               onPressed: () => Navigator.of(context).pop(false),
               child: const Text('انصراف'),

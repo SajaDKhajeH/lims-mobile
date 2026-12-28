@@ -1,6 +1,7 @@
 package ir.nscom.student_shell
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.webkit.CookieManager
 import io.flutter.embedding.android.FlutterActivity
@@ -18,6 +19,9 @@ class MainActivity : FlutterActivity() {
         // A new link comes through onNewIntent. Before super: the plugins read the intent there.
         if (savedInstanceState != null) intent?.data = null
         super.onCreate(savedInstanceState)
+        // Flutter's splash shows the same picture at the same place. Android's fade between the two
+        // would let it disappear for a moment.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
     }
 
     override fun onPause() {

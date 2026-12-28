@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12+ draws a system splash before the app: give it the same
-         background as the Flutter SplashScreen to avoid a color flash. -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@drawable/launch_background</item>
+         background and picture as the Flutter SplashScreen. Without a picture
+         it shows the launcher icon, which then jumps to the LIMS wordmark. -->
+    <style name="LaunchTheme" parent="ShellTheme">
+        <item name="android:windowBackground">@color/splash_background</item>
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/lims_splash</item>
     </style>
 </resources>

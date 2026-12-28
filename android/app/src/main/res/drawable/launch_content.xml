@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The start screen of Android 8.1 to 11 (values-v27), drawn between the system bars. The Flutter view
+     begins behind the status bar, so its middle is half a status bar (24dp) higher. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="24dp"
+        android:drawable="@drawable/lims_splash"
+        android:gravity="center" />
+</layer-list>

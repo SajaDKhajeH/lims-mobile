@@ -21,15 +21,14 @@ The application supports two operating modes dictated by `tenant_config.json`:
 The native Flutter screens (Splash, Academy Discovery, Offline Screen) MUST strictly follow the web portal's design tokens (defined in `design-system-summary.md`):
 - **Font Family**: Vazirmatn (`fa-IR` typography, RTL directionality).
 - **Brand Colors**:
-  - Primary: `#00909B` (Teal, portal primary scale 600)
-  - Secondary/Accent: `#009EAA`
+  - Primary: `#009EAA` (all states and sizes: `design-system-summary.md`)
   - Background: `#FFFFFF` (light only, like the portal; system bars are white with dark icons)
   - Surface: `#FFFFFF`
   - Text Primary: `#181D27`
   - Text Secondary: `#535862` / Tertiary: `#A4A7AE`
   - Border: `#E9EAEB`
-  - Error: `#DC3545` / Success: `#38CB89` / Warning: `#FFC107` / Info: `#00A0D0`
-- **Border Radius**: 12px (Smooth modern cards and inputs).
+  - Error: `#C8303F` / Success: `#38CB89` / Warning: `#FFC107` / Info: `#00A0D0`
+- **Border Radius**: as in the portal: buttons 8px, inputs 12px, cards 16px, dialogs 20px, bottom sheets 28px.
 
 ---
 
@@ -43,9 +42,8 @@ The native Flutter screens (Splash, Academy Discovery, Offline Screen) MUST stri
   3. Load saved session / cached academy if in Public mode.
   4. Perform connectivity check.
 - **UI Elements**:
-  - Tenant Logo centered (loaded dynamically from tenant assets).
+  - The LIMS loading animation of the portal, in the middle of the screen (`LimsLoading`).
   - Persian App Title (e.g. "سامانه جامع زبان‌آموزان").
-  - Subtle loading indicator (`CircularProgressIndicator` with primary color).
   - Version label at the bottom (`v3.0.0`).
 
 ### 3.2. Academy Discovery Screen (`AcademyDiscoveryScreen` - Public Mode Only)

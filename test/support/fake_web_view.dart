@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:student_shell/ui/shell/page_content_watcher.dart';
 
 /// Replaces the WebView plugin, so the shell is testable without a device:
 /// a test plays the page's events and reads what the shell asked for.
@@ -126,6 +127,10 @@ class FakeWebView extends PlatformInAppWebViewController {
   WebUri? url;
   bool hasHistory = false;
 
+  /// Whether the open page shows something. The portal is empty until its scripts
+  /// have run. Null: the page gives no answer.
+  bool? hasContent = false;
+
   /// Answers the shell's script that closes the top dialog of the page.
   Future<Object?> Function() closeDialog = () async => false;
 
@@ -142,7 +147,10 @@ class FakeWebView extends PlatformInAppWebViewController {
 
   void progress(int percent) => _params.onProgressChanged!(_controller, percent);
 
-  void finishLoad() => _params.onLoadStop!(_controller, url);
+  void finishLoad() {
+    hasContent = true;
+    _params.onLoadStop!(_controller, url);
+  }
 
   /// A complete successful load.
   void load([String? to]) {
@@ -205,8 +213,10 @@ class FakeWebView extends PlatformInAppWebViewController {
   Future<void> clearHistory() async => calls.add('clearHistory');
 
   @override
-  Future<dynamic> evaluateJavascript({required String source, ContentWorld? contentWorld}) async =>
-      scripts.add(source);
+  Future<dynamic> evaluateJavascript({required String source, ContentWorld? contentWorld}) async {
+    if (source == PageContentWatcher.script) return hasContent;
+    scripts.add(source);
+  }
 
   @override
   Future<CallAsyncJavaScriptResult?> callAsyncJavaScript({

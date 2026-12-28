@@ -96,6 +96,16 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `CameraChooser` depends on two internals of flutter_inappwebview 6.1.5 (request code 1 and the shape of the chooser
   intent). Test a camera photo again after every update of the plugin.
 
+## Portal look
+- Native screens copy the portal's `@ui-kit/components` (its login page). Values and their source: `design-system-summary.md`;
+  code: `lib/ui/theme/`. The new `/auth/*` pages of the portal use another library (`@uikit/core`) with other sizes.
+- `LimsLoading` is the portal's loading animation. The same picture is Android's start screen (`drawable/lims_splash.xml`), so
+  the wordmark must stay in the middle of the screen from the start to the portal. Android 8.1 to 11 has its own offset
+  (`drawable/launch_content.xml`). After a change, record a cold start on Android 9 and on 12 or newer.
+- The portal's `index.html` is empty until its scripts have run (2 to 5 s). `PageContentWatcher` asks the page, and the shell
+  shows `LimsLoading` over the WebView until text is visible. `onLoadStop` is no use for this: it comes seconds later.
+- In a widget test the animation never ends: set `disableAnimations` before `pumpAndSettle` (`test/web_shell_screen_test.dart`).
+
 ## Pull-to-refresh
 - Only on the portal pages listed in `lib/ui/shell/pull_to_refresh_policy.dart`: pages that only show data. A reload elsewhere
   would lose typed or selected data or repeat a payment step. A new portal page must be added to that list.
