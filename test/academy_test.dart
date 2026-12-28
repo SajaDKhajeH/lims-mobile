@@ -1,9 +1,13 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:student_shell/core/academy/academy.dart';
 import 'package:student_shell/core/academy/academy_lookup_service.dart';
 import 'package:student_shell/core/academy/academy_qr_parser.dart';
+import 'package:student_shell/core/academy/academy_store.dart';
 import 'package:student_shell/core/academy/national_code.dart';
+import 'package:student_shell/core/academy/qr_academy_resolver.dart';
 import 'package:student_shell/core/portal/portal_resolver.dart';
+import 'package:student_shell/core/portal/portal_url_service.dart';
 import 'package:student_shell/core/startup/app_startup.dart';
 import 'package:student_shell/core/tenant/tenant_config.dart';
 
@@ -30,6 +34,18 @@ const _dedicatedTenant = TenantConfig(
 );
 
 final _academy = Academy(id: '1327', name: 'آفاق', baseUri: Uri.parse('https://my.afaqdemo.nscom.ir/'));
+
+class _PortalServer implements PortalUrlService {
+  _PortalServer(this.answer);
+  final Uri? Function() answer;
+  final asked = <String>[];
+
+  @override
+  Future<Uri?> fetch(String academyCode) async {
+    asked.add(academyCode);
+    return answer();
+  }
+}
 
 void main() {
   group('NationalCode', () {
@@ -90,6 +106,61 @@ void main() {
       expect(parser.parse('WIFI:S:guest;T:WPA;P:123;;'), isA<AcademyQrInvalid>());
       expect(parser.parse('{not json'), isA<AcademyQrInvalid>());
       expect(parser.parse(''), isA<AcademyQrInvalid>());
+    });
+  });
+
+  group('QR code of the legacy sign-in page', () {
+    const parser = AcademyQrParser(_public);
+    const code = '53-67-49-43-67-107-72-52-57-115-103-61';
+    final ownDomain = parser.parse('https://my.academy.com/?customerId=42&ac=$code') as AcademyQrCustomer;
+    final novinDomain = parser.parse('https://my.afaqdemo.nscom.ir/?customerId=1327&ac=$code') as AcademyQrCustomer;
+
+    test('names the academy; the address counts only on an allowed domain', () {
+      expect((ownDomain.customerId, ownDomain.fallback), ('42', null));
+      expect(novinDomain.customerId, '1327');
+      expect(novinDomain.fallback!.baseUri, Uri.parse('https://my.afaqdemo.nscom.ir/'));
+      expect(novinDomain.fallback!.id, '1327');
+    });
+
+    test('a broken customerId is ignored, http is refused, the old code alone is unknown', () {
+      expect(parser.parse('https://my.academy.com/?customerId=0'), isA<AcademyQrInvalid>());
+      expect(parser.parse('https://my.academy.com/?customerId=1%20or%201'), isA<AcademyQrInvalid>());
+      expect(parser.parse('https://my.afaqdemo.nscom.ir/?customerId=x'), isA<AcademyQrValid>());
+      expect(parser.parse('http://my.academy.com/?customerId=42'), isA<AcademyQrInvalid>());
+      expect(parser.parse(code), isA<AcademyQrInvalid>());
+    });
+
+    test("the server's address wins over the one in the code", () async {
+      final server = _PortalServer(() => Uri.parse('https://new.academy.com/'));
+      final (academy, error) = await QrAcademyResolver(server).resolve(ownDomain);
+      expect(server.asked, ['42']);
+      expect(error, isNull);
+      expect((academy!.id, academy.baseUri, academy.isVerified), ('42', Uri.parse('https://new.academy.com/'), true));
+    });
+
+    test('no portal is an answer; without an answer only an allowed address is used', () async {
+      final none = QrAcademyResolver(_PortalServer(() => null));
+      expect(await none.resolve(novinDomain), (null, QrAcademyResolver.noPortal));
+
+      final down = QrAcademyResolver(_PortalServer(() => throw const PortalUrlException('timeout')));
+      expect(await down.resolve(ownDomain), (null, QrAcademyResolver.noAnswer));
+      final (academy, _) = await down.resolve(novinDomain);
+      expect((academy!.id, academy.isVerified), ('1327', false));
+      expect(await const QrAcademyResolver(null).resolve(ownDomain), (null, QrAcademyResolver.noAnswer));
+    });
+
+    test('an academy with its own domain is still there after a restart', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final own = Uri.parse('https://my.academy.com/');
+      await AcademyStore().save(Academy(id: '42', name: 'x', baseUri: own, isVerified: true));
+      final route = resolveStartupRoute(_publicTenant, cachedAcademy: await AcademyStore().load());
+      expect((route as OpenPortal).target.baseUri, own);
+    });
+
+    test('a QR code cannot call itself verified', () {
+      expect(parser.parse('{"baseUrl":"https://evil.com","isVerified":true}'), isA<AcademyQrInvalid>());
+      final allowed = parser.parse('{"baseUrl":"https://a.nscom.ir","isVerified":true}') as AcademyQrValid;
+      expect(allowed.academy.isVerified, isFalse);
     });
   });
 

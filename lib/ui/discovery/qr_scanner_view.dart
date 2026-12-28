@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/academy/academy.dart';
 import '../../core/academy/academy_qr_parser.dart';
+import '../../core/academy/qr_academy_resolver.dart';
 import '../theme/app_tokens.dart';
 
 /// Camera view for academy QR codes (MIGRATION_SPEC.md §3.2 option B).
@@ -10,9 +11,10 @@ import '../theme/app_tokens.dart';
 /// Owns its [MobileScannerController]; disposing this widget (switching tabs,
 /// leaving the screen) releases the camera.
 class QrScannerView extends StatefulWidget {
-  const QrScannerView({super.key, required this.parser, required this.onAcademy});
+  const QrScannerView({super.key, required this.parser, required this.resolver, required this.onAcademy});
 
   final AcademyQrParser parser;
+  final QrAcademyResolver resolver;
   final Future<void> Function(Academy academy) onAcademy;
 
   @override
@@ -25,7 +27,10 @@ class _QrScannerViewState extends State<QrScannerView> {
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
 
+  static const _retryPause = Duration(seconds: 3);
+
   bool _handled = false;
+  bool _working = false;
   String? _error;
   String? _lastRejected;
 
@@ -47,16 +52,41 @@ class _QrScannerViewState extends State<QrScannerView> {
           _error = message;
         });
       case AcademyQrValid(:final academy):
-        _handled = true;
-        setState(() => _error = null);
-        await _controller.stop();
-        await widget.onAcademy(academy);
-        // Selection failed or was cancelled: allow another scan.
-        if (mounted) {
-          _handled = false;
-          await _controller.start();
-        }
+        await _whileStopped(() => widget.onAcademy(academy));
+      case final AcademyQrCustomer customer:
+        await _whileStopped(() async {
+          final (academy, error) = await widget.resolver.resolve(customer);
+          if (!mounted) return;
+          if (academy != null) return widget.onAcademy(academy);
+          setState(() {
+            _working = false;
+            _error = error;
+          });
+          // The code is probably still in front of the camera. A final answer is
+          // not asked again; without an answer, not again at once.
+          if (error == QrAcademyResolver.noPortal) {
+            _lastRejected = raw;
+          } else {
+            await Future<void>.delayed(_retryPause);
+          }
+        });
     }
+  }
+
+  /// The camera rests during [work]. If this screen is still there afterwards
+  /// (it failed or was cancelled), another scan is possible, also of the same code.
+  Future<void> _whileStopped(Future<void> Function() work) async {
+    _handled = true;
+    setState(() {
+      _error = null;
+      _working = true;
+    });
+    await _controller.stop();
+    await work();
+    if (!mounted) return;
+    setState(() => _working = false);
+    _handled = false;
+    await _controller.start();
   }
 
   @override
@@ -99,7 +129,7 @@ class _QrScannerViewState extends State<QrScannerView> {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          _error ?? 'کیوآر کد آموزشگاه را داخل کادر قرار دهید.',
+          _error ?? (_working ? 'در حال دریافت اطلاعات آموزشگاه…' : 'کیوآر کد آموزشگاه را داخل کادر قرار دهید.'),
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: _error == null ? scheme.onSurfaceVariant : AppColors.error,

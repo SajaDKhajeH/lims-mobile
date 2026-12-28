@@ -41,6 +41,14 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `API_BASE_URL` is required to build or run a dedicated tenant and must be a domain Novin owns, not an academy's.
   `DEV_PORTAL_URL` (debug) skips the server; use `--stage-only` and then `flutter run` (`Deploy-Local.md` §6).
 
+## Academy QR code (public app)
+- One code serves both apps: `https://<Next portal>/?customerId=<id>&ac=<old academy code>`. The legacy portal draws it on its
+  sign-in page (`NewLIMSNET/App_Code/PortalQRCodeImage.cs`); the old iOS app sends the whole text to `service.nscom.ir`
+  (`LoginByBarcode`), which reads `ac`. Do not rename the two parameters.
+- `QrAcademyResolver` asks `portal-url?customerId=`. An address from the server is stored as verified (`Academy.isVerified`)
+  and may be outside `public.allowedDomains`; an address from the code itself may not.
+- Codes printed before 2026-12-28 hold only the old code. This app cannot read them.
+
 ## Push notifications
 - Messaging sends FCM; the app never calls it. The **portal** registers the device through studentpanel
   (`POST /api/v1/notification/devices`), because only the portal has the student's access token. It gets the FCM token with

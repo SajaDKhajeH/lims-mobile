@@ -48,7 +48,8 @@ StartupRoute resolveStartupRoute(TenantConfig tenant, {Academy? cachedAcademy, P
       PortalNotFound(:final reason) => PortalUnavailable(reason),
     };
   }
-  if (cachedAcademy != null && tenant.publicConfig!.isAllowedAcademyUri(cachedAcademy.baseUri)) {
+  if (cachedAcademy != null &&
+      (cachedAcademy.isVerified || tenant.publicConfig!.isAllowedAcademyUri(cachedAcademy.baseUri))) {
     return OpenPortal(cachedAcademy.toTarget(), academy: cachedAcademy);
   }
   return const OpenDiscovery();

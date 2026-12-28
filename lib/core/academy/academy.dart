@@ -8,6 +8,7 @@ class Academy {
     required this.baseUri,
     this.branchCode,
     this.logoUrl,
+    this.isVerified = false,
   });
 
   /// Academy identifier forwarded to the portal (legacy coded AcademyId).
@@ -16,6 +17,11 @@ class Academy {
   final Uri baseUri;
   final String? branchCode;
   final Uri? logoUrl;
+
+  /// Novin's server gave [baseUri], so it needs no check against
+  /// `public.allowedDomains`. Not part of the JSON below: a QR code must not be
+  /// able to claim it. `AcademyStore` keeps it.
+  final bool isVerified;
 
   PortalTarget toTarget() => PortalTarget(baseUri: baseUri, academyCode: id);
 

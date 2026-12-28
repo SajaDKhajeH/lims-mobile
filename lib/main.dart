@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'core/academy/academy_store.dart';
+import 'core/academy/qr_academy_resolver.dart';
 import 'core/config/app_environment.dart';
 import 'core/dev/dev_overrides.dart';
 import 'core/firebase/firebase_bootstrap.dart';
@@ -57,6 +58,7 @@ Future<void> main() async {
       updatePromptStore: SecureUpdatePromptStore(),
       updateLauncher: UpdateLauncher(),
       webViewSupport: WebViewSupport(),
+      qrAcademyResolver: QrAcademyResolver(PortalUrlService.forEnvironment(environment)),
       versionCheckFor: (tenant) => VersionCheckService.forEnvironment(environment, appPackage: tenant.applicationId),
     ),
   );

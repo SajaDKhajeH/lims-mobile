@@ -5,6 +5,7 @@ import '../../core/academy/academy.dart';
 import '../../core/academy/academy_lookup_service.dart';
 import '../../core/academy/academy_qr_parser.dart';
 import '../../core/academy/national_code.dart';
+import '../../core/academy/qr_academy_resolver.dart';
 import '../../core/tenant/tenant_config.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/tenant_logo.dart';
@@ -24,11 +25,13 @@ class AcademyDiscoveryScreen extends StatefulWidget {
     super.key,
     required this.tenant,
     required this.lookupService,
+    required this.qrResolver,
     required this.onAcademySelected,
   });
 
   final TenantConfig tenant;
   final AcademyLookupService lookupService;
+  final QrAcademyResolver qrResolver;
   final Future<void> Function(Academy academy) onAcademySelected;
 
   @override
@@ -105,6 +108,7 @@ class _AcademyDiscoveryScreenState extends State<AcademyDiscoveryScreen> {
                   ),
                 _DiscoveryMode.qr => QrScannerView(
                     parser: AcademyQrParser(widget.tenant.publicConfig!),
+                    resolver: widget.qrResolver,
                     onAcademy: _select,
                   ),
               },

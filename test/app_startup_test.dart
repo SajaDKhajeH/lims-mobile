@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:student_shell/app.dart';
 import 'package:student_shell/core/academy/academy.dart';
 import 'package:student_shell/core/academy/academy_store.dart';
+import 'package:student_shell/core/academy/qr_academy_resolver.dart';
 import 'package:student_shell/core/payment/payment_link_service.dart';
 import 'package:student_shell/core/portal/portal_resolver.dart';
 import 'package:student_shell/core/portal/portal_url_service.dart';
@@ -217,6 +218,7 @@ void main() {
           return true;
         }),
         webViewSupport: webViewSupport(),
+        qrAcademyResolver: QrAcademyResolver(server),
         versionCheckFor: (_) => versionCheck,
       ));
       expect(find.byType(SplashScreen), findsOneWidget);

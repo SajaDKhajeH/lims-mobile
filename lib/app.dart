@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/academy/academy.dart';
 import 'core/academy/academy_lookup_service.dart';
 import 'core/academy/academy_store.dart';
+import 'core/academy/qr_academy_resolver.dart';
 import 'core/payment/payment_link_service.dart';
 import 'core/portal/portal_resolver.dart';
 import 'core/push/push_service.dart';
@@ -59,6 +60,7 @@ class StudentShellApp extends StatefulWidget {
     required this.updatePromptStore,
     required this.updateLauncher,
     required this.webViewSupport,
+    required this.qrAcademyResolver,
     this.versionCheckFor,
   });
 
@@ -72,6 +74,7 @@ class StudentShellApp extends StatefulWidget {
   final UpdatePromptStore updatePromptStore;
   final UpdateLauncher updateLauncher;
   final WebViewSupport webViewSupport;
+  final QrAcademyResolver qrAcademyResolver;
 
   /// The version check for the loaded tenant; null when this build cannot check.
   final VersionCheckService? Function(TenantConfig tenant)? versionCheckFor;
@@ -253,6 +256,7 @@ class _StudentShellAppState extends State<StudentShellApp> {
     _replaceWith(AcademyDiscoveryScreen(
       tenant: tenant,
       lookupService: AcademyLookupService.forConfig(tenant.publicConfig!),
+      qrResolver: widget.qrAcademyResolver,
       onAcademySelected: (academy) => _selectAcademy(tenant, academy),
     ));
   }
