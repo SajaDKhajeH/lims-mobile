@@ -49,6 +49,12 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   and may be outside `public.allowedDomains`; an address from the code itself may not.
 - Codes printed before 2026-12-28 hold only the old code. This app cannot read them.
 
+## National code (public app)
+- `HttpAcademyLookupService` posts the code to `{API_BASE_URL}/api/v1/mobile-application/academies-by-national-code`. studentpanel
+  gets the customers from identity and the portal addresses from customer. The code alone is enough, as in the old app (user
+  decision, 2026-12-28). It must stay in the body, never in an address or a log.
+- Only students that exist in identity with a national code are found. Others scan the QR code.
+
 ## Push notifications
 - Messaging sends FCM; the app never calls it. The **portal** registers the device through studentpanel
   (`POST /api/v1/notification/devices`), because only the portal has the student's access token. It gets the FCM token with

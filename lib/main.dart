@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/academy/academy_lookup_service.dart';
 import 'core/academy/academy_store.dart';
 import 'core/academy/qr_academy_resolver.dart';
 import 'core/config/app_environment.dart';
@@ -59,6 +60,7 @@ Future<void> main() async {
       updateLauncher: UpdateLauncher(),
       webViewSupport: WebViewSupport(),
       qrAcademyResolver: QrAcademyResolver(PortalUrlService.forEnvironment(environment)),
+      academyLookup: AcademyLookupService.forEnvironment(environment),
       versionCheckFor: (tenant) => VersionCheckService.forEnvironment(environment, appPackage: tenant.applicationId),
     ),
   );

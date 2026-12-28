@@ -58,8 +58,7 @@
 - [x] ذخیره آموزشگاه در secure storage (`academy_store`)
 - [x] تغییر آموزشگاه از وب (`academy.switch`، `FlutterBridge.postMessage('switch_academy')`) و از صفحه آفلاین
 - [x] متن فارسی اسکن QR اصلاح شد (کامیت `c74e5fa`)
-- [~] جستجو با کدملی: کلاینت با قرارداد **فرضی** `GET {lookupUrl}?nationalCode=` نوشته شده. در release بدون `lookupUrl` همیشه خطا می‌دهد، و در debug داده Mock برمی‌گردد. SRS می‌گوید `POST /api/v1/public-app/discover-by-national-code`.
-- [ ] پیاده‌سازی endpoint بک‌اند `discover-by-national-code` (در `next/services` پیدا نشد) و تنظیم `lookupUrl` در tenant عمومی
+- [x] جستجو با کدملی: `POST /api/v1/mobile-application/academies-by-national-code` در `studentpanel` (در SRS با نام `public-app/discover-by-national-code`). بک‌اند هنوز منتشر نشده است.
 - [ ] endpoint `GET /api/v1/public-app/resolve-qr` در بک‌اند و استفاده از آن در کلاینت (الان QR فقط محلی parse می‌شود)
 - [ ] تصمیم: پایدار کردن قالب محتوای QR (URL یا JSON یا `qrPayload`)
 - [ ] تست روی دستگاه واقعی: دوربین، QR، رد دائم مجوز دوربین در صفحه اسکن
@@ -143,7 +142,7 @@ SRS ۷ وب‌سرویس تعریف کرده. در `next/services` هیچ‌کد
 - [x] `GET /api/v1/mobile-application/version-check` (در `stage` سرویس‌های `customer` و `studentpanel`)
 - [~] `GET /api/v1/mobile-application/portal-url` (branch `feat/mobile-application-portal-url` در `studentpanel`؛ در SRS نیست)
 - [ ] `POST /api/v1/ci/register-release`
-- [ ] `POST /api/v1/public-app/discover-by-national-code`
+- [~] `POST /api/v1/public-app/discover-by-national-code` (با نام `mobile-application/academies-by-national-code` نوشته شد، منتشر نشده)
 - [ ] `GET /api/v1/public-app/resolve-qr`
 - [x] ثبت دستگاه: `POST /api/v1/notification/devices` در `studentpanel` (در SRS با نام `register-device`)
 - [ ] لغو ثبت دستگاه در `studentpanel` نیست؛ اپ به آن نیاز ندارد (توکن عوض می‌شود)

@@ -24,7 +24,6 @@ Map<String, dynamic> _public() => {
       'appMode': 'public',
       'public': {
         'allowedDomains': ['nscom.ir'],
-        'lookupUrl': 'https://api.nscom.ir/academies/lookup',
       },
     };
 
@@ -73,7 +72,7 @@ void main() {
 
       expect(config.isPublic, isTrue);
       expect(config.academyCode, isNull);
-      expect(config.publicConfig!.lookupUri, Uri.parse('https://api.nscom.ir/academies/lookup'));
+      expect(config.publicConfig!.allowedDomains, ['nscom.ir']);
     });
 
     test('domain allow-list matches the domain and its subdomains only', () {
@@ -84,11 +83,6 @@ void main() {
       expect(public.isAllowedAcademyUri(Uri.parse('https://evilnscom.ir/')), isFalse);
       expect(public.isAllowedAcademyUri(Uri.parse('https://nscom.ir.evil.com/')), isFalse);
       expect(public.isAllowedAcademyUri(Uri.parse('http://my.afaqdemo.nscom.ir/')), isFalse);
-    });
-
-    test('lookupUrl is optional', () {
-      final json = _public()..['public'] = {'allowedDomains': ['nscom.ir']};
-      expect(TenantManager.parse(jsonEncode(json)).publicConfig!.lookupUri, isNull);
     });
 
     test('requires allowedDomains', () {

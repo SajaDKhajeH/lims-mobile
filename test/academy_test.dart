@@ -1,7 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:student_shell/core/academy/academy.dart';
-import 'package:student_shell/core/academy/academy_lookup_service.dart';
 import 'package:student_shell/core/academy/academy_qr_parser.dart';
 import 'package:student_shell/core/academy/academy_store.dart';
 import 'package:student_shell/core/academy/national_code.dart';
@@ -211,12 +210,5 @@ void main() {
       final stale = Academy(id: 'x', name: 'x', baseUri: Uri.parse('https://old-host.example.com/'));
       expect(resolveStartupRoute(_publicTenant, cachedAcademy: stale), isA<OpenDiscovery>());
     });
-  });
-
-  test('mock lookup returns one, many and none', () async {
-    const mock = MockAcademyLookupService();
-    expect(await mock.lookup('0012345679'), hasLength(1));
-    expect(await mock.lookup('0499370899'), hasLength(2));
-    expect(await mock.lookup('1000000001'), isEmpty);
   });
 }

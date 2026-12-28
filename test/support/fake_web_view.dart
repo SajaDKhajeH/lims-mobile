@@ -13,6 +13,7 @@ class FakeWebViewPlatform extends InAppWebViewPlatform {
   FakeWebView get webView => webViews.last;
 
   static FakeWebViewPlatform install() {
+    _cleared.clear();
     final platform = FakeWebViewPlatform();
     InAppWebViewPlatform.instance = platform;
     return platform;
@@ -28,8 +29,10 @@ class FakeWebViewPlatform extends InAppWebViewPlatform {
   ) =>
       FakePullToRefresh(params);
 
-  /// Session data the app deleted: `cookies`, `storage`.
-  final cleared = <String>[];
+  /// Session data the app deleted: `cookies`, `storage`. Shared, because the plugin's
+  /// cookie and storage managers stay bound to the platform of the first test that used them.
+  List<String> get cleared => _cleared;
+  static final _cleared = <String>[];
 
   @override
   PlatformCookieManager createPlatformCookieManager(PlatformCookieManagerCreationParams params) =>

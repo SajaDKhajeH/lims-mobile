@@ -161,7 +161,7 @@ class _NationalCodeFormState extends State<_NationalCodeForm> {
       if (!mounted) return;
       switch (academies) {
         case []:
-          setState(() => _error = 'آموزشگاهی با این کد ملی یافت نشد.');
+          setState(() => _error = 'آموزشگاهی با این کد ملی یافت نشد. کیوآر کد آموزشگاه را اسکن کنید.');
         case [final only]:
           await widget.onSelected(only);
         default:

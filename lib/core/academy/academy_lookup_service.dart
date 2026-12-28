@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import '../tenant/tenant_config.dart';
+import '../config/app_environment.dart';
+import '../portal/portal_url_service.dart';
 import 'academy.dart';
 
 /// National Code Lookup (MIGRATION_SPEC.md §3.2 option A).
@@ -13,14 +13,11 @@ abstract interface class AcademyLookupService {
   /// none. Throws [AcademyLookupException] on network/server failure.
   Future<List<Academy>> lookup(String nationalCode);
 
-  /// Picks the implementation for a tenant: HTTP when `public.lookupUrl` is
-  /// configured, a mock in debug builds otherwise, and an always-failing
-  /// stub in release so a misconfigured app says so instead of faking data.
-  factory AcademyLookupService.forConfig(PublicConfig config) {
-    final uri = config.lookupUri;
-    if (uri != null) return HttpAcademyLookupService(uri, config);
-    if (kDebugMode) return const MockAcademyLookupService();
-    return const _UnconfiguredLookupService();
+  /// The HTTP implementation, or one that always fails in a build without
+  /// `API_BASE_URL`: the app says so and the student can still scan a QR code.
+  factory AcademyLookupService.forEnvironment(AppEnvironment environment) {
+    final apiBaseUri = environment.apiBaseUri;
+    return apiBaseUri == null ? const _UnconfiguredLookupService() : HttpAcademyLookupService(apiBaseUri: apiBaseUri);
   }
 }
 
@@ -31,94 +28,82 @@ class AcademyLookupException implements Exception {
   String toString() => 'AcademyLookupException: $message';
 }
 
-/// HTTP implementation.
+/// `POST {API_BASE_URL}/api/v1/mobile-application/academies-by-national-code`
+/// with `{"nationalCode": "0012345679"}`, anonymous. The answer is an
+/// `ApiResult` whose data is `[{customerId, name, portalUrl}, …]`.
 ///
-/// ASSUMED CONTRACT (the spec does not define the endpoint yet):
-///   GET {lookupUrl}?nationalCode=0012345679
-///   200 → [ {id, name, branchCode, logoUrl, baseUrl}, … ]   (or {"items": [...]})
-///   404 → no academies
-/// Keys may be camelCase or snake_case. Results whose baseUrl falls outside
-/// `public.allowedDomains` are dropped.
+/// The code travels in the body: addresses end up in the logs of the gateway.
 class HttpAcademyLookupService implements AcademyLookupService {
-  HttpAcademyLookupService(this.endpoint, this.config, {http.Client? client})
-      : _client = client ?? http.Client();
+  HttpAcademyLookupService({required this.apiBaseUri, this.client, this.timeout = const Duration(seconds: 15)});
 
-  final Uri endpoint;
-  final PublicConfig config;
-  final http.Client _client;
+  static const path = 'api/v1/mobile-application/academies-by-national-code';
+  static const _serverError = 'خطای سرور. دوباره تلاش کنید یا کیوآر کد آموزشگاه را اسکن کنید.';
 
-  static const _timeout = Duration(seconds: 15);
+  final Uri apiBaseUri;
+  final Duration timeout;
+
+  /// Injected in tests (MockClient); otherwise one client per request, closed after it.
+  final http.Client? client;
+
+  Uri get requestUri {
+    final base = apiBaseUri.path.endsWith('/') ? apiBaseUri : apiBaseUri.replace(path: '${apiBaseUri.path}/');
+    return base.resolve(path);
+  }
 
   @override
   Future<List<Academy>> lookup(String nationalCode) async {
-    final uri = endpoint.replace(queryParameters: {
-      ...endpoint.queryParameters,
-      'nationalCode': nationalCode,
-    });
-
+    final httpClient = client ?? http.Client();
     final http.Response response;
     try {
-      response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(_timeout);
+      response = await httpClient
+          .post(
+            requestUri,
+            headers: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+            body: jsonEncode({'nationalCode': nationalCode}),
+          )
+          .timeout(timeout);
     } on TimeoutException {
       throw const AcademyLookupException('پاسخی از سرور دریافت نشد. دوباره تلاش کنید.');
     } catch (_) {
       throw const AcademyLookupException('ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.');
+    } finally {
+      if (client == null) httpClient.close();
     }
 
-    if (response.statusCode == 404) return const [];
-    if (response.statusCode != 200) {
-      throw AcademyLookupException('خطای سرور (${response.statusCode}). دوباره تلاش کنید.');
+    final result = _decode(response);
+    // Too many requests: the server's own text says what to do.
+    if (response.statusCode == 429 && result?['message'] is String) {
+      throw AcademyLookupException(result!['message'] as String);
     }
-
-    final dynamic decoded;
-    try {
-      decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    } on FormatException {
-      throw const AcademyLookupException('پاسخ نامعتبر از سرور دریافت شد.');
+    final data = result?['data'];
+    if (response.statusCode != 200 || result?['isSuccess'] != true || data is! List<dynamic>) {
+      throw const AcademyLookupException(_serverError);
     }
-
-    final list = switch (decoded) {
-      final List<dynamic> l => l,
-      {'items': final List<dynamic> l} => l,
-      _ => const <dynamic>[],
-    };
-
-    return list
-        .whereType<Map<String, dynamic>>()
-        .map(Academy.tryParse)
-        .whereType<Academy>()
-        .where((a) => config.isAllowedAcademyUri(a.baseUri))
-        .toList();
+    return data.whereType<Map<String, dynamic>>().map(_parse).whereType<Academy>().toList();
   }
-}
 
-/// Debug-only stand-in until the real endpoint exists.
-/// 0012345679 → one academy; 0499370899 → two academies; anything else → none.
-class MockAcademyLookupService implements AcademyLookupService {
-  const MockAcademyLookupService();
+  static Map<String, dynamic>? _decode(http.Response response) {
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } on FormatException {
+      return null;
+    }
+  }
 
-  @override
-  Future<List<Academy>> lookup(String nationalCode) async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    final demo = Academy(
-      id: '1327',
-      name: 'آموزشگاه زبان آفاق (دمو)',
-      branchCode: '01',
-      baseUri: Uri.parse('https://192.168.65.1:5173/'),
+  /// Null for an unusable entry, so one bad academy does not hide the others.
+  static Academy? _parse(Map<String, dynamic> json) {
+    final id = json['customerId'];
+    final rawUrl = json['portalUrl'];
+    final baseUri = rawUrl is String ? parsePortalUrl(rawUrl) : null;
+    if (id is! int || id <= 0 || baseUri == null) return null;
+    final name = json['name'];
+    return Academy(
+      id: '$id',
+      name: name is String && name.trim().isNotEmpty ? name.trim() : baseUri.host,
+      baseUri: baseUri,
+      isVerified: true,
     );
-    return switch (nationalCode) {
-      '0012345679' => [demo],
-      '0499370899' => [
-          demo,
-          Academy(
-            id: '1328',
-            name: 'آموزشگاه زبان آفاق - شعبه ۲ (دمو)',
-            branchCode: '02',
-            baseUri: Uri.parse('https://192.168.65.1:5173/'),
-          ),
-        ],
-      _ => const [],
-    };
   }
 }
 

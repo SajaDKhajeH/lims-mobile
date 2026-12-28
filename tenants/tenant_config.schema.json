@@ -77,12 +77,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Domains academies may live under (host == domain or *.domain). Scanned QR codes and lookup results outside these are rejected."
-        },
-        "lookupUrl": {
-          "type": "string",
-          "pattern": "^https://",
-          "description": "National Code Lookup API (GET ?nationalCode=). Optional: without it, debug builds use a mock and release builds disable the national-code option."
+          "description": "Domains academies may live under (host == domain or *.domain). An address from a scanned QR code outside these is rejected; one from Novin's server is not checked."
         }
       }
     },
