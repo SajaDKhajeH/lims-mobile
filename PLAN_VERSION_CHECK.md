@@ -170,7 +170,7 @@ GET /api/v1/mobile-application/version-check?appPackage={applicationId}&platform
 | `lib/core/update/version_check_service.dart` | `HttpVersionCheckService`: `GET {API_BASE_URL}/api/v1/mobile-application/version-check`، بدون توکن. پاسخ غیر 200، `isSuccess` غیر `true` و JSON خراب `VersionCheckException` می‌دهند؛ `data: null` یعنی آپدیتی نیست |
 | `lib/core/update/update_launcher.dart` | `downloadUrl` (https) ← `bazaar://details?id=` ← `https://cafebazaar.ir/app/`؛ `launchUrl` بدون `canLaunchUrl`، بدون تغییر منیفست |
 | `lib/core/update/update_prompt_store.dart` | «بعداً» برای همان `latestBuildNumber` در secure storage (کلید `update_postponed_build`) |
-| `lib/core/startup/app_startup.dart` | `checkForUpdate` موازی با FCM با بودجهٔ ۳ ثانیه؛ هر خطا یا timeout = `null` (fail-open). `StartupResult.update` |
+| `lib/core/startup/app_startup.dart` | `checkForUpdate` موازی با FCM؛ Splash حداکثر ۳ ثانیه منتظر می‌ماند و هر خطا = `null` (fail-open). `StartupResult.update`؛ جواب دیرتر در `StartupResult.lateUpdate` |
 | `lib/app.dart`، `lib/main.dart` | اجباری: `ForceUpdateScreen` به‌جای مسیر عادی. اختیاری: مسیر عادی و بعد دیالوگ |
 | `lib/ui/update/` | `ForceUpdateScreen`، `showOptionalUpdateDialog`، `UpdateNotesList` |
 | `build_tenant.py` | `--api-base-url` / `$API_BASE_URL`؛ هر دو define در `build` و `run`؛ مقدار نامعتبر builder را متوقف می‌کند و مقدار خالی در release فقط هشدار می‌دهد |
@@ -181,7 +181,8 @@ GET /api/v1/mobile-application/version-check?appPackage={applicationId}&platform
 - **`API_BASE_URL` = ریشهٔ studentpanel بدون `/api/v1`**، همان مقدار `VITE_STUDENT_BASE_URL` پورتال [V]. اگر gateway پیشوند مسیر داشته باشد (مثل `https://host/studentpanel`) حفظ می‌شود.
 - **برداشتن قفل اجباری فقط با پاسخ سرور:** صفحهٔ اجباری با برگشت به اپ دوباره چک می‌کند؛ اگر این چک خطا بدهد (مثلاً اینترنت قطع است) صفحه می‌ماند. در شروع سرد همان fail-open §۱۰ برقرار است.
 - **تشخیص بازشدن با پرداخت:** نتیجهٔ پرداختی که بعد از `bindTenant` در `PaymentLinkService.pending` مانده است. لینک شروع سرد پیش از پایان Splash (حداقل ۱.۵ ثانیه) می‌رسد [V] (emulator، Android 14، 2026-12-28).
-- **بستن دیالوگ اختیاری** (Back یا لمس بیرون) مثل «بعداً» ذخیره می‌شود. Back در صفحهٔ اجباری از اپ خارج می‌شود (route ریشه است).
+- **جواب دیررس (2026-12-28):** بعد از ۳ ثانیه پورتال باز می‌شود، ولی جوابی که تا ۱۰ ثانیه (مهلت HTTP) برسد اعمال می‌شود: اختیاری پیام می‌دهد و اجباری قفل می‌کند، جز وقتی اپ با لینک پرداخت باز شده باشد. قفل روی پورتال باز می‌شود و پورتال زیر آن زنده می‌ماند؛ بعد از آزاد شدن، همان صفحه با دادهٔ تایپ‌شده برمی‌گردد.
+- **بستن دیالوگ اختیاری** (Back یا لمس بیرون) مثل «بعداً» ذخیره می‌شود. Back در صفحهٔ اجباری از اپ خارج می‌شود.
 - `latestVersion` خالی با شمارهٔ build نمایش داده می‌شود؛ یادداشت بدون `text` حذف می‌شود.
 
 ## ۷. انتشار یک نسخه

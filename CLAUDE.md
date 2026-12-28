@@ -105,10 +105,13 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - `PLAN_VERSION_CHECK.md` is the source of truth: section 0 has the status, section 3 the API contract, section 6 the
   Flutter work. `NEXT_SESSION.md` has the current status, open items and next steps of all app work. `services/customer`,
   `services/studentpanel` and the Flutter part are done and merged (`stage` / `dev`).
-- Splash calls `GET {API_BASE_URL}/api/v1/mobile-application/version-check` (anonymous, 3 s budget, fail-open).
+- Splash calls `GET {API_BASE_URL}/api/v1/mobile-application/version-check` (anonymous, fail-open). The splash waits
+  3 s; a later answer is applied to the open app (`StartupResult.lateUpdate`).
   Defines `APP_BUILD_NUMBER` and `API_BASE_URL` come from `build_tenant.py` (`--api-base-url` / `$API_BASE_URL`,
   CI variable `API_BASE_URL` of the GitHub environment `stage` or `production`, see `.github/CICD.md`); without both no request is sent. A run opened by a payment deep link is
   never locked or interrupted.
+- Never cover the open portal with an opaque route: Flutter then stops painting the WebView, and it stayed black afterwards
+  (Android 14 emulator). `_openForceUpdate` uses `opaque: false`.
 - `PLAN_APPS_MIGRATION_AND_BUILD.md`: one-time import of the old apps (`tools/apps_migration/`), release checklist,
   decisions (versions start at 3.0.0, iOS apps are not imported now).
 - An application is identified by package **and** platform. Compare the base CI build number
