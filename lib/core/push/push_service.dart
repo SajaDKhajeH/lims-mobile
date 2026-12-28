@@ -24,10 +24,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 /// The portal registers the device, because only the portal has the student's
 /// access token: it asks for the token with the bridge call `push.getToken`.
 ///
-/// A token belongs to one signed-in student. The Messaging service keeps the
-/// first owner of a token, so the next student on this phone would get the
-/// previous one's notifications; [rotateToken] therefore replaces the token on
-/// logout and on academy switch.
+/// A token belongs to one signed-in student. The Messaging service gives it to
+/// the student who registered it last, so after a logout it still belongs to the
+/// one who left, until somebody signs in; [rotateToken] therefore replaces the
+/// token on logout and on academy switch.
 class PushService {
   PushService({PushMessaging? messaging, PushRotationStore? rotationStore})
       : _messaging = messaging ?? const FirebasePushMessaging(),

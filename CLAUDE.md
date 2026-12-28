@@ -45,8 +45,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - Messaging sends FCM; the app never calls it. The **portal** registers the device through studentpanel
   (`POST /api/v1/notification/devices`), because only the portal has the student's access token. It gets the FCM token with
   `push.getToken` and registers again on the `nativepushtoken` event.
-- Messaging keeps the first owner of a token, so `PushService.rotateToken` replaces the token on logout and academy
-  switch. Never hand out a token while a rotation is pending.
+- Messaging gives a token to the user and tenant that registered it last (TASK-1539). Until the next login the token still
+  belongs to the student who left, so `PushService.rotateToken` replaces it on logout and academy switch. Never hand out a token while a rotation is pending.
 - A tap opens `data.callbackUrl` (https only; portal hosts in the WebView, others in the browser).
 - The Firebase options must belong to the **same Firebase project** as the Messaging service account.
 
