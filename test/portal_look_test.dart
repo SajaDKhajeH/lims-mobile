@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -165,6 +166,20 @@ void main() {
         expect(rounded, contains(shape));
       }
     });
+  });
+
+  test("the start screen of iOS has the same picture, in the middle and at the same size", () {
+    const folder = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
+    for (final (scale, suffix) in [(1, ''), (2, '@2x'), (3, '@3x')]) {
+      final png = ByteData.sublistView(File('$folder/LaunchImage$suffix.png').readAsBytesSync());
+      expect((png.getUint32(16), png.getUint32(20)), (136 * scale, 48 * scale), reason: 'scale $scale');
+    }
+    final screen = File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
+    expect(screen, contains('contentMode="center" image="LaunchImage"'));
+    expect(screen, contains('<image name="LaunchImage" width="136" height="48"/>'));
+    for (final center in ['centerX', 'centerY']) {
+      expect(screen, contains('secondAttribute="$center"'));
+    }
   });
 
   group('splash', () {

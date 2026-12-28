@@ -118,7 +118,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 ## Portal look
 - Native screens copy the portal's `@ui-kit/components` (its login page). Values and their source: `design-system-summary.md`;
   code: `lib/ui/theme/`. The new `/auth/*` pages of the portal use another library (`@uikit/core`) with other sizes.
-- `LimsLoading` is the portal's loading animation. The same picture is Android's start screen (`drawable/lims_splash.xml`), so
+- `LimsLoading` is the portal's loading animation. The same picture is Android's start screen (`drawable/lims_splash.xml`) and
+  that of iOS (`LaunchImage.imageset`, shown by `LaunchScreen.storyboard`), so
   the wordmark must stay in the middle of the screen from the start to the portal. Android 8.1 to 11 has its own offset
   (`drawable/launch_content.xml`). After a change, record a cold start on Android 9 and on 12 or newer.
 - The portal's `index.html` is empty until its scripts have run (2 to 5 s). `PageContentWatcher` asks the page, and the shell
