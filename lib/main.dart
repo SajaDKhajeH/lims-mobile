@@ -12,6 +12,7 @@ import 'core/payment/payment_link_service.dart';
 import 'core/portal/portal_resolver.dart';
 import 'core/portal/portal_url_service.dart';
 import 'core/portal/portal_url_store.dart';
+import 'core/push/push_messaging.dart';
 import 'core/push/push_service.dart';
 import 'core/storage/session_store.dart';
 import 'core/update/update_launcher.dart';
@@ -34,8 +35,11 @@ Future<void> main() async {
   // buffered until the tenant config is loaded in the splash.
   final paymentLinks = PaymentLinkService(AppLinks().uriLinkStream)..start();
 
-  await FirebaseBootstrap.initialize();
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  final hasPush = FirebaseBootstrap.isConfigured;
+  if (hasPush) {
+    await FirebaseBootstrap.initialize();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
 
   // APP_BUILD_NUMBER / API_BASE_URL. The version check needs both; a dedicated
   // app needs API_BASE_URL to find its portal.
@@ -46,7 +50,7 @@ Future<void> main() async {
       sessionStore: SessionStore(),
       academyStore: AcademyStore(),
       connectivity: ConnectivityService(),
-      pushService: PushService(),
+      pushService: PushService(messaging: hasPush ? null : const NoPushMessaging()),
       portalResolver: PortalResolver(
         service: PortalUrlService.forEnvironment(environment),
         store: SecurePortalUrlStore(),

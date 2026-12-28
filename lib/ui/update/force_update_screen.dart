@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -84,7 +85,9 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> with WidgetsBindi
     setState(() => _message = null);
     final opened = await widget.launcher.open(_update, widget.applicationId);
     if (!opened && mounted) {
-      setState(() => _message = 'باز کردن فروشگاه ممکن نشد. برنامه را از کافه‌بازار به‌روز کنید.');
+      setState(() => _message = defaultTargetPlatform == TargetPlatform.iOS
+          ? 'باز کردن صفحهٔ به‌روزرسانی ممکن نشد. با آموزشگاه تماس بگیرید.'
+          : 'باز کردن فروشگاه ممکن نشد. برنامه را از کافه‌بازار به‌روز کنید.');
     }
   }
 

@@ -72,6 +72,10 @@ class WebMediaPermissions {
 
     if (permanentlyDenied.isNotEmpty) onPermanentlyDenied?.call(permanentlyDenied);
     if (granted.isEmpty) return _deny(request);
+    // iOS answers the combined resource as a whole, so half a permission is none.
+    if (request.resources.contains(PermissionResourceType.CAMERA_AND_MICROPHONE) && granted.length < 2) {
+      return _deny(request);
+    }
     // Android accepts a subset of the requested resources.
     return PermissionResponse(resources: granted, action: PermissionResponseAction.GRANT);
   }

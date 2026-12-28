@@ -1,8 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
-/// Shared Android Firebase identity, injected at compile time, not from assets.
-/// These client options are embedded in the APK; they are not server credentials.
+/// Shared Firebase identity of the platform, injected at compile time, not from
+/// assets. These client options are embedded in the app; they are not server
+/// credentials. Android and iOS have different values under the same names.
 class FirebaseBootstrap {
   FirebaseBootstrap._();
 
@@ -17,6 +18,14 @@ class FirebaseBootstrap {
       'FIREBASE_STORAGE_BUCKET',
     ),
   };
+
+  /// An iOS build may have no Firebase options; the app then runs without
+  /// notifications. An Android build without them is a mistake and still fails.
+  static bool get isConfigured => isConfiguredIn(environment);
+
+  @visibleForTesting
+  static bool isConfiguredIn(Map<String, String> values) =>
+      defaultTargetPlatform != TargetPlatform.iOS || values.values.any((value) => value.isNotEmpty);
 
   static Future<FirebaseApp>? _initialization;
 
@@ -64,11 +73,12 @@ class FirebaseBootstrap {
         );
       }
     }
+    final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
     if (!RegExp(
-      r'^1:[0-9]+:android:[a-fA-F0-9]+$',
+      '^1:[0-9]+:$platform:[a-fA-F0-9]+\$',
     ).hasMatch(values['FIREBASE_APP_ID']!)) {
       throw StateError(
-        'FIREBASE_APP_ID must be the Android SDK app ID, not the package name.',
+        'FIREBASE_APP_ID must be the $platform SDK app ID, not the package name.',
       );
     }
     if (!RegExp(

@@ -8,7 +8,13 @@
 /// The portal builds the link: the gateway returns to its https receipt page
 /// in the phone's browser (Finance adds `App=<applicationId>` to that URL),
 /// and the page forwards the result here.
+///
+/// iOS cannot route by host: with two LIMS apps on one phone, either may get a
+/// `lims://` link. There the app also accepts its bundle id as the scheme,
+/// `<bundleId>://payment?…`, which no other app has.
 library;
+
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 
 /// The callback URL the portal should hand to the payment gateway.
 /// Host is lowercase: Android matches custom-scheme hosts case-sensitively and
@@ -73,11 +79,15 @@ abstract final class PaymentDeepLink {
   /// tenant's host, other paths, a missing or malformed `status`, or a
   /// malformed `tracking`, `session` (GUID) or `synced` (true/false) value.
   static PaymentResult? parse(Uri uri, {required String applicationId, DateTime? now}) {
-    if (uri.scheme.toLowerCase() != scheme) return null;
-    if (uri.host.toLowerCase() != applicationId.toLowerCase()) return null;
     if (uri.hasPort || uri.userInfo.isNotEmpty) return null;
     final normalizedPath = uri.path.endsWith('/') ? uri.path.substring(0, uri.path.length - 1) : uri.path;
-    if (normalizedPath != path) return null;
+    final id = applicationId.toLowerCase();
+    final isShared = uri.scheme == scheme && uri.host.toLowerCase() == id && normalizedPath == path;
+    final isOwn = defaultTargetPlatform == TargetPlatform.iOS &&
+        uri.scheme == id &&
+        '/${uri.host.toLowerCase()}' == path &&
+        normalizedPath.isEmpty;
+    if (!isShared && !isOwn) return null;
 
     final params = uri.queryParameters;
     final status = params['status'];

@@ -8,6 +8,9 @@ import 'app_update.dart';
 /// Order: the release's https `downloadUrl`, then the Cafe Bazaar app, then
 /// the Cafe Bazaar website. `launchUrl` is tried directly (no `canLaunchUrl`),
 /// so no `<queries>` entry is needed in the manifest.
+///
+/// Cafe Bazaar has no iOS apps, so on iOS only `downloadUrl` counts: every iOS
+/// release needs one.
 class UpdateLauncher {
   UpdateLauncher({Future<bool> Function(Uri uri)? launch}) : _launch = launch ?? _launchExternal;
 
@@ -18,8 +21,10 @@ class UpdateLauncher {
   /// The links to try, best first.
   static List<Uri> candidates(AppUpdate update, String applicationId) => [
         ?update.downloadUri,
-        Uri.parse('bazaar://details?id=${Uri.encodeQueryComponent(applicationId)}'),
-        Uri.https('cafebazaar.ir', '/app/$applicationId'),
+        if (defaultTargetPlatform != TargetPlatform.iOS) ...[
+          Uri.parse('bazaar://details?id=${Uri.encodeQueryComponent(applicationId)}'),
+          Uri.https('cafebazaar.ir', '/app/$applicationId'),
+        ],
       ];
 
   /// True when one of the links was opened.
