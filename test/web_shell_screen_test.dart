@@ -10,7 +10,9 @@ import 'package:student_shell/core/payment/payment_link_service.dart';
 import 'package:student_shell/core/push/push_service.dart';
 import 'package:student_shell/core/storage/session_store.dart';
 import 'package:student_shell/core/tenant/tenant_config.dart';
+import 'package:student_shell/ui/shell/page_content_watcher.dart';
 import 'package:student_shell/ui/shell/web_shell_screen.dart';
+import 'package:student_shell/ui/widgets/lims_loading.dart';
 
 import 'support/fake_web_view.dart';
 import 'support/fakes.dart';
@@ -62,7 +64,12 @@ void main() {
     launched = [];
     canLaunch = true;
     exits = 0;
-    final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    // The loading animation never ends, so pumpAndSettle would wait forever.
+    binding.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(binding.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final messenger = binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_launcher, (call) async {
       if (!canLaunch) throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
       launched.add((call.arguments as Map)['url'] as String);
@@ -125,6 +132,100 @@ void main() {
     expect(settings.useOnDownloadStart, isTrue);
     expect(settings.allowFileAccess, isFalse);
     expect(settings.mixedContentMode, MixedContentMode.MIXED_CONTENT_NEVER_ALLOW);
+  });
+
+  group('empty page', () {
+    /// Time for the next question to the page and for the cover to fade.
+    Future<void> pumpAnswer(WidgetTester tester) async {
+      await tester.pump(PageContentWatcher.interval);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the loading animation covers the portal until it shows something', (tester) async {
+      await pumpShell(tester);
+      expect(find.byType(LimsLoading), findsOneWidget);
+
+      web().startLoad();
+      await pumpAnswer(tester);
+      expect(find.byType(LimsLoading), findsOneWidget);
+
+      // Before onLoadStop: that event also waits for the images of the page.
+      web().hasContent = true;
+      await pumpAnswer(tester);
+      expect(find.byType(LimsLoading), findsNothing);
+    });
+
+    testWidgets('a new page is covered while it is empty, the page before it is not', (tester) async {
+      await pumpShell(tester);
+      web().load();
+      await pumpAnswer(tester);
+
+      web().startLoad('$_portal/dashboard');
+      await pumpAnswer(tester);
+      expect(find.byType(LimsLoading), findsNothing);
+
+      web().hasContent = false;
+      await pumpAnswer(tester);
+      expect(find.byType(LimsLoading), findsOneWidget);
+
+      web().finishLoad();
+      await pumpAnswer(tester);
+      expect(find.byType(LimsLoading), findsNothing);
+    });
+
+    testWidgets('a finished page without an answer is shown after a while', (tester) async {
+      await pumpShell(tester);
+      web().startLoad();
+      web().finishLoad();
+      web().hasContent = null;
+      await pumpAnswer(tester);
+      expect(find.byType(LimsLoading), findsOneWidget);
+
+      await tester.pump(PageContentWatcher.limitAfterLoad);
+      await tester.pumpAndSettle();
+      expect(find.byType(LimsLoading), findsNothing);
+    });
+
+    testWidgets('a failed page shows the error, and its retry the animation again', (tester) async {
+      await pumpShell(tester);
+      web().startLoad();
+      web().fail();
+      await tester.pumpAndSettle();
+      expect(find.text(_serverDown), findsOneWidget);
+      expect(find.byType(LimsLoading), findsNothing);
+
+      await tester.tap(find.text('تلاش مجدد'));
+      await tester.pump();
+      await tester.pump();
+      // At once: a fade would show the error page of the WebView.
+      final fade = find.ancestor(of: find.byType(LimsLoading), matching: find.byType(FadeTransition));
+      expect(tester.widget<FadeTransition>(fade.first).opacity.value, 1);
+    });
+
+    testWidgets('a link that became a download leaves the open page uncovered', (tester) async {
+      await pumpShell(tester);
+      web().load();
+      await pumpAnswer(tester);
+      web().startLoad('$_portal/file.pdf');
+      web().startDownload('$_portal/file.pdf');
+      await tester.pumpAndSettle();
+      expect(find.byType(LimsLoading), findsNothing);
+    });
+
+    testWidgets('a pull-to-refresh keeps its spinner instead', (tester) async {
+      await pumpShell(tester);
+      web().load('$_portal/dashboard');
+      web().navigateInPage('$_portal/dashboard');
+      await pumpAnswer(tester);
+      web().pullToRefresh.pull();
+      await tester.pump();
+      web().startLoad();
+      web().hasContent = false;
+      await pumpAnswer(tester);
+      expect(find.byType(LimsLoading), findsNothing);
+      web().finishLoad();
+      await pumpAnswer(tester);
+    });
   });
 
   group('network', () {

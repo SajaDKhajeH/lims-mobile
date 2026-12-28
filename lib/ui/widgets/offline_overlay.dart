@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
+import 'busy_button.dart';
 
 /// Full-screen overlay shown when the device is offline or the portal could
 /// not be reached. Covers the WebView's native error page.
@@ -57,10 +58,7 @@ class OfflineOverlay extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
@@ -71,20 +69,10 @@ class OfflineOverlay extends StatelessWidget {
                   const SizedBox(height: AppSpacing.lg),
                   SizedBox(
                     width: double.infinity,
-                    child: FilledButton(
-                      onPressed: isRetrying ? null : onRetry,
-                      child: isRetrying
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
-                            )
-                          : const Text('تلاش مجدد'),
-                    ),
+                    child: BusyButton(label: 'تلاش مجدد', isBusy: isRetrying, onPressed: onRetry),
                   ),
-                  if (onSwitchAcademy != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
+                  if (onSwitchAcademy != null)
                     TextButton(onPressed: onSwitchAcademy, child: const Text('تغییر آموزشگاه')),
-                  ],
                 ],
               ),
             ),

@@ -11,6 +11,7 @@ import 'package:student_shell/core/portal/portal_url_service.dart';
 import 'package:student_shell/core/portal/portal_url_store.dart';
 import 'package:student_shell/core/tenant/tenant_config.dart';
 import 'package:student_shell/ui/shell/portal_unavailable_screen.dart';
+import 'package:student_shell/ui/widgets/busy_button.dart';
 
 import 'support/fakes.dart';
 
@@ -208,7 +209,7 @@ void main() {
 
       await tester.tap(find.text('تلاش مجدد'));
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LoadingDots), findsOneWidget);
       expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
 
       answer.complete(found);

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/update/app_update.dart';
 import '../../core/update/update_launcher.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/busy_button.dart';
 import '../widgets/tenant_logo.dart';
 import 'update_notes_list.dart';
 
@@ -108,12 +109,12 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> with WidgetsBindi
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Center(child: TenantLogo(size: 96)),
+                    const Center(child: TenantLogo()),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       'به‌روزرسانی لازم است',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleLarge,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
@@ -126,16 +127,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> with WidgetsBindi
                       UpdateNotesList(notes: _update.notes),
                     ],
                     const SizedBox(height: AppSpacing.lg),
-                    FilledButton(
-                      onPressed: _checking ? null : _openStore,
-                      child: const Text('به‌روزرسانی'),
-                    ),
-                    if (_checking) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      const Center(
-                        child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
-                      ),
-                    ],
+                    BusyButton(label: 'به‌روزرسانی', isBusy: _checking, onPressed: _openStore),
                     if (_message != null) ...[
                       const SizedBox(height: AppSpacing.md),
                       Text(

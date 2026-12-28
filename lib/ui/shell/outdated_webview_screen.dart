@@ -93,12 +93,12 @@ class _OutdatedWebViewScreenState extends State<OutdatedWebViewScreen> with Widg
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: TenantLogo(size: 96)),
+                  const Center(child: TenantLogo()),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
                     'مرورگر گوشی قدیمی است',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
