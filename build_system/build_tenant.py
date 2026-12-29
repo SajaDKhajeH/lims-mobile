@@ -55,6 +55,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -101,7 +102,7 @@ IOS_ICON_FILENAME = "icon-1024.png"
 
 ANDROID_ARTIFACTS = ("apk", "appbundle")
 # ios-simulator: debug app for the simulator. ios-unsigned: release app for a real
-# iPhone, which proves that it builds; it cannot be installed without signing.
+# iPhone, also as an .ipa; it cannot be installed before somebody signs it.
 IOS_ARTIFACTS = ("ios-simulator", "ios-unsigned")
 
 APPLICATION_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
@@ -507,6 +508,13 @@ TARGET_PLATFORM_ABIS = {
 }
 
 
+def write_ipa(app: Path, target: Path) -> None:
+    """An .ipa is a zip with the app in Payload/. ZipFile.write keeps the execute permission."""
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(app.rglob("*")):
+            archive.write(path, Path("Payload", app.name) / path.relative_to(app))
+
+
 def build_ios(tenant: Tenant, args: argparse.Namespace) -> list[Path]:
     simulator = args.artifact == "ios-simulator"
     flutter_args = [
@@ -534,7 +542,11 @@ def build_ios(tenant: Tenant, args: argparse.Namespace) -> list[Path]:
         shutil.rmtree(final)
     # Frameworks inside the app can hold symbolic links.
     shutil.copytree(app, final, symlinks=True)
-    return [final]
+    if simulator:
+        return [final]
+    ipa = final.with_suffix(".ipa")
+    write_ipa(app, ipa)
+    return [final, ipa]
 
 
 def build_tenant(tenant: Tenant, args: argparse.Namespace) -> list[Path]:

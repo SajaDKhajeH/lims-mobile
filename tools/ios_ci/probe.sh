@@ -43,6 +43,15 @@ echo '--- second run' >> "$results"
 xcrun simctl launch "$udid" "$bundle_id"
 wait_for '^finished=' 40
 
+# Fingers and keyboard. A failure shows up as missing results in the check at the end.
+echo '--- ui test' >> "$results"
+ruby -e 'require "xcodeproj"' 2> /dev/null || gem install --user-install --no-document xcodeproj
+ruby tools/ios_ci/ui_test.rb "$work" > "$out/ui-test.log" 2>&1 \
+  && TEST_RUNNER_BUNDLE_ID="$bundle_id" TEST_RUNNER_RESULTS="$results" TEST_RUNNER_OUT="$out" \
+    xcodebuild test -project "$work/UiTest.xcodeproj" -scheme UiTest -destination "id=$udid" \
+    -parallel-testing-enabled NO -derivedDataPath "$work/ui-test" >> "$out/ui-test.log" 2>&1 \
+  || { echo '! the UI test failed'; tail -n 80 "$out/ui-test.log"; }
+
 # Deleted and installed again: the keychain keeps the token, the app must not.
 xcrun simctl uninstall "$udid" "$bundle_id"
 xcrun simctl install "$udid" build/ios/iphonesimulator/Runner.app

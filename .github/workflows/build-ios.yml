@@ -1,6 +1,6 @@
 # iOS build of one tenant: a debug app that runs on a simulator, with pictures, and an unsigned
-# release build that shows it also compiles for a real iPhone. Nothing here can be installed on a
-# phone: that needs the Apple signing data (docs/PLAN_IOS.md).
+# release build (.ipa) that shows it also compiles for a real iPhone. The .ipa can be installed only
+# after somebody signs it (docs/PLAN_IOS.md).
 #
 #   push to feat/ios-support  -> ir.nscom.afaqdemo.student with the stage server
 #   workflow_dispatch         -> any tenant; works only when this file is in the default branch
@@ -103,8 +103,6 @@ jobs:
           set -euo pipefail
           app="$(ls -d "out/$BUNDLE_ID/"*-ios-simulator.app)"
           bash tools/ios_ci/screenshots.sh "$SIMULATOR" "$app" "$BUNDLE_ID" out/results/app
-          # Zipped here, because the artifact upload loses the file permissions inside the app.
-          ditto -c -k --keepParent "$app" "out/results/$BUNDLE_ID-simulator.zip"
 
       # The next steps run even when an earlier one failed, so that one run shows every problem.
       - name: WebView behaviour with a local page
@@ -129,7 +127,7 @@ jobs:
           status=0
           python build_system/build_tenant.py --artifact ios-unsigned || status=$?
           if [[ $status -ne 0 ]]; then tail -n 150 "out/$BUNDLE_ID/build.log"; exit $status; fi
-          du -sh "out/$BUNDLE_ID/"*-ios-unsigned.app
+          du -sh "out/$BUNDLE_ID/"*-ios-unsigned.*
           # What the tenant got: id, name, version, icon.
           plutil -p "$(ls -d "out/$BUNDLE_ID/"*-ios-unsigned.app)/Info.plist" \
             | grep -E 'CFBundleIdentifier|CFBundleDisplayName|CFBundleShortVersionString|CFBundleVersion|MinimumOSVersion|CFBundleIconName'
@@ -151,5 +149,15 @@ jobs:
           path: |
             out/results/
             out/*/build.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      # On its own, so that the pictures stay a small download.
+      - name: Upload the unsigned IPA
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ inputs.environment || 'stage' }}-run${{ github.run_number }}-unsigned-ipa
+          path: out/*/*-ios-unsigned.ipa
           if-no-files-found: warn
           retention-days: 14

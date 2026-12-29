@@ -15,6 +15,8 @@ version, name, udid = max(found)
 print("Simulator: %s, iOS %d.%d" % (name, *version), file=sys.stderr)
 print(udid)
 ')"
+# Otherwise typing in a test does not show the keyboard of iOS.
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 xcrun simctl boot "$udid" 1>&2 || true
 xcrun simctl bootstatus "$udid" -b 1>&2
 echo "$udid"

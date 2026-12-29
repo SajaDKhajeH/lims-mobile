@@ -30,6 +30,9 @@ void _report(String name, Object? value) =>
 /// The bundle id of this build.
 late final String _appId;
 
+/// Whether the steps of the start page ran in this start of the app.
+bool _stepsRan = false;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final links = PaymentLinkService(AppLinks().uriLinkStream)..start();
@@ -76,7 +79,9 @@ Future<void> _answer(HttpRequest request) async {
   if (path == '/log') {
     final entry = jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>;
     _report(entry['name'] as String, entry['value']);
-    if (entry['name'] == 'finished') unawaited(_openPaymentLinks());
+    if (entry['name'] == 'bridge') _stepsRan = true;
+    // Not in a later start: the links would disturb ui_test.swift.
+    if (entry['name'] == 'finished' && _stepsRan) unawaited(_openPaymentLinks());
   } else if (path == '/saved') {
     // The page waits for this answer before it goes on.
     await _reportSavedFile();
@@ -119,7 +124,7 @@ Future<void> _openPaymentLinks() async {
 const _page = r"""
 <!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<body style="font-family: sans-serif; padding: 24px"><h2>صفحهٔ آزمایش</h2><pre id="out" dir="ltr"></pre>
+<body style="font-family: sans-serif; padding: 24px"><h2>صفحهٔ آزمایش</h2><a href="/form">form</a><pre id="out" dir="ltr"></pre>
 <script>
 const out = document.getElementById('out');
 const log = (name, value) => {
@@ -183,7 +188,21 @@ async function third() {
   location.href = '/login';
 }
 
-const steps = { '/second': second, '/third': third, '/login': () => log('login', 'loaded') };
+// For ui_test.swift. Laid out like the portal's chat: as high as the screen, the field at the bottom.
+function form() {
+  document.body.style.cssText = 'margin: 0; height: 100dvh; display: flex; flex-direction: column; font-family: sans-serif';
+  document.body.innerHTML = '<h2>header</h2><button aria-label="picture" style="padding: 12px">picture</button>' +
+    '<input id="file" type="file" accept="image/*" hidden><div style="flex: 1; background: #E6F5F7"></div>' +
+    '<input id="text" type="text" aria-label="message" autocapitalize="off" autocorrect="off" style="font-size: 16px; padding: 12px">';
+  const send = (name, value) => fetch('/log', { method: 'POST', body: JSON.stringify({ name, value }) });
+  const text = document.getElementById('text');
+  document.querySelector('button').onclick = () => document.getElementById('file').click();
+  text.oninput = () => send('form.text', text.value);
+  text.onfocus = () => setTimeout(() => send('form.viewport',
+    [innerHeight, visualViewport.height, visualViewport.offsetTop, scrollY].map(Math.round).join('/')), 1500);
+}
+
+const steps = { '/form': form, '/second': second, '/third': third, '/login': () => log('login', 'loaded') };
 addEventListener('load', () => {
   // The root page opens again in a new WebView after the logout.
   const step = steps[location.pathname];

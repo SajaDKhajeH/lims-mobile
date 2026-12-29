@@ -8,6 +8,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
 import zlib
 
@@ -496,6 +497,9 @@ class IosBuildTests(ProjectTestCase):
             self.assertEqual(
                 builder.main(["--tenants", self.tenant_id, "--artifact", "ios-unsigned", *API]), 0)
         self.assertEqual(self.command[1:5], ["build", "ios", "--release", "--no-codesign"])
+        ipa = self.root / "out" / BUNDLE_ID / f"{BUNDLE_ID}-3.0.0-ios-unsigned.ipa"
+        with zipfile.ZipFile(ipa) as archive:
+            self.assertEqual(archive.read("Payload/Runner.app/Runner"), b"app")
 
     def test_ios_firebase_options_are_passed_and_checked(self):
         path = self.write_options(self.ios_options(), builder.DEFAULT_IOS_FIREBASE_CONFIG)

@@ -9,16 +9,22 @@ for line in open(path, encoding="utf-8").read().splitlines():
         runs.append([])
     elif "=" in line:
         runs[-1].append(tuple(line.split("=", 1)))
-while len(runs) < 3:
+while len(runs) < 4:
     runs.append([])
-first, second, reinstalled = runs
+first, second, ui, reinstalled = runs
 
 
 def values(run, name):
     return [value for key, value in run if key == name]
 
 
+def number(name):
+    found = values(ui, name)
+    return int(found[0]) if found else None
+
+
 pages = values(first, "page")
+header, gap = number("ui.header.before"), number("ui.gap")
 checks = {
     "the page knows it runs in the iOS app": values(first, "shell")[:1] == [f"iOS:{bundle_id}"],
     "the page can call the app": values(first, "bridge") == ["3"],
@@ -34,12 +40,23 @@ checks = {
     "payment result with lims://": "failed:PROBE-2" in values(first, "payment"),
     "a cookie with an expiry date survives closing the app": values(second, "cookie.persistent") == ["true"],
     "a logout deletes the saved session": values(second, "keychain.before") == ["null"],
+    "text typed on the keyboard reaches a form": values(ui, "form.text")[-1:] == ["probe"],
+    # More than a small gap: the app and WKWebView both made room for the keyboard.
+    "the keyboard stands right below the field": gap is not None and 0 <= gap <= 80,
+    "the top of the page stays in view while typing": header is not None and number("ui.header.typing") == header,
+    "the page has its old place after typing": header is not None and number("ui.header.after") == header,
+    "a file field opens the menu of iOS": values(ui, "ui.file.menu") not in ([], [""]),
+    "a swipe from the edge goes back": values(ui, "ui.swipe.back") in (["left"], ["right"]),
     "a new installation has no old session": values(reinstalled, "keychain.before") == ["null"],
 }
 # Known differences or limits of the simulator: shown, never a failure.
 notes = {
     "getUserMedia(audio)": values(first, "microphone"),
     "a cookie without an expiry date after closing the app": values(second, "cookie.session"),
+    "field to keyboard, in points": values(ui, "ui.gap"),
+    "page while typing (inner/visible height, offset, scroll)": values(ui, "form.viewport"),
+    "menu of the file field": values(ui, "ui.file.menu"),
+    "edge of the swipe": values(ui, "ui.swipe.back"),
 }
 for name, ok in checks.items():
     print(f"{'ok  ' if ok else 'FAIL'}  {name}")
