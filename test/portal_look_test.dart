@@ -13,6 +13,7 @@ import 'package:student_shell/ui/update/optional_update_dialog.dart';
 import 'package:student_shell/ui/widgets/app_message.dart';
 import 'package:student_shell/ui/widgets/busy_button.dart';
 import 'package:student_shell/ui/widgets/lims_loading.dart';
+import 'package:student_shell/ui/widgets/looping_animation.dart';
 
 /// The values are the portal's own (design-system-summary.md), written out here
 /// so that a change of the tokens cannot change them unnoticed.
@@ -154,6 +155,18 @@ void main() {
       await tester.pump();
       expect(tester.hasRunningAnimations, isFalse);
     });
+
+    testWidgets('moves in few steps on iOS, so that a busy phone can load the portal', (tester) async {
+      double opacity() => tester.widget<Opacity>(find.byType(Opacity).first).opacity;
+      await tester.pumpWidget(_host(const LoadingDots()));
+      expect(tester.hasRunningAnimations, isFalse, reason: 'no frame without a step');
+      final start = opacity();
+      await tester.pump(LoopingAnimation.iosStep * 6);
+      expect(opacity(), isNot(start));
+      await tester.pumpWidget(_host(const LoadingDots(), reduceMotion: true));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(opacity(), 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     test("Android's start screen draws the same picture", () {
       String path(String file) => File(file).readAsStringSync();

@@ -55,7 +55,7 @@ class _LoadingDotsState extends State<LoadingDots> with SingleTickerProviderStat
         children: [
           for (final (i, color) in AppColors.loadingDots.indexed)
             Opacity(
-              opacity: loop.isAnimating ? _opacity.transform((loop.value - i * _delay) % 1) : 1,
+              opacity: isMoving ? _opacity.transform((loop.value - i * _delay) % 1) : 1,
               child: SizedBox.square(
                 dimension: _size,
                 child: DecoratedBox(decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
