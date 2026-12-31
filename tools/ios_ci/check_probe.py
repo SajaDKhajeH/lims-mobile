@@ -41,8 +41,9 @@ checks = {
     "a cookie with an expiry date survives closing the app": values(second, "cookie.persistent") == ["true"],
     "a logout deletes the saved session": values(second, "keychain.before") == ["null"],
     "text typed on the keyboard reaches a form": values(ui, "form.text")[-1:] == ["probe"],
-    # More than a small gap: the app and WKWebView both made room for the keyboard.
-    "the keyboard stands right below the field": gap is not None and 0 <= gap <= 80,
+    # iOS puts a bar and the suggestions in between, 112 points on an iPhone 17. More would mean that the app
+    # and WKWebView both made room for the keyboard.
+    "the keyboard stands right below the field": gap is not None and 0 <= gap <= 130,
     "the top of the page stays in view while typing": header is not None and number("ui.header.typing") == header,
     "the page has its old place after typing": header is not None and number("ui.header.after") == header,
     "a file field opens the menu of iOS": values(ui, "ui.file.menu") not in ([], [""]),

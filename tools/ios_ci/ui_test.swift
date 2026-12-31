@@ -18,6 +18,14 @@ final class UiTest: XCTestCase {
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: file)
   }
 
+  /// In one snapshot: elements read one by one can disappear in between.
+  private func buttonLabels(_ app: XCUIApplication) -> [String] {
+    func labels(_ element: XCUIElementSnapshot) -> [String] {
+      (element.elementType == .button ? [element.label] : []) + element.children.flatMap(labels)
+    }
+    return ((try? app.snapshot()).map(labels) ?? []).filter { !$0.isEmpty }
+  }
+
   func testForm() throws {
     let app = XCUIApplication(bundleIdentifier: try XCTUnwrap(environment["BUNDLE_ID"]))
     app.launch()
@@ -52,11 +60,11 @@ final class UiTest: XCTestCase {
     report("ui.header.after", Int(header.frame.minY))
     picture("after-keyboard")
 
-    let before = Set(app.buttons.allElementsBoundByIndex.map(\.label))
+    let before = Set(buttonLabels(app))
     app.buttons["picture"].tap()
     sleep(3)
     // The menu speaks the language of the app, so any new button counts.
-    let menu = app.buttons.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty && !before.contains($0) }
+    let menu = buttonLabels(app).filter { !before.contains($0) }
     report("ui.file.menu", menu.joined(separator: ", "))
     picture("file-menu")
     // The first tap outside only closes the menu.
