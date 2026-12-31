@@ -1,9 +1,11 @@
 import Flutter
 import UIKit
+import WebKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var downloads: DownloadsChannel?
+  private var loginCookies: LoginCookieKeeper?
 
   override func application(
     _ application: UIApplication,
@@ -17,5 +19,6 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     downloads = DownloadsChannel(messenger: engineBridge.applicationRegistrar.messenger())
+    loginCookies = LoginCookieKeeper(store: WKWebsiteDataStore.default().httpCookieStore)
   }
 }

@@ -53,4 +53,31 @@ class RunnerTests: XCTestCase {
     let saved = try DownloadsChannel.save(source, name: "report", mimeType: "application/pdf", to: folder)
     XCTAssertEqual(saved.lastPathComponent, "report.pdf")
   }
+
+  private func cookie(_ name: String, _ more: [HTTPCookiePropertyKey: Any] = [:]) throws -> HTTPCookie {
+    let base: [HTTPCookiePropertyKey: Any] = [
+      .name: name, .value: "unit", .domain: "my.example.com", .path: "/", .secure: "TRUE", .discard: "TRUE",
+    ]
+    return try XCTUnwrap(HTTPCookie(properties: base.merging(more) { $1 }))
+  }
+
+  func testLoginCookieWithoutDateGetsOne() throws {
+    let now = Date()
+    for (name, days) in ["access_token": 7.0, "refresh_token": 30.0, "branch_id": 7.0] {
+      let kept = try XCTUnwrap(LoginCookie.withExpiryDate(cookie(name), now: now))
+      let expires = try XCTUnwrap(kept.expiresDate)
+      XCTAssertEqual(expires.timeIntervalSince(now), days * 86400, accuracy: 2)
+      XCTAssertFalse(kept.isSessionOnly)
+      // Anything else would be a second cookie next to the one of the portal.
+      XCTAssertEqual([kept.name, kept.value, kept.domain, kept.path], [name, "unit", "my.example.com", "/"])
+      XCTAssertTrue(kept.isSecure)
+    }
+  }
+
+  func testOtherCookiesStayAsTheyAre() throws {
+    let dated: [HTTPCookiePropertyKey: Any] = [.discard: "FALSE", .expires: Date(timeIntervalSinceNow: 60)]
+    XCTAssertNil(LoginCookie.withExpiryDate(try cookie("access_token", dated)))
+    XCTAssertNil(LoginCookie.withExpiryDate(try cookie("access_token", [.value: ""])))
+    XCTAssertNil(LoginCookie.withExpiryDate(try cookie("session")))
+  }
 }

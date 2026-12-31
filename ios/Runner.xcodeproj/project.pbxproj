@@ -18,6 +18,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1D0000000000000000000B1 /* DownloadsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000000F1 /* DownloadsChannel.swift */; };
 		A1D0000000000000000000B2 /* StartupCleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000000F2 /* StartupCleanup.swift */; };
+		A1D0000000000000000000B3 /* LoginCookieKeeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000000F3 /* LoginCookieKeeper.swift */; };
 		AC4B078A676608DC8D3BB134 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 843586E50C05E72C5F7E77DF /* Pods_RunnerTests.framework */; };
 		AED69A0BFC12A79869DC5859 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE054CBA6F10D7C7EAE8C71F /* Pods_Runner.framework */; };
 /* End PBXBuildFile section */
@@ -72,6 +73,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1D0000000000000000000F1 /* DownloadsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsChannel.swift; sourceTree = "<group>"; };
 		A1D0000000000000000000F2 /* StartupCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupCleanup.swift; sourceTree = "<group>"; };
+		A1D0000000000000000000F3 /* LoginCookieKeeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginCookieKeeper.swift; sourceTree = "<group>"; };
 		CE054CBA6F10D7C7EAE8C71F /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -162,6 +164,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				A1D0000000000000000000F2 /* StartupCleanup.swift */,
+				A1D0000000000000000000F3 /* LoginCookieKeeper.swift */,
 				A1D0000000000000000000F1 /* DownloadsChannel.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -399,6 +402,7 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				A1D0000000000000000000B2 /* StartupCleanup.swift in Sources */,
+				A1D0000000000000000000B3 /* LoginCookieKeeper.swift in Sources */,
 				A1D0000000000000000000B1 /* DownloadsChannel.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,

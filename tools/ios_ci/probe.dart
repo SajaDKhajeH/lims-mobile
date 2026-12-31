@@ -134,6 +134,7 @@ const log = (name, value) => {
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const bridge = (...args) => window.flutter_inappwebview.callHandler(...args);
 const cookie = (name) => document.cookie.split('; ').includes(name + '=1');
+const loginCookies = () => document.cookie.split('; ').filter((one) => /^(access|refresh)_token=/.test(one)).sort().join(',');
 
 window.addEventListener('nativepaymentresult', (event) =>
   log('payment', event.detail.status + ':' + event.detail.tracking));
@@ -144,11 +145,21 @@ async function first() {
   await log('token.injected', localStorage.getItem('access_token'));
   await log('cookie.persistent', cookie('persistent'));
   await log('cookie.session', cookie('session'));
+  await log('cookie.login', loginCookies());
   // The steps ran before: this is the page after the logout or after a new start.
   if (cookie('persistent')) return log('finished', true);
 
   document.cookie = 'persistent=1; max-age=604800; path=/; Secure; SameSite=Strict';
   document.cookie = 'session=1; path=/; Secure; SameSite=Strict';
+  // Like the portal's authStorage: no expiry date. The app adds one, and the page must still be able to
+  // replace the cookie (next renewal) and to delete it (logout).
+  document.cookie = 'refresh_token=old; path=/; Secure; SameSite=Strict';
+  document.cookie = 'access_token=old; path=/; Secure; SameSite=Strict';
+  await wait(1500);
+  document.cookie = 'refresh_token=new; path=/; Secure; SameSite=Strict';
+  document.cookie = 'access_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; Secure; SameSite=Strict';
+  await wait(1500);
+  await log('cookie.login.changed', loginCookies());
   await log('bridge', (await bridge('app.getInfo'))?.version);
 
   const link = document.createElement('a');

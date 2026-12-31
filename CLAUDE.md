@@ -74,6 +74,8 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
   `_replaceWebView` builds a new WebView after a logout.
 - Firebase is optional on iOS: without `firebase.ios.local.json` the app runs with `NoPushMessaging`. On Android it stays required.
 - iOS cannot route `lims://` by host. The app also accepts `<bundleId>://payment?...`; the portal must send it (`docs/frontend-requests/05-*`).
+- iOS drops a cookie without an expiry date when the app is closed, and one of the portal's two token renewals
+  (`authStorage.setTokens`) writes such cookies. `LoginCookieKeeper.swift` gives the login cookies a date as soon as they change.
 - `StartupCleanup.swift` deletes the old app's data (password as plain text) and, on a new installation, the session the keychain kept.
 - An animation over the WebView costs the main thread a lot on iOS. At full frame rate it kept WebKit from opening the portal on a
   busy phone, so `LoopingAnimation` moves only 15 times a second there. Keep that when you change the cover.

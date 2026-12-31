@@ -39,6 +39,10 @@ checks = {
     "payment result with the bundle id as scheme": "success:PROBE-1" in values(first, "payment"),
     "payment result with lims://": "failed:PROBE-2" in values(first, "payment"),
     "a cookie with an expiry date survives closing the app": values(second, "cookie.persistent") == ["true"],
+    "the page can replace and delete a login cookie the app gave a date":
+        values(first, "cookie.login.changed") == ["refresh_token=new"],
+    "a login cookie without an expiry date survives closing the app":
+        values(second, "cookie.login") == ["refresh_token=new"],
     "a logout deletes the saved session": values(second, "keychain.before") == ["null"],
     # The requests of the page can arrive in another order.
     "text typed on the keyboard reaches a form": "probe" in values(ui, "form.text"),
@@ -53,7 +57,7 @@ checks = {
 # Known differences or limits of the simulator: shown, never a failure.
 notes = {
     "getUserMedia(audio)": values(first, "microphone"),
-    "a cookie without an expiry date after closing the app": values(second, "cookie.session"),
+    "another cookie without an expiry date after closing the app": values(second, "cookie.session"),
     "field to keyboard, in points": values(ui, "ui.gap"),
     "page while typing (inner/visible height, offset, scroll)": values(ui, "form.viewport"),
     "menu of the file field": values(ui, "ui.file.menu"),
