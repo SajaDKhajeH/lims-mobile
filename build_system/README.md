@@ -170,7 +170,7 @@ python build_system/build_tenant.py --tenants all --validate-only --platform ios
 - Icon source: `icons/ios/icon.png`, else the 512-pixel file in `tenants/ir.nscom.lims.student/icons/` when it shows the same picture as
   the Android launcher icon, else that launcher icon (192 pixels, blurred, with a warning).
 - Firebase: `firebase.ios.local.json`, the same five keys with the iOS SDK app id. Without the file the app has no notifications.
-- A signed IPA is not supported yet (`docs/PLAN_IOS.md`).
+- `ios-unsigned` also writes an `.ipa`. Nobody can install it before it is signed (`docs/PLAN_IOS.md`), except on an emulated iPhone.
 
 ## Signing
 
