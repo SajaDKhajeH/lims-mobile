@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [current, no-animation, no-polling, before-merge]
+        variant: [current, slow-polling, no-animation, before-merge]
     env:
       TARGET_TENANTS: ir.nscom.afaqdemo.student
       BUNDLE_ID: ir.nscom.afaqdemo.student.ios
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           case "$VARIANT" in
             no-animation) sed -i '' 's/bool get animate => true;/bool get animate => false;/; s/if (!animate ||/if (true ||/' lib/ui/widgets/looping_animation.dart ;;
-            no-polling) sed -i '' 's/Duration(milliseconds: 150)/Duration(hours: 1)/' lib/ui/shell/page_content_watcher.dart ;;
+            slow-polling) sed -i '' 's/Duration(milliseconds: 150)/Duration(milliseconds: 600)/' lib/ui/shell/page_content_watcher.dart ;;
             before-merge) git rm -rq lib && git checkout 3fcbb1ee51362d63cf483eb44b2e3468c8f4e86d -- lib ;;
           esac
           git diff HEAD --stat -- lib | tail -3

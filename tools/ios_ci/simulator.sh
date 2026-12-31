@@ -19,4 +19,11 @@ print(udid)
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 xcrun simctl boot "$udid" 1>&2 || true
 xcrun simctl bootstatus "$udid" -b 1>&2
+# A new simulator is busy with its own data for minutes. An app is then so slow that the portal can time out.
+for _ in {1..30}; do
+  load="$(sysctl -n vm.loadavg | cut -d ' ' -f 2)"
+  echo "Load of the Mac: $load" >&2
+  [[ "${load%.*}" -lt 5 ]] && break
+  sleep 10
+done
 echo "$udid"
