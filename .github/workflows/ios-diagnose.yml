@@ -1,0 +1,79 @@
+# TEMPORARY: why does the portal sometimes not open in the iOS app since the merge of dev? The same app
+# in four variants, three starts each. Delete this file when the cause is known.
+name: Diagnose iOS loading
+
+on:
+  push:
+    branches: [feat/ios-support]
+    paths: ['.github/workflows/ios-diagnose.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    name: ${{ matrix.variant }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [current, no-animation, no-polling, before-merge]
+    env:
+      TARGET_TENANTS: ir.nscom.afaqdemo.student
+      BUNDLE_ID: ir.nscom.afaqdemo.student.ios
+      VERSION_CODE: 1
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.8
+          cache: true
+      - name: Make the variant
+        run: |
+          set -euo pipefail
+          case "$VARIANT" in
+            no-animation) sed -i '' 's/bool get animate => true;/bool get animate => false;/; s/if (!animate ||/if (true ||/' lib/ui/widgets/looping_animation.dart ;;
+            no-polling) sed -i '' 's/Duration(milliseconds: 150)/Duration(hours: 1)/' lib/ui/shell/page_content_watcher.dart ;;
+            before-merge) git rm -rq lib && git checkout 3fcbb1ee51362d63cf483eb44b2e3468c8f4e86d -- lib ;;
+          esac
+          git diff HEAD --stat -- lib | tail -3
+      - name: Build
+        run: python build_system/build_tenant.py --artifact ios-simulator --mode debug || { tail -n 80 "out/$BUNDLE_ID/build.log"; exit 1; }
+      - name: Start the app three times
+        run: |
+          set -uo pipefail
+          sysctl -n hw.ncpu hw.memsize
+          udid="$(bash tools/ios_ci/simulator.sh)"
+          mkdir -p results
+          xcrun simctl install "$udid" "$(ls -d "out/$BUNDLE_ID/"*-ios-simulator.app)"
+          for start in 1 2 3; do
+            xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE_ID"
+            begin=$SECONDS
+            for at in 5 10 15 20 30 45 70; do
+              while (( SECONDS - begin < at )); do sleep 0.5; done
+              xcrun simctl io "$udid" screenshot "results/$start-$(printf %02d $at).png" 2> /dev/null
+              if [[ $at == 10 ]]; then
+                top -l 2 -s 2 -n 14 -o cpu -stats pid,command,cpu,time | tail -n 15 > "results/$start-top.txt"
+                sample "$(pgrep -n -x Runner)" 3 -file "results/$start-sample.txt" > /dev/null 2>&1
+              fi
+            done
+          done
+          xcrun simctl spawn "$udid" log show --last 5m --style compact \
+            --predicate 'process == "Runner" OR subsystem == "com.apple.WebKit"' 2> /dev/null | tail -n 6000 > results/system.log
+          head -n 40 results/1-top.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: diagnose-${{ matrix.variant }}
+          path: results/
+          retention-days: 7
