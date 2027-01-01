@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -291,7 +292,15 @@ class _StudentShellAppState extends State<StudentShellApp> {
     unawaited(widget.pushService.rotateToken());
     await widget.sessionStore.clearToken();
     await CookieManager.instance().deleteAllCookies();
-    await WebStorageManager.instance().deleteAllData();
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      // The plugin has no deleteAllData there.
+      await WebStorageManager.instance().removeDataModifiedSince(
+        dataTypes: WebsiteDataType.ALL,
+        date: DateTime.fromMillisecondsSinceEpoch(0),
+      );
+    } else {
+      await WebStorageManager.instance().deleteAllData();
+    }
   }
 
   /// Opens [screen], or keeps it for later while a forced update locks the app:

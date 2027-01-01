@@ -48,6 +48,7 @@ final _public = {
   'public': {
     'allowedDomains': ['unit.test'],
   },
+  'ios': {'bundleId': _package},
 }..remove('academyCode');
 
 final _old = Uri.parse('https://my.old.test/');
@@ -533,7 +534,7 @@ void main() {
       expect(payments.pending.value, isNull);
       expect(messaging.deletes, 1);
       expect(platform.cleared, ['cookies', 'storage']);
-    });
+    }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
     testWidgets('a broken build says so instead of hanging', (tester) async {
       config = {..._dedicated, 'appMode': 'unknown'};

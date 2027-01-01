@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:student_shell/ui/update/optional_update_dialog.dart';
 import 'package:student_shell/ui/widgets/app_message.dart';
 import 'package:student_shell/ui/widgets/busy_button.dart';
 import 'package:student_shell/ui/widgets/lims_loading.dart';
+import 'package:student_shell/ui/widgets/looping_animation.dart';
 
 /// The values are the portal's own (design-system-summary.md), written out here
 /// so that a change of the tokens cannot change them unnoticed.
@@ -154,6 +156,18 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('moves in few steps on iOS, so that a busy phone can load the portal', (tester) async {
+      double opacity() => tester.widget<Opacity>(find.byType(Opacity).first).opacity;
+      await tester.pumpWidget(_host(const LoadingDots()));
+      expect(tester.hasRunningAnimations, isFalse, reason: 'no frame without a step');
+      final start = opacity();
+      await tester.pump(LoopingAnimation.iosStep * 6);
+      expect(opacity(), isNot(start));
+      await tester.pumpWidget(_host(const LoadingDots(), reduceMotion: true));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(opacity(), 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     test("Android's start screen draws the same picture", () {
       String path(String file) => File(file).readAsStringSync();
       final dart = path('lib/ui/widgets/lims_loading.dart').replaceAll(RegExp(r"'\s+'"), '');
@@ -165,6 +179,20 @@ void main() {
         expect(rounded, contains(shape));
       }
     });
+  });
+
+  test("the start screen of iOS has the same picture, in the middle and at the same size", () {
+    const folder = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
+    for (final (scale, suffix) in [(1, ''), (2, '@2x'), (3, '@3x')]) {
+      final png = ByteData.sublistView(File('$folder/LaunchImage$suffix.png').readAsBytesSync());
+      expect((png.getUint32(16), png.getUint32(20)), (136 * scale, 48 * scale), reason: 'scale $scale');
+    }
+    final screen = File('ios/Runner/Base.lproj/LaunchScreen.storyboard').readAsStringSync();
+    expect(screen, contains('contentMode="center" image="LaunchImage"'));
+    expect(screen, contains('<image name="LaunchImage" width="136" height="48"/>'));
+    for (final center in ['centerX', 'centerY']) {
+      expect(screen, contains('secondAttribute="$center"'));
+    }
   });
 
   group('splash', () {

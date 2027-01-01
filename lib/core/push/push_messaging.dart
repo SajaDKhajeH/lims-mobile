@@ -52,6 +52,27 @@ class FirebasePushMessaging implements PushMessaging {
   Stream<RemoteMessage> get onMessage => FirebaseMessaging.onMessage;
 }
 
+/// For a build without Firebase options (iOS until Firebase and APNs are set up):
+/// the portal gets no token and nobody is asked for a permission.
+class NoPushMessaging implements PushMessaging {
+  const NoPushMessaging();
+
+  @override
+  Future<String> requestPermission() async => 'unavailable';
+  @override
+  Future<String?> getToken() async => null;
+  @override
+  Future<void> deleteToken() async {}
+  @override
+  Stream<String> get onTokenRefresh => const Stream.empty();
+  @override
+  Future<RemoteMessage?> getInitialMessage() async => null;
+  @override
+  Stream<RemoteMessage> get onMessageOpenedApp => const Stream.empty();
+  @override
+  Stream<RemoteMessage> get onMessage => const Stream.empty();
+}
+
 /// Remembers that the token must still be replaced, when the app is closed
 /// before the replacement succeeded.
 abstract interface class PushRotationStore {

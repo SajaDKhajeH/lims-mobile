@@ -17,6 +17,10 @@ class OutdatedWebView {
 /// Android updates the WebView through the app store, so a phone that gets no
 /// store updates keeps the version it was sold with. The portal's scripts then
 /// stop with a syntax error and the student sees an empty white page.
+///
+/// iOS has no such check: its WebView is part of the system, so there is no app
+/// to update. The portal starts on iOS 15, the oldest one this app installs on;
+/// some of its parts need 16.4 (docs/PLAN_IOS.md).
 class WebViewSupport {
   WebViewSupport({Future<String> Function()? userAgent, Future<String?> Function()? packageName})
       : _userAgent = userAgent ?? InAppWebViewController.getDefaultUserAgent,
@@ -31,6 +35,7 @@ class WebViewSupport {
   /// Null when the WebView is new enough or its version is unknown: a failed
   /// check must never keep a student out.
   Future<OutdatedWebView?> findOutdated() async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) return null;
     try {
       final version = chromiumVersion(await _userAgent());
       if (version == null || version >= minimumVersion) return null;

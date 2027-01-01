@@ -26,6 +26,7 @@ import '../widgets/app_message.dart';
 import '../widgets/lims_loading.dart';
 import '../widgets/offline_overlay.dart';
 import 'external_links.dart';
+import 'ios_web_view.dart';
 import 'page_content_watcher.dart';
 import 'pull_to_refresh_policy.dart';
 import 'web_dialogs.dart';
@@ -85,7 +86,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     onResetHistory: () async => _resetHistoryAfterNavigation(),
   );
 
-  final DownloadSaver _downloadSaver = AndroidDownloadSaver();
+  final DownloadSaver _downloadSaver = NativeDownloadSaver();
 
   /// Files the page has only as a `blob:` URL (chat attachments).
   late final BlobDownloadReceiver _downloads = BlobDownloadReceiver(
@@ -110,7 +111,9 @@ class _WebShellScreenState extends State<WebShellScreen> {
 
   /// Enabled per page, see [isRefreshablePage]. Only works on pages that scroll
   /// as a whole; the plugin ignores pulls inside a scrolling part of a page.
-  late final PullToRefreshController _pullToRefresh = PullToRefreshController(
+  late PullToRefreshController _pullToRefresh = _createPullToRefresh();
+
+  PullToRefreshController _createPullToRefresh() => PullToRefreshController(
     settings: PullToRefreshSettings(
       enabled: false,
       color: widget.tenant.primaryColorOverride ?? AppColors.primary,
@@ -136,6 +139,15 @@ class _WebShellScreenState extends State<WebShellScreen> {
   /// The back history is cleared once the next navigation has finished (see
   /// [_resetHistoryAfterNavigation]).
   bool _resetHistoryPending = false;
+
+  /// iOS only: the student signed out and the WebView must be replaced, see
+  /// [_replaceWebView]. The number of replacements so far is its key.
+  bool _replacePending = false;
+  int _webViewNumber = 0;
+  Timer? _replaceTimer;
+
+  /// How long the portal has to start loading its login page after a logout.
+  static const _signOutGrace = Duration(seconds: 2);
 
   /// Between onLoadStart and onLoadStop of a main-frame load.
   bool _pageLoading = false;
@@ -177,6 +189,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
     _notices.cancel();
     unawaited(_downloads.cancelAll());
     _refreshTimer?.cancel();
+    _replaceTimer?.cancel();
     _content.dispose();
     _pullToRefresh.dispose();
     super.dispose();
@@ -270,8 +283,35 @@ class _WebShellScreenState extends State<WebShellScreen> {
   /// history now (the portal may already be on its login page) and again after
   /// the next navigation (in case it navigates there after logging out).
   Future<void> _onSignedOut() async {
+    if (isIosWebView) {
+      _replacePending = true;
+      _replaceTimer?.cancel();
+      _replaceTimer = Timer(_signOutGrace, () {
+        if (!_pageLoading) _replaceWebView();
+      });
+      return;
+    }
     _resetHistoryAfterNavigation();
     await _clearHistory();
+  }
+
+  /// iOS cannot clear the back history, and a swipe from the edge would show the
+  /// pages of the student who left, from memory. So after a logout the WebView is
+  /// replaced by a new one, when the portal has reached its login page or, if it
+  /// loads nothing, after [_signOutGrace].
+  void _replaceWebView() {
+    if (!_replacePending || !mounted) return;
+    _replacePending = false;
+    _replaceTimer?.cancel();
+    final oldPullToRefresh = _pullToRefresh;
+    setState(() {
+      _controller = null;
+      _webViewNumber++;
+      _pullToRefresh = _createPullToRefresh();
+    });
+    // The new WebView is empty until the login page has loaded in it.
+    _content.expectNewPage();
+    WidgetsBinding.instance.addPostFrameCallback((_) => oldPullToRefresh.dispose());
   }
 
   /// The portal is about to leave a page that must not stay in the back
@@ -297,7 +337,9 @@ class _WebShellScreenState extends State<WebShellScreen> {
   }
 
   void _showSavedDownload(SavedDownload download) => _showMessage(
-        'فایل «${download.name}» در پوشهٔ Download ذخیره شد.',
+        isIosWebView
+            ? 'فایل «${download.name}» در برنامهٔ Files، پوشهٔ «${widget.tenant.appName}» ذخیره شد.'
+            : 'فایل «${download.name}» در پوشهٔ Download ذخیره شد.',
         kind: MessageKind.success,
         action: download.uri == null
             ? null
@@ -353,13 +395,15 @@ class _WebShellScreenState extends State<WebShellScreen> {
   }
 
   Future<void> _resetHistoryIfPending() async {
+    if (_replacePending) return _replaceWebView();
     if (!_resetHistoryPending) return;
     _resetHistoryPending = false;
     await _clearHistory();
   }
 
-  /// Keeps only the current page. Android only; iOS has no back button to
-  /// walk the history, and the plugin does not implement it there.
+  /// Keeps only the current page. Android only: iOS has no such call (after a
+  /// logout see [_replaceWebView]) and keeps the portal's `location.replace` as
+  /// it is, so `navigation.resetHistory` needs nothing there.
   Future<void> _clearHistory() async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
@@ -418,11 +462,15 @@ class _WebShellScreenState extends State<WebShellScreen> {
     NavigationAction action,
   ) async {
     final uri = action.request.url;
+    final newWindow = opensNewWindow(action);
     if (uri == null || widget.target.isAllowedHost(uri)) {
-      return NavigationActionPolicy.ALLOW;
+      if (uri == null || !newWindow) return NavigationActionPolicy.ALLOW;
+      // There is only one window: show the page here, as Android does.
+      await controller.loadUrl(urlRequest: action.request);
+      return NavigationActionPolicy.CANCEL;
     }
     // Inside iframes, let third-party content load (payment widgets, video).
-    if (!action.isForMainFrame) return NavigationActionPolicy.ALLOW;
+    if (!action.isForMainFrame && !newWindow) return NavigationActionPolicy.ALLOW;
 
     // tel:, mailto:, intent links, bank gateways, external sites: hand off to
     // the OS so they never run inside the trusted shell.
@@ -489,10 +537,13 @@ class _WebShellScreenState extends State<WebShellScreen> {
   }
 
   Widget _buildWebView(String? initialToken) {
+    final isFirst = _webViewNumber == 0;
     return InAppWebView(
-      initialUrlRequest: URLRequest(url: WebUri.uri(_initialUri)),
+      key: ValueKey(_webViewNumber),
+      initialUrlRequest: URLRequest(url: WebUri.uri(isFirst ? _initialUri : widget.target.baseUri)),
       initialUserScripts: UnmodifiableListView([
-        _bridge.buildBootstrapScript(initialToken: initialToken),
+        // A later WebView opens after a logout: the first token is no longer valid.
+        _bridge.buildBootstrapScript(initialToken: isFirst ? initialToken : null),
         buildBlobDownloadScript(widget.target),
       ]),
       initialSettings: InAppWebViewSettings(
@@ -527,6 +578,9 @@ class _WebShellScreenState extends State<WebShellScreen> {
       onReceivedServerTrustAuthRequest: (_, challenge) async {
         final host = challenge.protectionSpace.host;
         final accept = DevOverrides.acceptsUntrustedCertificate(host);
+        // iOS asks for every https connection, also for a valid certificate. No
+        // answer means the system's own check, which refuses an untrusted one.
+        if (isIosWebView && !accept) return null;
         if (accept) debugPrint('WebShell: accepting untrusted dev certificate for $host (debug build)');
         return ServerTrustAuthResponse(
           action: accept ? ServerTrustAuthResponseAction.PROCEED : ServerTrustAuthResponseAction.CANCEL,
@@ -545,7 +599,7 @@ class _WebShellScreenState extends State<WebShellScreen> {
       onUpdateVisitedHistory: (_, url, _) => _onVisitedHistoryUpdated(url?.uriValue),
       onProgressChanged: (_, progress) => setState(() => _progress = progress / 100),
       onReceivedError: (_, request, error) {
-        if (request.isForMainFrame ?? false) {
+        if ((request.isForMainFrame ?? false) && !isInterruptedLoad(error)) {
           setState(() => _mainFrameFailed = true);
           _endRefreshing();
         }

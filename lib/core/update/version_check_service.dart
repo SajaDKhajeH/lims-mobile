@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/app_environment.dart';
@@ -41,14 +42,14 @@ class HttpVersionCheckService implements VersionCheckService {
     this.timeout = const Duration(seconds: 10),
   });
 
-  /// Only Android builds exist; the parameter is required by the API.
-  static const platform = 'Android';
+  /// The API identifies an app by its package and platform together.
+  static String get platform => defaultTargetPlatform == TargetPlatform.iOS ? 'Ios' : 'Android';
 
   static const path = 'api/v1/mobile-application/version-check';
 
   final Uri apiBaseUri;
 
-  /// The tenant's applicationId, case-sensitive.
+  /// The tenant's applicationId (iOS: bundle id), case-sensitive.
   final String appPackage;
   final int currentBuildNumber;
   final Duration timeout;

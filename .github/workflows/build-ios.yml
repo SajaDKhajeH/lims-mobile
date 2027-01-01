@@ -1,0 +1,163 @@
+# iOS build of one tenant: a debug app that runs on a simulator, with pictures, and an unsigned
+# release build (.ipa) that shows it also compiles for a real iPhone. The .ipa can be installed only
+# after somebody signs it (docs/PLAN_IOS.md).
+#
+#   push to feat/ios-support  -> ir.nscom.afaqdemo.student with the stage server
+#   workflow_dispatch         -> any tenant; works only when this file is in the default branch
+#
+# Remove the push trigger when the branch is merged.
+
+name: Build iOS
+
+on:
+  push:
+    branches: [feat/ios-support]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+    inputs:
+      tenant:
+        description: "One tenant id (the folder name under tenants/)"
+        required: true
+        default: ir.nscom.afaqdemo.student
+        type: string
+      environment:
+        description: "Server the app talks to"
+        required: true
+        default: stage
+        type: choice
+        options: [stage, production]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.44.8
+
+jobs:
+  ios:
+    name: Simulator and unsigned build
+    # The image decides the Xcode version: 26.x.
+    runs-on: macos-26
+    timeout-minutes: 90
+    environment: ${{ inputs.environment || 'stage' }}
+    env:
+      # Read by build_tenant.py. Passed through env, never interpolated into shell.
+      TARGET_TENANTS: ${{ inputs.tenant || 'ir.nscom.afaqdemo.student' }}
+      VERSION_CODE: ${{ github.run_number }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Tool versions
+        run: |
+          sw_vers
+          xcodebuild -version
+          pod --version
+          flutter --version
+
+      - name: Validate the tenant and the build tooling
+        run: |
+          set -euo pipefail
+          python build_system/build_tenant.py --validate-only --platform ios
+          python -m unittest discover -s build_system/tests
+          echo "BUNDLE_ID=$(python -c 'import json, os; print(json.load(open("tenants/" + os.environ["TARGET_TENANTS"] + "/tenant_config.json", encoding="utf-8"))["ios"]["bundleId"])')" >> "$GITHUB_ENV"
+          mkdir -p out/results
+
+      - name: Check that the server answers this runner
+        continue-on-error: true
+        run: |
+          curl --silent --show-error --max-time 30 --output /dev/null --write-out 'version check: HTTP %{http_code}\n' \
+            "$API_BASE_URL/api/v1/mobile-application/version-check?appPackage=$BUNDLE_ID&platform=Ios&currentBuildNumber=$VERSION_CODE"
+
+      - name: Build for the simulator
+        id: simulator
+        run: |
+          set -euo pipefail
+          status=0
+          python build_system/build_tenant.py --artifact ios-simulator --mode debug || status=$?
+          if [[ $status -ne 0 ]]; then tail -n 150 "out/$BUNDLE_ID/build.log"; fi
+          exit $status
+
+      - name: Start the simulator
+        run: echo "SIMULATOR=$(bash tools/ios_ci/simulator.sh)" >> "$GITHUB_ENV"
+
+      - name: Run the app and take pictures
+        run: |
+          set -euo pipefail
+          app="$(ls -d "out/$BUNDLE_ID/"*-ios-simulator.app)"
+          bash tools/ios_ci/screenshots.sh "$SIMULATOR" "$app" "$BUNDLE_ID" out/results/app
+
+      # The next steps run even when an earlier one failed, so that one run shows every problem.
+      - name: WebView behaviour with a local page
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        run: bash tools/ios_ci/probe.sh "$SIMULATOR" "$BUNDLE_ID" out/results/probe
+
+      - name: Tests of the native code
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination "id=$SIMULATOR" \
+            -only-testing:RunnerTests -parallel-testing-enabled NO -derivedDataPath ../build/ios-tests > ../out/results/native-tests.log 2>&1 \
+            || { tail -n 80 ../out/results/native-tests.log; exit 1; }
+          grep -E "^Test [Cc]ase .* (passed|failed)" ../out/results/native-tests.log
+
+      - name: Unsigned release build for iPhone
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cp "out/$BUNDLE_ID/build.log" out/results/build-simulator.log
+          status=0
+          python build_system/build_tenant.py --artifact ios-unsigned || status=$?
+          if [[ $status -ne 0 ]]; then tail -n 150 "out/$BUNDLE_ID/build.log"; exit $status; fi
+          du -sh "out/$BUNDLE_ID/"*-ios-unsigned.*
+          # What the tenant got: id, name, version, icon.
+          plutil -p "$(ls -d "out/$BUNDLE_ID/"*-ios-unsigned.app)/Info.plist" \
+            | grep -E 'CFBundleIdentifier|CFBundleDisplayName|CFBundleShortVersionString|CFBundleVersion|MinimumOSVersion|CFBundleIconName'
+
+      # Differences from the committed versions. Commit them after a plugin update, which needs a Mac.
+      - name: Keep the resolved iOS dependencies
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p out/results/resolved
+          cp ios/Podfile.lock out/results/resolved/ || true
+          find ios -name Package.resolved -not -path '*/ephemeral/*' -exec cp {} out/results/resolved/ \; || true
+          git diff -- ios > out/results/resolved/project-changes.diff || true
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ inputs.environment || 'stage' }}-run${{ github.run_number }}
+          path: |
+            out/results/
+            out/*/build.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      # On its own, so that the pictures stay a small download.
+      - name: Upload the unsigned IPA
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ inputs.environment || 'stage' }}-run${{ github.run_number }}-unsigned-ipa
+          path: out/*/*-ios-unsigned.ipa
+          if-no-files-found: warn
+          retention-days: 14

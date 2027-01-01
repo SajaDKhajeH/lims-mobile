@@ -11,5 +11,8 @@
   },
   "android": {
     "signingProfile": "nscom"
+  },
+  "ios": {
+    "bundleId": "ir.dehkadezabaan.student.ios"
   }
 }

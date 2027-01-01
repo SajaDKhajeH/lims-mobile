@@ -1,5 +1,7 @@
 import 'dart:ui' show Color;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+
 /// The kind of app a tenant ships. Mirrors the legacy `AppType` values
 /// (3 = student, 16 = parent) from MobileAppSpecialMaker.
 enum TenantAppType {
@@ -85,7 +87,8 @@ class TenantConfig {
   /// Stable slug used as the folder name under `tenants/`.
   final String tenantId;
 
-  /// Android applicationId, e.g. `ir.nscom.lims.student`.
+  /// The app's id on this platform: the Android applicationId, e.g.
+  /// `ir.nscom.lims.student`, or the iOS bundle id, which is often different.
   final String applicationId;
 
   /// Display name (Persian), used for the launcher label and in-app titles.
@@ -124,6 +127,14 @@ class TenantConfig {
       return value.trim();
     }
 
+    String iosBundleId() {
+      final value = (json['ios'] as Map<String, dynamic>?)?['bundleId'];
+      if (value is! String || value.trim().isEmpty) {
+        throw const TenantConfigException('Missing or empty "ios.bundleId"');
+      }
+      return value.trim();
+    }
+
     final appMode = AppMode.parse(json['appMode'] as String?);
     final bridge = json['bridge'] as Map<String, dynamic>? ?? const {};
     final branding = json['branding'] as Map<String, dynamic>? ?? const {};
@@ -157,7 +168,7 @@ class TenantConfig {
 
     return TenantConfig(
       tenantId: requireString('tenantId'),
-      applicationId: requireString('applicationId'),
+      applicationId: defaultTargetPlatform == TargetPlatform.iOS ? iosBundleId() : requireString('applicationId'),
       appName: requireString('appName'),
       appType: TenantAppType.parse(json['appType'] as String?),
       appMode: appMode,

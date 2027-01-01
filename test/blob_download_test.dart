@@ -170,7 +170,7 @@ void main() {
     expect(script.allowedOriginRules, {'https://portal.example.ir'});
   });
 
-  group('AndroidDownloadSaver', () {
+  group('NativeDownloadSaver', () {
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     late List<MethodCall> calls;
     late bool permissionGranted;
@@ -178,23 +178,23 @@ void main() {
     setUp(() {
       calls = [];
       permissionGranted = false;
-      messenger.setMockMethodCallHandler(AndroidDownloadSaver.channel, (call) async {
+      messenger.setMockMethodCallHandler(NativeDownloadSaver.channel, (call) async {
         calls.add(call);
         if (!permissionGranted) throw PlatformException(code: 'permission_required');
         return {'name': 'a (1).txt', 'uri': 'content://x/1'};
       });
     });
-    tearDown(() => messenger.setMockMethodCallHandler(AndroidDownloadSaver.channel, null));
+    tearDown(() => messenger.setMockMethodCallHandler(NativeDownloadSaver.channel, null));
 
     test('asks for the storage permission of old Android versions and tries again', () async {
-      final saver = AndroidDownloadSaver(requestStoragePermission: () async => permissionGranted = true);
+      final saver = NativeDownloadSaver(requestStoragePermission: () async => permissionGranted = true);
       final result = await saver.save(File('x'), name: 'a.txt', mimeType: 'text/plain');
       expect((result.name, result.uri), ('a (1).txt', 'content://x/1'));
       expect(calls, hasLength(2));
     });
 
     test('fails when the permission is refused', () async {
-      final saver = AndroidDownloadSaver(requestStoragePermission: () async => false);
+      final saver = NativeDownloadSaver(requestStoragePermission: () async => false);
       await expectLater(
         saver.save(File('x'), name: 'a.txt', mimeType: 'text/plain'),
         throwsA(isA<PlatformException>()),

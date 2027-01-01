@@ -5,11 +5,14 @@ import io
 import json
 import os
 from pathlib import Path
+import struct
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
+import zlib
 
-from build_system import build_tenant as builder
+from build_system import build_tenant as builder, ios_icon
 
 
 API = ("--api-base-url", "https://api.unit.invalid")
@@ -53,6 +56,10 @@ class ProjectTestCase(unittest.TestCase):
             "TENANTS_DIR": self.root / "tenants",
             "OUT_DIR": self.root / "out",
             "DEFAULT_FIREBASE_CONFIG": self.firebase_path,
+            "DEFAULT_IOS_FIREBASE_CONFIG": self.root / "firebase.ios.local.json",
+            "STAGED_IOS_XCCONFIG": self.root / "ios" / "Flutter" / "Tenant.xcconfig",
+            "STAGED_IOS_ICON_DIR": self.root / "ios" / "TenantIcon.appiconset",
+            "ICON_LIBRARY_DIR": self.root / "library",
             "STAGED_TENANT_CONFIG": self.root / "assets" / "tenant" / "tenant_config.json",
             "STAGED_BRANDING_DIR": self.root / "assets" / "branding",
             "STAGED_TENANT_PROPERTIES": self.root / "android" / "tenant.properties",
@@ -66,6 +73,7 @@ class ProjectTestCase(unittest.TestCase):
         self.addCleanup(patcher.stop)
         builder.STAGED_TENANT_CONFIG.parent.mkdir(parents=True)
         builder.STAGED_TENANT_PROPERTIES.parent.mkdir(parents=True)
+        builder.STAGED_IOS_XCCONFIG.parent.mkdir(parents=True)
         # Defaults must not come from the developer's or CI's environment.
         environment = mock.patch.dict(os.environ)
         environment.start()
@@ -380,6 +388,189 @@ class PortalAddressTests(ProjectTestCase):
         self.write_config(appMode="public", academyCode=None, public={"allowedDomains": ["unit.invalid"]})
         with mock.patch.object(builder, "run_flutter", return_value=0):
             self.assertEqual(builder.main(self.main_args("--run")), 0)
+
+
+BUNDLE_ID = "org.unit.unregistered.ios"
+
+
+def png(size, colour=2, pixel=b"\x10\x20\x30", extra=(), filters=None, interlace=0):
+    """A one-colour PNG; `pixel` holds the bytes of one pixel."""
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    raw = b"".join(bytes([filters or 0]) + pixel * size for _ in range(size))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, colour, 0, 0, interlace))
+            + b"".join(chunk(k, b) for k, b in extra) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+class IosIconTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.source = Path(temporary.name) / "source.png"
+        self.target = Path(temporary.name) / "target.png"
+
+    def convert(self, content):
+        self.source.write_bytes(content)
+        ios_icon.make_ios_icon(self.source, self.target)
+        return ios_icon.read_opaque(self.target)
+
+    def test_every_colour_type_becomes_an_opaque_1024_icon(self):
+        cases = {
+            "rgb": (png(4), b"\x10\x20\x30"),
+            "transparent rgba is white": (png(4, 6, b"\x10\x20\x30\x00"), b"\xff\xff\xff"),
+            "opaque rgba": (png(4, 6, b"\x10\x20\x30\xff"), b"\x10\x20\x30"),
+            "grey": (png(4, 0, b"\x40"), b"\x40\x40\x40"),
+            "half transparent grey": (png(4, 4, b"\x00\x80"), b"\x7f\x7f\x7f"),
+            "palette": (png(4, 3, b"\x01", [(b"PLTE", b"\x00\x00\x00\x10\x20\x30")]), b"\x10\x20\x30"),
+            "transparent palette": (
+                png(4, 3, b"\x00", [(b"PLTE", b"\x10\x20\x30"), (b"tRNS", b"\x00")]), b"\xff\xff\xff"),
+        }
+        for name, (content, expected) in cases.items():
+            with self.subTest(name):
+                width, height, rows = self.convert(content)
+                self.assertEqual((width, height), (1024, 1024))
+                self.assertEqual({row[i:i + 3] for row in rows[::200] for i in range(0, len(row), 300)}, {expected})
+                self.assertEqual(self.target.read_bytes()[25], 2, "colour type without alpha")
+
+    def test_every_filter_is_decoded(self):
+        # Filter 1 adds the pixel to the left, 2 the one above, 3 their mean, 4 the Paeth guess.
+        expected = {1: (1, 2, 3), 2: (1, 1, 1), 3: (1, 1, 1), 4: (1, 2, 3)}
+        for kind, first_row in expected.items():
+            with self.subTest(filter=kind):
+                self.source.write_bytes(png(3, 0, b"\x01", filters=kind))
+                rows = ios_icon.read_opaque(self.source)[2]
+                self.assertEqual(tuple(rows[0][::3]), first_row)
+        self.source.write_bytes(png(3, 0, b"\x01", filters=2))
+        self.assertEqual([row[0] for row in ios_icon.read_opaque(self.source)[2]], [1, 2, 3])
+
+    def test_unusable_icons_are_refused(self):
+        for content in (b"unit-icon", png(4, interlace=1), png(4)[:50]):
+            with self.subTest(content=content[:12]):
+                with self.assertRaises(ios_icon.IconError):
+                    self.convert(content)
+
+    def test_real_icons_of_the_repository(self):
+        icons = Path(__file__).resolve().parents[2] / "tenants" / "ir.nscom.lims.student" / "icons"
+        width, height, rows = ios_icon.read_opaque(icons / "ir.nscom.afaqdemo.student.png")
+        self.assertEqual((width, height, len(rows), len(rows[0])), (512, 512, 512, 512 * 3))
+
+
+class IosBuildTests(ProjectTestCase):
+    def setUp(self):
+        super().setUp()
+        self.write_config(ios={"bundleId": BUNDLE_ID})
+        builder.ICON_LIBRARY_DIR.mkdir()
+        (builder.ICON_LIBRARY_DIR / f"{self.tenant_id}.png").write_bytes(png(512))
+        (self.tenant_dir / "icons" / "mipmap-xxxhdpi" / builder.ICON_FILENAME).write_bytes(png(192))
+
+    def write_config(self, **changes):
+        config = {k: v for k, v in {**self.config, **changes}.items() if v is not None}
+        (self.tenant_dir / "tenant_config.json").write_text(json.dumps(config), encoding="utf-8")
+
+    def ios_options(self):
+        return {**self.options, "FIREBASE_APP_ID": "1:1234567890:ios:abc123de"}
+
+    def fake_flutter(self, folder):
+        def run(command, **_):
+            app = self.root / "build" / "ios" / folder / "Runner.app"
+            app.mkdir(parents=True, exist_ok=True)
+            (app / "Runner").write_bytes(b"app")
+            self.command = command
+            return mock.Mock(returncode=0)
+
+        return mock.patch.multiple(
+            builder, flutter_executable=lambda: "flutter", gradle_environment=lambda: {"GRADLE_USER_HOME": ""},
+            subprocess=mock.Mock(run=run))
+
+    def test_simulator_build_without_firebase(self):
+        with self.fake_flutter("iphonesimulator"):
+            self.assertEqual(builder.main(self.main_args("--artifact", "ios-simulator", *API)), 0)
+        self.assertEqual(self.command[1:5], ["build", "ios", "--debug", "--simulator"])
+        self.assertIn(f"--dart-define=API_BASE_URL={API[1]}", self.command)
+        self.assertFalse([a for a in self.command if a.startswith("--dart-define-from-file")])
+        self.assertIn("no notifications", self.output.getvalue())
+        self.assertTrue((self.root / "out" / BUNDLE_ID / f"{BUNDLE_ID}-3.0.0-ios-simulator.app" / "Runner").is_file())
+
+    def test_unsigned_release_needs_no_android_keystore(self):
+        with self.fake_flutter("iphoneos"):
+            self.assertEqual(
+                builder.main(["--tenants", self.tenant_id, "--artifact", "ios-unsigned", *API]), 0)
+        self.assertEqual(self.command[1:5], ["build", "ios", "--release", "--no-codesign"])
+        ipa = self.root / "out" / BUNDLE_ID / f"{BUNDLE_ID}-3.0.0-ios-unsigned.ipa"
+        with zipfile.ZipFile(ipa) as archive:
+            self.assertEqual(archive.read("Payload/Runner.app/Runner"), b"app")
+
+    def test_ios_firebase_options_are_passed_and_checked(self):
+        path = self.write_options(self.ios_options(), builder.DEFAULT_IOS_FIREBASE_CONFIG)
+        with self.fake_flutter("iphonesimulator"):
+            self.assertEqual(builder.main(self.main_args("--artifact", "ios-simulator", *API)), 0)
+        self.assertIn(f"--dart-define-from-file={path}", self.command)
+
+        self.write_options(self.options, path)
+        with self.assertRaisesRegex(SystemExit, "iOS Firebase SDK app ID"):
+            builder.main(self.main_args("--artifact", "ios-simulator", *API))
+
+    def test_staging_writes_the_ios_files_only(self):
+        self.write_config(ios={"bundleId": BUNDLE_ID}, appName="لیمس(دمو)")
+        self.assertEqual(builder.main(self.main_args("--stage-only", "--platform", "ios")), 0)
+        text = builder.STAGED_IOS_XCCONFIG.read_text(encoding="utf-8")
+        self.assertIn(f"TENANT_BUNDLE_ID = {BUNDLE_ID}\n", text)
+        self.assertIn("TENANT_APP_NAME = لیمس(دمو)\n", text)
+        self.assertEqual(ios_icon.png_size(builder.STAGED_IOS_ICON_DIR / builder.IOS_ICON_FILENAME), (1024, 1024))
+        contents = json.loads((builder.STAGED_IOS_ICON_DIR / "Contents.json").read_text(encoding="utf-8"))
+        self.assertEqual(contents["images"][0]["filename"], builder.IOS_ICON_FILENAME)
+        self.assertFalse(builder.STAGED_TENANT_PROPERTIES.exists())
+        self.assertFalse(builder.STAGED_RES_DIR.exists())
+
+    def test_android_staging_does_not_touch_ios(self):
+        self.write_options()
+        self.assertEqual(builder.main(self.main_args("--stage-only")), 0)
+        self.assertTrue(builder.STAGED_TENANT_PROPERTIES.exists())
+        self.assertFalse(builder.STAGED_IOS_XCCONFIG.exists())
+
+    def test_own_icon_comes_first_and_a_small_one_warns(self):
+        own = self.tenant_dir / "icons" / "ios" / "icon.png"
+        own.parent.mkdir()
+        own.write_bytes(png(1024))
+        tenant = builder.load_tenant(self.tenant_id)
+        self.assertEqual(builder.ios_icon_source(tenant), own)
+        own.unlink()
+        (builder.ICON_LIBRARY_DIR / f"{self.tenant_id}.png").write_bytes(png(144))
+        self.assertEqual(builder.ios_icon_source(tenant).parent.name, "mipmap-xxxhdpi")
+        self.assertIn("will be blurred", self.output.getvalue())
+
+    def test_large_icon_of_another_academy_is_not_used(self):
+        tenant = builder.load_tenant(self.tenant_id)
+        library = builder.ICON_LIBRARY_DIR / f"{self.tenant_id}.png"
+        self.assertEqual(builder.ios_icon_source(tenant), library)
+        library.write_bytes(png(512, pixel=b"\xf0\x20\x30"))
+        self.assertEqual(builder.ios_icon_source(tenant).parent.name, "mipmap-xxxhdpi")
+        self.assertIn("another picture", self.output.getvalue())
+
+    def test_bundle_id_is_needed_for_ios_only(self):
+        self.write_config()
+        self.assertEqual(builder.main(self.main_args("--validate-only")), 0)
+        self.assertEqual(builder.main(self.main_args("--validate-only", "--platform", "ios")), 1)
+        self.assertIn("no iOS app yet", self.output.getvalue())
+
+    def test_invalid_bundle_ids_are_refused_everywhere(self):
+        for ios in ({}, {"bundleId": ""}, {"bundleId": "ir.unit.LIMS-Student"}, {"bundleId": "ir.unit_a.student"}, "x"):
+            with self.subTest(ios=ios):
+                self.write_config(ios=ios)
+                self.assertEqual(builder.main(self.main_args("--validate-only")), 1)
+
+    def test_name_that_breaks_the_xcconfig_is_refused(self):
+        self.write_config(ios={"bundleId": BUNDLE_ID}, appName="Unit // tenant")
+        self.assertEqual(builder.main(self.main_args("--stage-only", "--platform", "ios")), 1)
+
+    def test_wrong_combinations_are_refused(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            for extra in (("--artifact", "ios-simulator", "--mode", "release"),
+                          ("--artifact", "apk", "--platform", "ios"),
+                          ("--artifact", "ios-unsigned", "--platform", "android")):
+                with self.subTest(extra=extra), self.assertRaises(SystemExit):
+                    builder.parse_args(list(extra))
 
 
 if __name__ == "__main__":

@@ -43,8 +43,12 @@ class PageContentWatcher {
 })()
 ''';
 
-  /// The page that is open now will be replaced and must not be seen.
-  void expectNewPage() => _isBlank.value = true;
+  /// The page that is open now will be replaced and must not be seen. Timers of
+  /// its own load must not show it either; the new load starts new ones.
+  void expectNewPage() {
+    _stop();
+    _isBlank.value = true;
+  }
 
   void onLoadStarted() {
     _loading = true;

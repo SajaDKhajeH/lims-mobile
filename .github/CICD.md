@@ -151,6 +151,12 @@ If a tenant uses a different `android.signingProfile` (e.g. `acme`), add
 Telegram failures do not fail the build (`continue-on-error`). They show as an error
 annotation on the run.
 
+## iOS (`build-ios.yml`)
+
+Runs on a macOS runner: one tenant, a debug app on a simulator with pictures, WebView checks (`tools/ios_ci/`), the Swift tests and an
+unsigned release build. It needs no secret; `API_BASE_URL` comes from the chosen environment. Until the file is in the default branch it
+only starts with a push to `feat/ios-support`. Results are in the artifact `ios-<environment>-run<N>`. Status: `docs/PLAN_IOS.md`.
+
 ## Network note
 
 Locally, Gradle goes through `maven.myket.ir` because dl.google.com is blocked.

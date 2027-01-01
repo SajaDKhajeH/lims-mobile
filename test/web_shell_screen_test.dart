@@ -64,12 +64,8 @@ void main() {
     launched = [];
     canLaunch = true;
     exits = 0;
-    final binding = TestWidgetsFlutterBinding.ensureInitialized();
-    // The loading animation never ends, so pumpAndSettle would wait forever.
-    binding.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(binding.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    final messenger = binding.defaultBinaryMessenger;
+    reduceMotion();
+    final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_launcher, (call) async {
       if (!canLaunch) throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
       launched.add((call.arguments as Map)['url'] as String);

@@ -1,7 +1,7 @@
 # Build system
 
-`build_tenant.py` builds one signed Android artifact per tenant from this single
-Flutter codebase. It replaces the legacy WinForms `MobileAppSpecialMaker`, which
+`build_tenant.py` builds one signed Android artifact (or an iOS app, see below) per
+tenant from this single Flutter codebase. It replaces the legacy WinForms `MobileAppSpecialMaker`, which
 patched Xamarin sources in place.
 
 ## Tenant layout
@@ -14,6 +14,7 @@ tenants/
     icons/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png   required
     branding/                      optional, copied to assets/branding/
                                    (logo.png = splash logo; defaults to the xxxhdpi icon)
+    icons/ios/icon.png             optional, iOS app icon, square, best 1024x1024
 ```
 
 The folder name equals the `applicationId`, which is also how the legacy
@@ -144,6 +145,32 @@ python build_system/build_tenant.py --tenants ir.nscom.lims.student \
 # Standard-library build-tool regression tests (no Flutter/Firebase required)
 python -m unittest discover -s build_system/tests -v
 ```
+
+## iOS
+
+A build needs a Mac with Xcode; staging and all tests also run on Windows and Linux.
+
+```bash
+# Debug app for a simulator
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifact ios-simulator --mode debug --api-base-url https://<studentpanel>
+# Release app without signing: shows that it compiles, cannot be installed
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --artifact ios-unsigned --api-base-url https://<studentpanel>
+# flutter run on a simulator
+python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --platform ios --mode debug --api-base-url https://<studentpanel>
+# Which tenants have an iOS app
+python build_system/build_tenant.py --tenants all --validate-only --platform ios
+```
+
+| Staged file (ignored) | Consumed by |
+|---|---|
+| `ios/Flutter/Tenant.xcconfig` | bundle id, name and icon set in Xcode |
+| `ios/Runner/Assets.xcassets/TenantIcon.appiconset/` | app icon, 1024x1024 without transparency (`ios_icon.py`) |
+
+- The tenant needs `ios.bundleId`. The output goes to `out/<bundleId>/`.
+- Icon source: `icons/ios/icon.png`, else the 512-pixel file in `tenants/ir.nscom.lims.student/icons/` when it shows the same picture as
+  the Android launcher icon, else that launcher icon (192 pixels, blurred, with a warning).
+- Firebase: `firebase.ios.local.json`, the same five keys with the iOS SDK app id. Without the file the app has no notifications.
+- `ios-unsigned` also writes an `.ipa`. Nobody can install it before it is signed (`docs/PLAN_IOS.md`), except on an emulated iPhone.
 
 ## Signing
 

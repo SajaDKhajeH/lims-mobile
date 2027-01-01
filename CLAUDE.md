@@ -1,6 +1,6 @@
 # LIMS Student Mobile — Flutter multi-tenant WebView shell
 
-Replaces 400+ Xamarin apps. One codebase; each APK = one tenant staged at build time.
+Replaces 400+ Xamarin apps. One codebase; each APK (or iOS app) = one tenant staged at build time.
 Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/CICD.md`.
 
 ## Architecture
@@ -64,6 +64,24 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 - A tap opens `data.callbackUrl` (https only; portal hosts in the WebView, others in the browser).
 - The Firebase options must belong to the **same Firebase project** as the Messaging service account.
 
+## iOS
+- Status, open decisions and what was only read, not tested: `docs/PLAN_IOS.md`. iOS builds need a Mac: `.github/workflows/build-ios.yml`.
+- `ios.bundleId` of the tenant config is the app id on iOS (`TenantConfig.applicationId` returns it there): version check, payment
+  link and `NativeShell.applicationId` use it. Never guess one: an update of an old app needs its old id. No hyphen, the portal refuses it.
+- `ios/Flutter/Tenant.xcconfig` and `TenantIcon.appiconset` are staged per tenant and ignored by git; `TenantDefaults.xcconfig` is the fallback.
+- WKWebView differs from Android (`lib/ui/shell/ios_web_view.dart`): it asks the app about **every** TLS certificate (answer null, never
+  CANCEL), reports a cancelled load as an error, sends `window.open` without a target frame, and cannot clear its history, so
+  `_replaceWebView` builds a new WebView after a logout.
+- Firebase is optional on iOS: without `firebase.ios.local.json` the app runs with `NoPushMessaging`. On Android it stays required.
+- iOS cannot route `lims://` by host. The app also accepts `<bundleId>://payment?...`; the portal must send it (`docs/frontend-requests/05-*`).
+- iOS drops a cookie without an expiry date when the app is closed, and one of the portal's two token renewals
+  (`authStorage.setTokens`) writes such cookies. `LoginCookieKeeper.swift` gives the login cookies a date as soon as they change.
+- `StartupCleanup.swift` deletes the old app's data (password as plain text) and, on a new installation, the session the keychain kept.
+- An animation over the WebView costs the main thread a lot on iOS. At full frame rate it kept WebKit from opening the portal on a
+  busy phone, so `LoopingAnimation` moves only 15 times a second there. Keep that when you change the cover.
+- The app is right to left, so a swipe from the **right** edge goes back.
+- `tools/ios_ci/probe.dart` runs the real shell on a simulator with a local page. Extend it when WebView behavior changes.
+
 ## Links that leave the portal
 - Links to other hosts open in another app through `openExternally` (`lib/ui/shell/external_links.dart`), never a bare `launchUrl`:
   if `shouldOverrideUrlLoading` throws, the plugin loads the link in the WebView and the portal is gone.
@@ -105,12 +123,13 @@ Spec: `MIGRATION_SPEC.md`. Build system: `build_system/README.md`. CI: `.github/
 ## Portal look
 - Native screens copy the portal's `@ui-kit/components` (its login page). Values and their source: `design-system-summary.md`;
   code: `lib/ui/theme/`. The new `/auth/*` pages of the portal use another library (`@uikit/core`) with other sizes.
-- `LimsLoading` is the portal's loading animation. The same picture is Android's start screen (`drawable/lims_splash.xml`), so
+- `LimsLoading` is the portal's loading animation. The same picture is Android's start screen (`drawable/lims_splash.xml`) and
+  that of iOS (`LaunchImage.imageset`, shown by `LaunchScreen.storyboard`), so
   the wordmark must stay in the middle of the screen from the start to the portal. Android 8.1 to 11 has its own offset
   (`drawable/launch_content.xml`). After a change, record a cold start on Android 9 and on 12 or newer.
 - The portal's `index.html` is empty until its scripts have run (2 to 5 s). `PageContentWatcher` asks the page, and the shell
   shows `LimsLoading` over the WebView until text is visible. `onLoadStop` is no use for this: it comes seconds later.
-- In a widget test the animation never ends: set `disableAnimations` before `pumpAndSettle` (`test/web_shell_screen_test.dart`).
+- In a widget test the animation never ends: call `reduceMotion()` (`test/support/fakes.dart`) before `pumpAndSettle`.
 
 ## Pull-to-refresh
 - Only on the portal pages listed in `lib/ui/shell/pull_to_refresh_policy.dart`: pages that only show data. A reload elsewhere
@@ -171,4 +190,5 @@ python build_system/build_tenant.py --tenants all --validate-only
 python build_system/build_tenant.py --tenants ir.nscom.afaqdemo.student --run --mode debug --api-base-url https://<studentpanel>   # dedicated
 python build_system/build_tenant.py --tenants ir.nscom.lims.student --run --mode debug      # public
 python build_system/build_tenant.py --tenants <id> --artifact apk --mode debug --api-base-url https://<studentpanel>             # → out/<id>/
+python build_system/build_tenant.py --tenants <id> --artifact ios-simulator --mode debug --api-base-url https://<studentpanel>   # Mac only
 git checkout -- assets/tenant/tenant_config.json     # staging overwrites this tracked dev default

@@ -4,14 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// A file in the phone's Download folder.
+/// A file in the phone's Download folder (iOS: the app's folder in the Files app).
 class SavedDownload {
   const SavedDownload({required this.name, required this.uri});
 
   /// The name the user sees; the system may have changed it to avoid a clash.
   final String name;
 
-  /// `content://` address to open the file with, or null when there is none.
+  /// `content://` (iOS: `file://`) address to open the file with, or null when there is none.
   final String? uri;
 }
 
@@ -23,15 +23,15 @@ abstract interface class DownloadSaver {
   Future<bool> open(SavedDownload download);
 }
 
-/// Native side: `DownloadsChannel.kt`.
-class AndroidDownloadSaver implements DownloadSaver {
-  AndroidDownloadSaver({Future<bool> Function()? requestStoragePermission})
+/// Native side: `DownloadsChannel.kt` and `DownloadsChannel.swift`.
+class NativeDownloadSaver implements DownloadSaver {
+  NativeDownloadSaver({Future<bool> Function()? requestStoragePermission})
       : _requestStoragePermission = requestStoragePermission ?? _requestFromSystem;
 
   @visibleForTesting
   static const channel = MethodChannel('student_shell/downloads');
 
-  /// Android 9 and older only; newer versions need no permission.
+  /// Android 9 and older only; newer versions and iOS need no permission.
   static const _permissionRequired = 'permission_required';
 
   final Future<bool> Function() _requestStoragePermission;

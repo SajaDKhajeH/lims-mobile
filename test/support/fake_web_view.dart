@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:student_shell/ui/shell/page_content_watcher.dart';
@@ -60,7 +61,17 @@ class _FakeWebStorageManager extends PlatformWebStorageManager {
   final List<String> _cleared;
 
   @override
-  Future<void> deleteAllData() async => _cleared.add('storage');
+  Future<void> deleteAllData() async {
+    // Like the plugin.
+    if (defaultTargetPlatform == TargetPlatform.iOS) throw UnimplementedError();
+    _cleared.add('storage');
+  }
+
+  @override
+  Future<void> removeDataModifiedSince({required Set<WebsiteDataType> dataTypes, required DateTime date}) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) throw UnimplementedError();
+    _cleared.add('storage');
+  }
 }
 
 /// The shell rebuilds its WebView widget often; like the plugin, only the first
@@ -172,17 +183,36 @@ class FakeWebView extends PlatformInAppWebViewController {
     _params.onUpdateVisitedHistory!(_controller, url, false);
   }
 
-  void fail({bool mainFrame = true}) => _params.onReceivedError!(
+  void fail({bool mainFrame = true, WebResourceError? error}) => _params.onReceivedError!(
         _controller,
         WebResourceRequest(url: url!, isForMainFrame: mainFrame),
-        WebResourceError(type: WebResourceErrorType.HOST_LOOKUP, description: 'net::ERR_NAME_NOT_RESOLVED'),
+        error ?? WebResourceError(type: WebResourceErrorType.HOST_LOOKUP, description: 'net::ERR_NAME_NOT_RESOLVED'),
       );
 
   Future<NavigationActionPolicy?> openLink(String to, {bool mainFrame = true}) async =>
       await _params.shouldOverrideUrlLoading!(
         _controller,
-        NavigationAction(request: URLRequest(url: WebUri(to)), isForMainFrame: mainFrame),
+        NavigationAction(
+          request: URLRequest(url: WebUri(to)),
+          isForMainFrame: mainFrame,
+          // Only iOS knows the frame.
+          targetFrame: defaultTargetPlatform == TargetPlatform.iOS ? FrameInfo(isMainFrame: mainFrame) : null,
+        ),
       );
+
+  /// `window.open` as iOS reports it: without a target frame.
+  Future<NavigationActionPolicy?> openWindowOnIos(String to) async => await _params.shouldOverrideUrlLoading!(
+        _controller,
+        NavigationAction(request: URLRequest(url: WebUri(to)), isForMainFrame: false),
+      );
+
+  Future<ServerTrustAuthResponse?> askServerTrust(String host) async =>
+      await _params.onReceivedServerTrustAuthRequest!(
+        _controller,
+        ServerTrustChallenge(protectionSpace: URLProtectionSpace(host: host)),
+      );
+
+  String get bootstrapScript => _params.initialUserScripts!.first.source;
 
   /// `window.flutter_inappwebview.callHandler(name, ...args)`.
   Future<Object?> callBridge(String name, [List<Object?> args = const []]) async =>
