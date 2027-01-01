@@ -55,9 +55,11 @@ class RunnerTests: XCTestCase {
   }
 
   private func cookie(_ name: String, _ more: [HTTPCookiePropertyKey: Any] = [:]) throws -> HTTPCookie {
-    let base: [HTTPCookiePropertyKey: Any] = [
-      .name: name, .value: "unit", .domain: "my.example.com", .path: "/", .secure: "TRUE", .discard: "TRUE",
+    var base: [HTTPCookiePropertyKey: Any] = [
+      .name: name, .value: "unit", .domain: "my.example.com", .path: "/", .secure: "TRUE",
     ]
+    // Next to .discard, even "FALSE", iOS dropped the date of .expires.
+    if more[.expires] == nil { base[.discard] = "TRUE" }
     return try XCTUnwrap(HTTPCookie(properties: base.merging(more) { $1 }))
   }
 
@@ -75,8 +77,9 @@ class RunnerTests: XCTestCase {
   }
 
   func testOtherCookiesStayAsTheyAre() throws {
-    let dated: [HTTPCookiePropertyKey: Any] = [.discard: "FALSE", .expires: Date(timeIntervalSinceNow: 60)]
-    XCTAssertNil(LoginCookie.withExpiryDate(try cookie("access_token", dated)))
+    let dated = try cookie("access_token", [.expires: Date(timeIntervalSinceNow: 60)])
+    XCTAssertNotNil(dated.expiresDate)
+    XCTAssertNil(LoginCookie.withExpiryDate(dated))
     XCTAssertNil(LoginCookie.withExpiryDate(try cookie("access_token", [.value: ""])))
     XCTAssertNil(LoginCookie.withExpiryDate(try cookie("session")))
   }
